@@ -1,0 +1,335 @@
+import { livePedestrians } from '../vehicles/liveMotion';
+import {
+  composeTurn,
+  pairKey,
+  personaFor,
+  RESIDENT_INDEX,
+  topicFor,
+  type Relation,
+  type Topic,
+} from './persona';
+
+export interface Utterance {
+  id: number;
+  speaker: number;
+  listener: number;
+  text: string;
+}
+
+export interface ConversationHistoryEntry {
+  id: number;
+  speaker: number;
+  speakerName: string;
+  role: string;
+  text: string;
+  isResident: boolean;
+}
+
+interface Conversation {
+  id: number;
+  a: number;
+  b: number;
+  stage: number;
+  turnInStage: number;
+  topic: Topic;
+  priorTopic: Topic | null;
+  relation: Relation;
+  lines: Utterance[];
+  timeLeft: number;
+}
+
+export interface BubbleView {
+  key: string;
+  speaker: number;
+  text: string;
+}
+
+const STAGE_TURNS = [2, 3, 2];
+const PAIR_RADIUS = 3.2;
+const PAIR_INTERVAL = 1.2;
+const PAIR_CHANCE = 0.45;
+const COOLDOWN = 25;
+const MAX_CONVERSATIONS = 8;
+const MAX_BUBBLES = 8;
+const PAIR_ZONE = 110;
+
+let playerX = 0;
+let playerZ = 0;
+
+const active: Conversation[] = [];
+interface Standalone {
+  id: number;
+  speaker: number;
+  text: string;
+  timeLeft: number;
+}
+const standalone: Standalone[] = [];
+const memory = new Map<string, { meetings: number; topic: Topic }>();
+const cooldown = new Float32Array(livePedestrians.x.length);
+const MAX_HISTORY = 24;
+const HEAR_RADIUS_SQ = 45 * 45;
+const CUE_RADIUS_SQ = 28 * 28;
+
+let nextConversationId = 1;
+let nextUtteranceId = 1;
+let pairTimer = 0;
+let snapshot: BubbleView[] = [];
+let historySnapshot: ConversationHistoryEntry[] = [];
+let speakCueListener: ((speakerIndex: number, speakerX: number, speakerZ: number, isResident: boolean) => void) | null = null;
+const listeners = new Set<() => void>();
+
+function recordUtterance(id: number, speaker: number, text: string) {
+  const sx = livePedestrians.x[speaker];
+  const sz = livePedestrians.z[speaker];
+  const dx = sx - playerX;
+  const dz = sz - playerZ;
+  const d2 = dx * dx + dz * dz;
+  const isResident = speaker === RESIDENT_INDEX;
+  if (!isResident && (!Number.isFinite(d2) || d2 > HEAR_RADIUS_SQ)) return;
+
+  const persona = personaFor(speaker);
+  const entry: ConversationHistoryEntry = {
+    id,
+    speaker,
+    speakerName: persona.name,
+    role: persona.role,
+    text,
+    isResident,
+  };
+  historySnapshot = [entry, ...historySnapshot].slice(0, MAX_HISTORY);
+
+  if (speakCueListener && (isResident || d2 <= CUE_RADIUS_SQ)) {
+    speakCueListener(speaker, sx, sz, isResident);
+  }
+}
+
+export function setSpeakCueListener(
+  fn: ((speakerIndex: number, speakerX: number, speakerZ: number, isResident: boolean) => void) | null,
+) {
+  speakCueListener = fn;
+}
+
+export function getConversationHistory(): ConversationHistoryEntry[] {
+  return historySnapshot;
+}
+
+function distanceToPlayer(c: Conversation) {
+  return Math.hypot(livePedestrians.x[c.a] - playerX, livePedestrians.z[c.a] - playerZ);
+}
+
+function buildSnapshot(): BubbleView[] {
+  const lines: BubbleView[] = standalone.map((s) => ({ key: `s-${s.id}`, speaker: s.speaker, text: s.text }));
+  const convs = [...active]
+    .sort((p, q) => distanceToPlayer(p) - distanceToPlayer(q))
+    .map((c) => {
+      const u = c.lines[c.lines.length - 1];
+      return { key: `${c.id}-${u.id}`, speaker: u.speaker, text: u.text };
+    });
+  return [...lines, ...convs].slice(0, MAX_BUBBLES);
+}
+
+function emit() {
+  snapshot = buildSnapshot();
+  listeners.forEach((l) => l());
+}
+
+export function subscribeConversations(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export function getConversationSnapshot(): BubbleView[] {
+  return snapshot;
+}
+
+function duration(text: string) {
+  const words = text.split(/\s+/).length;
+  return Math.min(6.5, Math.max(2.4, 1.4 + words * 0.4));
+}
+
+function say(c: Conversation, speaker: number, listener: number, random: () => number) {
+  const text = composeTurn({
+    speaker: personaFor(speaker),
+    listener: personaFor(listener),
+    stage: c.stage,
+    turn: c.turnInStage,
+    topic: c.topic,
+    priorTopic: c.priorTopic,
+    relation: c.relation,
+    random,
+  });
+  const utterance: Utterance = { id: nextUtteranceId++, speaker, listener, text };
+  c.lines.push(utterance);
+  if (c.lines.length > 16) c.lines.shift();
+  c.timeLeft = duration(text);
+  recordUtterance(utterance.id, speaker, text);
+}
+
+function endConversation(c: Conversation, interrupted: boolean) {
+  const idx = active.indexOf(c);
+  if (idx >= 0) active.splice(idx, 1);
+  cooldown[c.a] = COOLDOWN;
+  cooldown[c.b] = COOLDOWN;
+  const key = pairKey(c.a, c.b);
+  const prev = memory.get(key);
+  memory.set(key, { meetings: (prev?.meetings ?? 0) + 1, topic: c.topic });
+  if (interrupted) {
+    cooldown[c.a] = COOLDOWN / 2;
+    cooldown[c.b] = COOLDOWN / 2;
+  }
+  emit();
+}
+
+function advance(c: Conversation, random: () => number) {
+  c.turnInStage++;
+  if (c.turnInStage >= STAGE_TURNS[c.stage]) {
+    c.stage++;
+    c.turnInStage = 0;
+  }
+  if (c.stage >= STAGE_TURNS.length) {
+    endConversation(c, false);
+    return;
+  }
+  const last = c.lines[c.lines.length - 1];
+  say(c, last.listener, last.speaker, random);
+  emit();
+}
+
+function startConversation(a: number, b: number, random: () => number) {
+  const key = pairKey(a, b);
+  const prev = memory.get(key);
+  const meetings = prev?.meetings ?? 0;
+  const relation: Relation = meetings === 0 ? 'stranger' : meetings < 3 ? 'acquaintance' : 'friend';
+  const c: Conversation = {
+    id: nextConversationId++,
+    a,
+    b,
+    stage: 0,
+    turnInStage: 0,
+    topic: topicFor(personaFor(a), personaFor(b), random),
+    priorTopic: prev?.topic ?? null,
+    relation,
+    lines: [],
+    timeLeft: 0,
+  };
+  active.push(c);
+  const speaker = random() < 0.5 ? a : b;
+  say(c, speaker, speaker === a ? b : a, random);
+  emit();
+}
+
+function tryPairing(count: number, random: () => number) {
+  if (active.length >= MAX_CONVERSATIONS) return;
+  const busy = new Uint8Array(count);
+  for (const c of active) {
+    busy[c.a] = 1;
+    busy[c.b] = 1;
+  }
+  for (let i = 0; i < count; i++) {
+    if (busy[i] || cooldown[i] > 0 || livePedestrians.knockTimer[i] > 0) continue;
+    for (let j = i + 1; j < count; j++) {
+      if (busy[j] || cooldown[j] > 0 || livePedestrians.knockTimer[j] > 0) continue;
+      const d = Math.hypot(livePedestrians.x[i] - livePedestrians.x[j], livePedestrians.z[i] - livePedestrians.z[j]);
+      if (d > PAIR_RADIUS || random() >= PAIR_CHANCE) continue;
+      const near =
+        Math.hypot(livePedestrians.x[i] - playerX, livePedestrians.z[i] - playerZ) < PAIR_ZONE ||
+        Math.hypot(livePedestrians.x[j] - playerX, livePedestrians.z[j] - playerZ) < PAIR_ZONE;
+      if (!near) continue;
+      startConversation(i, j, random);
+      busy[i] = 1;
+      busy[j] = 1;
+      if (active.length >= MAX_CONVERSATIONS) return;
+      break;
+    }
+  }
+}
+
+export function addStandaloneLine(speaker: number, text: string, seconds: number) {
+  if (standalone.some((s) => s.speaker === speaker)) return;
+  const id = nextUtteranceId++;
+  standalone.push({ id, speaker, text, timeLeft: seconds });
+  livePedestrians.talking[speaker] = 1;
+  recordUtterance(id, speaker, text);
+  emit();
+}
+
+export function isTalking(index: number) {
+  return active.some((c) => c.a === index || c.b === index) || standalone.some((s) => s.speaker === index);
+}
+
+function writeFlags(count: number) {
+  for (let i = 0; i < count; i++) livePedestrians.talking[i] = 0;
+  for (const s of standalone) {
+    livePedestrians.talking[s.speaker] = 1;
+    livePedestrians.faceYaw[s.speaker] = Math.atan2(playerX - livePedestrians.x[s.speaker], playerZ - livePedestrians.z[s.speaker]);
+  }
+  for (const c of active) {
+    const ax = livePedestrians.x[c.a];
+    const az = livePedestrians.z[c.a];
+    const bx = livePedestrians.x[c.b];
+    const bz = livePedestrians.z[c.b];
+    livePedestrians.talking[c.a] = 1;
+    livePedestrians.talking[c.b] = 1;
+    livePedestrians.faceYaw[c.a] = Math.atan2(bx - ax, bz - az);
+    livePedestrians.faceYaw[c.b] = Math.atan2(ax - bx, az - bz);
+  }
+}
+
+export function updateConversations(
+  dt: number,
+  count: number,
+  playerPosX: number,
+  playerPosZ: number,
+  random: () => number = Math.random,
+) {
+  playerX = playerPosX;
+  playerZ = playerPosZ;
+  for (let i = 0; i < count; i++) {
+    if (cooldown[i] > 0) cooldown[i] = Math.max(0, cooldown[i] - dt);
+  }
+  for (let k = active.length - 1; k >= 0; k--) {
+    const c = active[k];
+    if (c.a >= count || c.b >= count) {
+      endConversation(c, true);
+      continue;
+    }
+    if (livePedestrians.knockTimer[c.a] > 0 || livePedestrians.knockTimer[c.b] > 0) {
+      endConversation(c, true);
+      continue;
+    }
+    c.timeLeft -= dt;
+    if (c.timeLeft <= 0) advance(c, random);
+  }
+  let expired = false;
+  for (let k = standalone.length - 1; k >= 0; k--) {
+    standalone[k].timeLeft -= dt;
+    if (standalone[k].timeLeft <= 0) {
+      standalone.splice(k, 1);
+      expired = true;
+    }
+  }
+  if (expired) emit();
+  pairTimer -= dt;
+  if (pairTimer <= 0) {
+    pairTimer = PAIR_INTERVAL;
+    tryPairing(count, random);
+  }
+  writeFlags(count);
+}
+
+export function resetConversations() {
+  active.length = 0;
+  standalone.length = 0;
+  memory.clear();
+  cooldown.fill(0);
+  pairTimer = 0;
+  livePedestrians.talking.fill(0);
+  historySnapshot = [];
+  emit();
+}
+
+export function activeConversationCount() {
+  return active.length;
+}

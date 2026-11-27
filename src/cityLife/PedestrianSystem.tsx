@@ -1,0 +1,593 @@
+import { useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
+import * as THREE from 'three';
+import {
+  BLOCK_COORDS,
+  ROAD_COORDS,
+  ROAD_WIDTH,
+  SIDEWALK_HEIGHT,
+  SIDEWALK_OUTER,
+} from '../config/cityLayout';
+import { useGameStore } from '../store/useGameStore';
+import { clampDelta } from '../utils/frameDelta';
+import { getTrafficSignalPhase } from './trafficSignals';
+import { livePedestrians, MAX_LIVE_PEDESTRIANS, PED_KNOCK_TIME } from '../vehicles/liveMotion';
+import { updateConversations } from '../social/conversationDirector';
+import { updateResident } from '../social/resident';
+
+type PedMode = 'sidewalk' | 'block' | 'crosswalk' | 'boardwalk' | 'park';
+
+interface PedAgent {
+  id: number;
+  mode: PedMode;
+  bx: number;
+  bz: number;
+  edge: 0 | 1 | 2 | 3;
+  t: number;
+  roadAxis: 'x' | 'z';
+  roadCoord: number;
+  roadPos: number;
+  roadSide: 1 | -1;
+  crossAxis: 'x' | 'z';
+  crossCenter: [number, number];
+  crossSide: 1 | -1;
+  crossPos: number; // -8.5 .. +8.5 across the 15 m carriageway
+  parkCenter: [number, number];
+  parkRadius: number;
+  parkAngle: number;
+  dir: 1 | -1;
+  speed: number;
+  pauseTimer: number;
+  shirtColor: string;
+  pantsColor: string;
+  skinColor: string;
+  hairColor: string;
+  heightScale: number;
+  x: number;
+  z: number;
+  yaw: number;
+  phase: number;
+  relocateTimer: number;
+}
+
+const SHIRTS = [
+  '#e2e8f0', '#ef4444', '#2563eb', '#f59e0b', '#10b981', '#8b5cf6', '#ec4899', '#334155',
+  '#06b6d4', '#f97316', '#a3e635', '#fb7185', '#38bdf8', '#a78bfa', '#fbbf24', '#64748b',
+];
+const PANTS = ['#1e293b', '#334155', '#475569', '#57534e', '#292524', '#1c1917'];
+const SKINS = ['#d6a587', '#c68b6e', '#a67153', '#e8c4a8', '#8d5a3c', '#f0d5b8'];
+const HAIRS = ['#1c1917', '#3b2416', '#5c3a21', '#92400e', '#ca8a04', '#94a3b8', '#111827'];
+const MAX_PEDS = 210;
+
+const LEG_L = new THREE.Vector3(-0.08, 0.42, 0);
+const LEG_R = new THREE.Vector3(0.08, 0.42, 0);
+const ARM_L = new THREE.Vector3(-0.23, 1.12, 0);
+const ARM_R = new THREE.Vector3(0.23, 1.12, 0);
+const TORSO = new THREE.Vector3(0, 1.12, 0);
+const HEAD = new THREE.Vector3(0, 1.54, 0);
+const HAIR = new THREE.Vector3(0, 1.635, -0.01);
+const UP = new THREE.Vector3(0, 1, 0);
+const X_AXIS = new THREE.Vector3(1, 0, 0);
+const ONE = new THREE.Vector3(1, 1, 1);
+
+const EW_ROADS = ROAD_COORDS.filter((r) => r <= 420);
+const GRID_BLOCKS: [number, number][] = [];
+for (const bx of BLOCK_COORDS) {
+  for (const bz of BLOCK_COORDS) {
+    if (bz <= 400) GRID_BLOCKS.push([bx, bz]);
+  }
+}
+
+const PARK_CENTERS: { center: [number, number]; minR: number; maxR: number }[] = [
+  { center: [-120, 120], minR: 13, maxR: 25 },
+  { center: [240, 360], minR: 13, maxR: 25 },
+  { center: [-360, 120], minR: 30, maxR: 37 },
+  { center: [-360, -360], minR: 30, maxR: 37 },
+];
+
+const SIDEWALK_CURB_LANE = ROAD_WIDTH * 0.5 + 1.9; // 9.4 m from road centerline (center of 3.5 m sidewalk)
+const BLOCK_PERIMETER_OFFSET = SIDEWALK_OUTER - 2.2; // 46.8 m from block center (on outer concrete sidewalk)
+const CROSSWALK_OFFSET = 9.4; // matches zebra crosswalk positions in TerrainAndRoads
+const CROSSWALK_HALF_SPAN = ROAD_WIDTH * 0.5 + 1.4; // 8.9 m (curb to curb)
+
+function createRng(s: number) {
+  let seed = s >>> 0;
+  return () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+}
+
+function nearestFrom(arr: readonly number[], v: number): number {
+  let best = arr[0];
+  let bestD = Math.abs(arr[0] - v);
+  for (let i = 1; i < arr.length; i++) {
+    const d = Math.abs(arr[i] - v);
+    if (d < bestD) {
+      bestD = d;
+      best = arr[i];
+    }
+  }
+  return best;
+}
+
+export function PedestrianSystem() {
+  const activeInteriorId = useGameStore((s) => s.activeInteriorId);
+  const quality = useGameStore((s) => s.quality);
+  const legLRef = useRef<THREE.InstancedMesh>(null);
+  const legRRef = useRef<THREE.InstancedMesh>(null);
+  const armLRef = useRef<THREE.InstancedMesh>(null);
+  const armRRef = useRef<THREE.InstancedMesh>(null);
+  const torsoRef = useRef<THREE.InstancedMesh>(null);
+  const headRef = useRef<THREE.InstancedMesh>(null);
+  const hairRef = useRef<THREE.InstancedMesh>(null);
+
+  const pedCount = Math.min(
+    MAX_LIVE_PEDESTRIANS,
+    quality === 'LOW' ? 90 : quality === 'MEDIUM' ? 145 : MAX_PEDS,
+  );
+
+  const peds = useMemo<PedAgent[]>(() => {
+    const rnd = createRng(9944);
+    const out: PedAgent[] = [];
+
+    for (let i = 0; i < MAX_PEDS; i++) {
+      // Maya (id 0) + initial downtown cluster walk right along Downtown Plaza Grand Blvd near spawn [0, 56]
+      const inDowntownCluster = i < 36;
+      const inMidtownSuburbs = i >= 36 && i < 66;
+      const onBoardwalk = i >= 66 && i < 84;
+      const inPark = i >= 84 && i < 100;
+
+      let mode: PedMode = 'sidewalk';
+      if (onBoardwalk) mode = 'boardwalk';
+      else if (inPark) mode = 'park';
+      else if (i > 0) {
+        const roll = rnd();
+        if (roll < 0.48) mode = 'sidewalk';
+        else if (roll < 0.78) mode = 'block';
+        else mode = 'crosswalk';
+      }
+
+      let bx = 0;
+      let bz = 0;
+      if (inDowntownCluster) {
+        const dtCoords = [-120, 0, 120];
+        bx = dtCoords[Math.floor(rnd() * dtCoords.length)];
+        bz = dtCoords[Math.floor(rnd() * dtCoords.length)];
+      } else if (inMidtownSuburbs) {
+        const westX = [-480, -360, -240];
+        const westZ = [-480, -360, -240, -120, 0, 120, 240, 360];
+        bx = westX[Math.floor(rnd() * westX.length)];
+        bz = westZ[Math.floor(rnd() * westZ.length)];
+      } else {
+        const pair = GRID_BLOCKS[Math.floor(rnd() * GRID_BLOCKS.length)];
+        bx = pair[0];
+        bz = pair[1];
+      }
+
+      const roadAxis: 'x' | 'z' = i === 0 ? 'x' : rnd() < 0.5 ? 'x' : 'z';
+      let roadCoord: number;
+      let roadPos: number;
+      if (i === 0) {
+        roadCoord = 60;
+        roadPos = 4;
+      } else if (inDowntownCluster) {
+        const dtRoads = [-60, 60, 180];
+        roadCoord = dtRoads[Math.floor(rnd() * dtRoads.length)];
+        roadPos = -170 + rnd() * 340;
+      } else if (inMidtownSuburbs) {
+        roadCoord = roadAxis === 'x'
+          ? EW_ROADS[Math.floor(rnd() * EW_ROADS.length)]
+          : ROAD_COORDS[Math.floor(rnd() * 3)]; // -540, -420, -300
+        roadPos = roadAxis === 'x' ? -520 + rnd() * 320 : -520 + rnd() * 900;
+      } else {
+        roadCoord = roadAxis === 'x'
+          ? EW_ROADS[Math.floor(rnd() * EW_ROADS.length)]
+          : ROAD_COORDS[Math.floor(rnd() * ROAD_COORDS.length)];
+        roadPos = roadAxis === 'x' ? -510 + rnd() * 1020 : -510 + rnd() * 910;
+      }
+
+      const crossCenter: [number, number] = inDowntownCluster
+        ? [[-60, 60, 180][Math.floor(rnd() * 3)], [-60, 60, 180][Math.floor(rnd() * 3)]]
+        : [
+            ROAD_COORDS[Math.floor(rnd() * ROAD_COORDS.length)],
+            EW_ROADS[Math.floor(rnd() * EW_ROADS.length)],
+          ];
+
+      const parkSpec = PARK_CENTERS[i % PARK_CENTERS.length];
+      const parkRadius = parkSpec.minR + rnd() * (parkSpec.maxR - parkSpec.minR);
+
+      out.push({
+        id: i,
+        mode,
+        bx,
+        bz,
+        edge: (i === 0 ? 0 : Math.floor(rnd() * 4)) as 0 | 1 | 2 | 3,
+        t: (rnd() * 2 - 1) * 0.85,
+        roadAxis,
+        roadCoord,
+        roadPos,
+        roadSide: i === 0 ? -1 : rnd() < 0.5 ? 1 : -1,
+        crossAxis: rnd() < 0.5 ? 'x' : 'z',
+        crossCenter,
+        crossSide: rnd() < 0.5 ? 1 : -1,
+        crossPos: (rnd() * 2 - 1) * CROSSWALK_HALF_SPAN,
+        parkCenter: parkSpec.center,
+        parkRadius,
+        parkAngle: rnd() * Math.PI * 2,
+        dir: rnd() < 0.5 ? 1 : -1,
+        speed: i === 0 ? 1.15 : 1.2 + rnd() * 0.75,
+        pauseTimer: i === 0 ? 0 : rnd() < 0.2 ? rnd() * 1.5 : 0,
+        shirtColor: SHIRTS[i % SHIRTS.length],
+        pantsColor: PANTS[i % PANTS.length],
+        skinColor: SKINS[i % SKINS.length],
+        hairColor: HAIRS[i % HAIRS.length],
+        heightScale: i === 0 ? 1.0 : 0.94 + rnd() * 0.13,
+        x: roadPos,
+        z: roadCoord,
+        yaw: 0,
+        phase: rnd() * 10,
+        relocateTimer: 6 + rnd() * 14,
+      });
+    }
+    return out;
+  }, []);
+
+  const geo = useMemo(
+    () => ({
+      leg: new THREE.BoxGeometry(0.11, 0.82, 0.12),
+      arm: new THREE.BoxGeometry(0.095, 0.48, 0.105),
+      torso: new THREE.BoxGeometry(0.34, 0.56, 0.18),
+      head: new THREE.BoxGeometry(0.18, 0.2, 0.19),
+      hair: new THREE.BoxGeometry(0.195, 0.085, 0.205),
+    }),
+    [],
+  );
+
+  const mats = useMemo(
+    () => ({
+      pants: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.8 }),
+      shirt: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.7 }),
+      head: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.65 }),
+      hair: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85 }),
+    }),
+    [],
+  );
+
+  useEffect(() => {
+    return () => {
+      geo.leg.dispose();
+      geo.arm.dispose();
+      geo.torso.dispose();
+      geo.head.dispose();
+      geo.hair.dispose();
+      mats.pants.dispose();
+      mats.shirt.dispose();
+      mats.head.dispose();
+      mats.hair.dispose();
+    };
+  }, [geo, mats]);
+
+  const colors = useMemo(
+    () => ({
+      pants: peds.map((p) => new THREE.Color(p.pantsColor)),
+      shirt: peds.map((p) => new THREE.Color(p.shirtColor)),
+      skin: peds.map((p) => new THREE.Color(p.skinColor)),
+      hair: peds.map((p) => new THREE.Color(p.hairColor)),
+    }),
+    [peds],
+  );
+
+  const scratch = useMemo(
+    () => ({
+      base: new THREE.Matrix4(),
+      local: new THREE.Matrix4(),
+      out: new THREE.Matrix4(),
+      pos: new THREE.Vector3(),
+      scale: new THREE.Vector3(1, 1, 1),
+      localPos: new THREE.Vector3(),
+      qYaw: new THREE.Quaternion(),
+      qSwing: new THREE.Quaternion(),
+      qFall: new THREE.Quaternion(),
+    }),
+    [],
+  );
+
+  useFrame((state, rawDelta) => {
+    if (activeInteriorId) return;
+    const store = useGameStore.getState();
+    const dt = clampDelta(rawDelta);
+    const tSec = state.clock.elapsedTime;
+    const { playerPos, renderDistance, introPlaying } = store;
+
+    const refX = introPlaying ? state.camera.position.x : playerPos[0];
+    const refZ = introPlaying ? state.camera.position.z : playerPos[2];
+
+    if (!introPlaying) {
+      updateConversations(dt, pedCount, playerPos[0], playerPos[2]);
+      updateResident(dt, playerPos[0], playerPos[2], store.timeOfDay, Math.random);
+    }
+
+    const { base, local, out, pos, scale, localPos, qYaw, qSwing, qFall } = scratch;
+    let visibleCount = 0;
+
+    const writePart = (
+      mesh: THREE.InstancedMesh | null,
+      slot: number,
+      baseM: THREE.Matrix4,
+      lp: THREE.Vector3,
+      rot: number,
+    ) => {
+      if (!mesh) return;
+      qSwing.setFromAxisAngle(X_AXIS, rot);
+      localPos.copy(lp);
+      local.compose(localPos, qSwing, ONE);
+      out.multiplyMatrices(baseM, local);
+      mesh.setMatrixAt(slot, out);
+    };
+
+    const drawDist = Math.min(introPlaying ? 340 : 250, renderDistance);
+    const recycleDist = Math.max(drawDist + 30, 290);
+
+    for (let i = 0; i < pedCount; i++) {
+      const p = peds[i];
+      const talking = !introPlaying && livePedestrians.talking[i] === 1;
+      const knockT = livePedestrians.knockTimer[i];
+
+      if (knockT > 0) {
+        livePedestrians.knockTimer[i] = Math.max(0, knockT - dt);
+        const drag = Math.exp(-3.2 * dt);
+        livePedestrians.knockVx[i] *= drag;
+        livePedestrians.knockVz[i] *= drag;
+        livePedestrians.offsetX[i] += livePedestrians.knockVx[i] * dt;
+        livePedestrians.offsetZ[i] += livePedestrians.knockVz[i] * dt;
+      } else {
+        const back = Math.exp(-1.4 * dt);
+        livePedestrians.offsetX[i] *= back;
+        livePedestrians.offsetZ[i] *= back;
+      }
+
+      // Recycle off-screen walkers (skip Maya id 0 and active conversations/knockdowns)
+      p.relocateTimer -= dt;
+      if (i > 0 && p.relocateTimer <= 0 && !talking && knockT <= 0 && p.mode !== 'boardwalk' && p.mode !== 'park') {
+        p.relocateTimer = 10 + Math.random() * 14;
+        const distToRef = Math.hypot(p.x - refX, p.z - refZ);
+        if (distToRef > recycleDist) {
+          const ang = Math.random() * Math.PI * 2;
+          const r = 65 + Math.random() * 145;
+          const targetX = Math.max(-510, Math.min(510, refX + Math.cos(ang) * r));
+          const targetZ = Math.max(-510, Math.min(395, refZ + Math.sin(ang) * r));
+          if (p.mode === 'sidewalk') {
+            if (p.roadAxis === 'x') {
+              p.roadCoord = nearestFrom(EW_ROADS, targetZ);
+              p.roadPos = targetX;
+            } else {
+              p.roadCoord = nearestFrom(ROAD_COORDS, targetX);
+              p.roadPos = targetZ;
+            }
+          } else if (p.mode === 'block') {
+            p.bx = nearestFrom(BLOCK_COORDS, targetX);
+            p.bz = Math.min(360, nearestFrom(BLOCK_COORDS, targetZ));
+          } else if (p.mode === 'crosswalk') {
+            p.crossCenter = [nearestFrom(ROAD_COORDS, targetX), nearestFrom(EW_ROADS, targetZ)];
+          }
+        }
+      }
+
+      let waitingAtLight = false;
+      if (knockT > 0 || talking) {
+        // stay still
+      } else if (p.pauseTimer > 0) {
+        p.pauseTimer -= dt;
+      } else {
+        if (p.mode === 'sidewalk') {
+          p.roadPos += p.speed * p.dir * dt;
+          const minBound = -525;
+          const maxBound = p.roadAxis === 'x' ? 525 : 405;
+          if (p.roadPos > maxBound) {
+            p.roadPos = maxBound;
+            p.dir = -1;
+          } else if (p.roadPos < minBound) {
+            p.roadPos = minBound;
+            p.dir = 1;
+          }
+          p.phase += dt * 7.5;
+        } else if (p.mode === 'block') {
+          const edgeLen = BLOCK_PERIMETER_OFFSET * 2;
+          p.t += (p.speed * p.dir * dt) / (edgeLen * 0.5);
+          if (p.t > 1) {
+            p.t = -1;
+            p.edge = (((p.edge + 1) % 4) as 0 | 1 | 2 | 3);
+          } else if (p.t < -1) {
+            p.t = 1;
+            p.edge = (((p.edge + 3) % 4) as 0 | 1 | 2 | 3);
+          }
+          p.phase += dt * 7.5;
+        } else if (p.mode === 'crosswalk') {
+          // Only step into the roadway when the perpendicular traffic axis has a red light
+          const trafficAxis = p.crossAxis === 'x' ? 'z' : 'x';
+          const sig = getTrafficSignalPhase(tSec, trafficAxis);
+          const onCurb = Math.abs(p.crossPos) >= ROAD_WIDTH * 0.5 + 0.35;
+          const headingIntoRoad = p.crossPos * p.dir < 0;
+          if (onCurb && headingIntoRoad && sig !== 'red') {
+            waitingAtLight = true;
+          } else {
+            p.crossPos += p.speed * 1.15 * p.dir * dt;
+            if (p.crossPos > CROSSWALK_HALF_SPAN) {
+              p.crossPos = CROSSWALK_HALF_SPAN;
+              p.dir = -1;
+              p.pauseTimer = 0.8 + Math.random() * 1.6;
+            } else if (p.crossPos < -CROSSWALK_HALF_SPAN) {
+              p.crossPos = -CROSSWALK_HALF_SPAN;
+              p.dir = 1;
+              p.pauseTimer = 0.8 + Math.random() * 1.6;
+            }
+            p.phase += dt * 8.0;
+          }
+        } else if (p.mode === 'boardwalk') {
+          p.roadPos += p.speed * p.dir * dt;
+          if (p.roadPos > 410) {
+            p.roadPos = 410;
+            p.dir = -1;
+          } else if (p.roadPos < -410) {
+            p.roadPos = -410;
+            p.dir = 1;
+          }
+          p.phase += dt * 7.2;
+        } else {
+          p.parkAngle += (p.speed * p.dir * dt) / Math.max(10, p.parkRadius);
+          p.phase += dt * 7.2;
+        }
+
+        if (!waitingAtLight && Math.random() < 0.0018) {
+          p.pauseTimer = 1.2 + Math.random() * 2.2;
+        }
+      }
+
+      // Compute world position (x, z), yaw, and ground elevation Y
+      let groundY = SIDEWALK_HEIGHT;
+      if (p.mode === 'sidewalk') {
+        const laneOffset = p.roadSide * SIDEWALK_CURB_LANE + p.dir * 0.45;
+        if (p.roadAxis === 'x') {
+          p.x = p.roadPos;
+          p.z = p.roadCoord + laneOffset;
+          p.yaw = p.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+        } else {
+          p.x = p.roadCoord + laneOffset;
+          p.z = p.roadPos;
+          p.yaw = p.dir > 0 ? 0 : Math.PI;
+        }
+      } else if (p.mode === 'block') {
+        const off = BLOCK_PERIMETER_OFFSET;
+        if (p.edge === 0) {
+          p.x = p.bx + p.t * off;
+          p.z = p.bz - off;
+          p.yaw = p.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+        } else if (p.edge === 1) {
+          p.x = p.bx + off;
+          p.z = p.bz + p.t * off;
+          p.yaw = p.dir > 0 ? 0 : Math.PI;
+        } else if (p.edge === 2) {
+          p.x = p.bx - p.t * off;
+          p.z = p.bz + off;
+          p.yaw = p.dir > 0 ? -Math.PI / 2 : Math.PI / 2;
+        } else {
+          p.x = p.bx - off;
+          p.z = p.bz - p.t * off;
+          p.yaw = p.dir > 0 ? Math.PI : 0;
+        }
+      } else if (p.mode === 'crosswalk') {
+        if (p.crossAxis === 'x') {
+          p.x = p.crossCenter[0] + p.crossPos;
+          p.z = p.crossCenter[1] + p.crossSide * CROSSWALK_OFFSET;
+          p.yaw = p.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+        } else {
+          p.x = p.crossCenter[0] + p.crossSide * CROSSWALK_OFFSET;
+          p.z = p.crossCenter[1] + p.crossPos;
+          p.yaw = p.dir > 0 ? 0 : Math.PI;
+        }
+        groundY = Math.abs(p.crossPos) <= ROAD_WIDTH * 0.5 ? 0.04 : SIDEWALK_HEIGHT;
+      } else if (p.mode === 'boardwalk') {
+        p.x = p.roadPos;
+        p.z = 526 + p.roadSide * 2.2;
+        p.yaw = p.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+        groundY = 0.405;
+      } else {
+        p.x = p.parkCenter[0] + Math.cos(p.parkAngle) * p.parkRadius;
+        p.z = p.parkCenter[1] + Math.sin(p.parkAngle) * p.parkRadius;
+        const tangentX = -Math.sin(p.parkAngle) * p.dir;
+        const tangentZ = Math.cos(p.parkAngle) * p.dir;
+        p.yaw = Math.atan2(tangentX, tangentZ);
+        groundY = SIDEWALK_HEIGHT + 0.05;
+      }
+
+      if (talking) p.yaw = livePedestrians.faceYaw[i];
+
+      const wx = p.x + livePedestrians.offsetX[i];
+      const wz = p.z + livePedestrians.offsetZ[i];
+      livePedestrians.x[i] = wx;
+      livePedestrians.z[i] = wz;
+
+      const dist = Math.hypot(wx - refX, wz - refZ);
+      const visible = dist < drawDist;
+
+      const kt = livePedestrians.knockTimer[i];
+      const elapsed = PED_KNOCK_TIME - kt;
+      const fallIn = Math.min(1, Math.max(0, elapsed - 0.25) / 0.35);
+      const standUp = Math.min(1, Math.max(0, kt) / 0.8);
+      const falling = kt > 0 ? fallIn * standUp : 0;
+
+      pos.set(wx, groundY + falling * 0.12, wz);
+      qYaw.setFromAxisAngle(UP, p.yaw);
+      qFall.setFromAxisAngle(X_AXIS, -falling * (Math.PI / 2));
+      qYaw.multiply(qFall);
+      scale.set(1, p.heightScale, 1);
+      base.compose(pos, qYaw, scale);
+
+      if (!visible) continue;
+
+      const moving = p.pauseTimer <= 0 && !waitingAtLight && kt <= 0 && !talking;
+      const swing = moving ? Math.sin(p.phase) * 0.45 : 0;
+      const talkArmL = talking && kt <= 0 ? -0.32 + Math.sin(tSec * 3.4 + i) * 0.24 : -swing * 0.85;
+      const talkArmR = talking && kt <= 0 ? -0.22 + Math.cos(tSec * 2.9 + i * 1.4) * 0.2 : swing * 0.85;
+      const headNod = talking && kt <= 0 ? Math.sin(tSec * 4.2 + i * 1.9) * 0.085 : 0;
+
+      const slot = visibleCount++;
+      writePart(legLRef.current, slot, base, LEG_L, swing);
+      writePart(legRRef.current, slot, base, LEG_R, -swing);
+      writePart(armLRef.current, slot, base, ARM_L, talkArmL);
+      writePart(armRRef.current, slot, base, ARM_R, talkArmR);
+      writePart(torsoRef.current, slot, base, TORSO, 0);
+      writePart(headRef.current, slot, base, HEAD, headNod);
+      writePart(hairRef.current, slot, base, HAIR, headNod);
+      legLRef.current?.setColorAt(slot, colors.pants[i]);
+      legRRef.current?.setColorAt(slot, colors.pants[i]);
+      armLRef.current?.setColorAt(slot, colors.shirt[i]);
+      armRRef.current?.setColorAt(slot, colors.shirt[i]);
+      torsoRef.current?.setColorAt(slot, colors.shirt[i]);
+      headRef.current?.setColorAt(slot, colors.skin[i]);
+      hairRef.current?.setColorAt(slot, colors.hair[i]);
+    }
+
+    livePedestrians.count = pedCount;
+
+    for (const m of [
+      legLRef.current,
+      legRRef.current,
+      armLRef.current,
+      armRRef.current,
+      torsoRef.current,
+      headRef.current,
+      hairRef.current,
+    ]) {
+      if (!m) continue;
+      m.count = visibleCount;
+      m.instanceMatrix.needsUpdate = true;
+    }
+    for (const m of [
+      legLRef.current,
+      legRRef.current,
+      armLRef.current,
+      armRRef.current,
+      torsoRef.current,
+      headRef.current,
+      hairRef.current,
+    ]) {
+      if (m?.instanceColor) m.instanceColor.needsUpdate = true;
+    }
+  });
+
+  if (activeInteriorId) return null;
+
+  return (
+    <group>
+      <instancedMesh ref={legLRef} args={[geo.leg, mats.pants, MAX_PEDS]} castShadow frustumCulled={false} />
+      <instancedMesh ref={legRRef} args={[geo.leg, mats.pants, MAX_PEDS]} castShadow frustumCulled={false} />
+      <instancedMesh ref={armLRef} args={[geo.arm, mats.shirt, MAX_PEDS]} castShadow frustumCulled={false} />
+      <instancedMesh ref={armRRef} args={[geo.arm, mats.shirt, MAX_PEDS]} castShadow frustumCulled={false} />
+      <instancedMesh ref={torsoRef} args={[geo.torso, mats.shirt, MAX_PEDS]} castShadow frustumCulled={false} />
+      <instancedMesh ref={headRef} args={[geo.head, mats.head, MAX_PEDS]} castShadow frustumCulled={false} />
+      <instancedMesh ref={hairRef} args={[geo.hair, mats.hair, MAX_PEDS]} castShadow frustumCulled={false} />
+    </group>
+  );
+}

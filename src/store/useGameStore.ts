@@ -1,0 +1,788 @@
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import {
+  BUILDING_DESTINATIONS,
+  type BuildingDestination,
+  type DistrictId,
+} from '../config/destinations';
+import { INITIAL_PARKED_VEHICLES, type ParkedVehicleSpec, type VehicleClass } from '../config/cityLayout';
+import { resolveWorldMovement } from '../physics/cityCollision';
+import { liveActiveVehicle } from '../vehicles/liveMotion';
+import { getNextStation, type MusicStationId } from '../audio/MusicComposer';
+import { recordServerLandmarkVisit } from '../utils/apiClient';
+
+export type GraphicsQuality = 'LOW' | 'MEDIUM' | 'HIGH' | 'ULTRA';
+export type WeatherType = 'clear' | 'cloudy' | 'rain' | 'heavy-rain' | 'fog' | 'storm';
+export type CameraPerspective = 'third-person' | 'first-person' | 'aerial' | 'cinematic';
+export type PersonalHqFloor = 1 | 25 | 30;
+export type HologramMode = 'overview' | 'stack' | 'projects' | 'honors';
+
+export const HOLOGRAM_MODES: readonly HologramMode[] = ['overview', 'stack', 'projects', 'honors'];
+
+export interface ActivePrompt {
+  key: string;
+  label: string;
+  sublabel?: string;
+  actionType:
+    | 'enter-building'
+    | 'enter-vehicle'
+    | 'interior-station'
+    | 'exit-building'
+    | 'ride-attraction'
+    | 'sit-seat'
+    | 'stand-up';
+  targetId: string;
+}
+
+export interface VehicleRuntimeState extends ParkedVehicleSpec {
+  vx: number;
+  vz: number;
+  speed: number;
+  steerAngle: number;
+  occupied: boolean;
+  headlights: boolean;
+}
+
+export interface InteriorOverlayPayload {
+  title: string;
+  subtitle: string;
+  kind:
+    | 'portfolio-section'
+    | 'youtube'
+    | 'project-lab'
+    | 'ai-lab'
+    | 'gaming'
+    | 'cinema'
+    | 'university'
+    | 'social'
+    | 'soundstage'
+    | 'website';
+  section?: 'about' | 'resume' | 'skills' | 'projects' | 'education' | 'contact' | 'all';
+  projectId?: string;
+  url?: string;
+}
+
+export interface GameState {
+
+  introPlaying: boolean;
+  isPaused: boolean;
+  isMapOpen: boolean;
+  transitionLabel: string | null;
+  activeInteriorId: string | null;
+  personalHqFloor: PersonalHqFloor;
+  hologramMode: HologramMode;
+  elevatorMoving: boolean;
+  websiteOverlay: InteriorOverlayPayload | null;
+  visitedLandmarks: string[];
+  collectedTokens: string[];
+  rewardToast: string | null;
+  ridingFerris: boolean;
+  boatingActive: boolean;
+  photoMode: boolean;
+  isCrouching: boolean;
+  seatedLabel: string | null;
+
+  playerPos: [number, number, number];
+  playerYaw: number;
+  playerSpeed: number;
+  playerGrounded: boolean;
+  cameraPerspective: CameraPerspective;
+  cameraYaw: number;
+  cameraPitch: number;
+  cameraZoom: number;
+  currentDistrict: DistrictId;
+  currentStreet: string;
+
+  vehicles: Record<string, VehicleRuntimeState>;
+  activeVehicleId: string | null;
+  vehicleSpeedKmh: number;
+  vehicleGear: string;
+  headlightsOn: boolean;
+
+  activePrompt: ActivePrompt | null;
+  gpsDestinationId: string | null;
+  gpsRoutePoints: [number, number][];
+  gpsDistanceMeters: number;
+  gpsEtaSeconds: number;
+
+  timeOfDay: number;
+  autoTimeCycle: boolean;
+  syncRealTime: boolean;
+  weather: WeatherType;
+  wetness: number;
+
+  quality: GraphicsQuality;
+  autoQuality: boolean;
+  shadowsEnabled: boolean;
+  reflectionsEnabled: boolean;
+  antiAliasing: boolean;
+  motionBlur: boolean;
+  renderScale: number;
+  renderDistance: number;
+  fpsLimit: number;
+  cameraSensitivity: number;
+  masterVolume: number;
+  musicVolume: number;
+  ambienceVolume: number;
+  sfxVolume: number;
+  muted: boolean;
+  musicStation: MusicStationId;
+  fps: number;
+
+  touchMove: [number, number];
+  touchSprint: boolean;
+  touchBrake: boolean;
+  pendingActionTrigger: number;
+  pendingVehicleToggle: number;
+  teleportTarget: { pos: [number, number, number]; playerYaw?: number; cameraYaw?: number } | null;
+
+  finishIntro: () => void;
+  setPaused: (paused: boolean) => void;
+  setMapOpen: (open: boolean) => void;
+  setCameraPerspective: (mode: CameraPerspective) => void;
+  setPlayerPose: (pos: [number, number, number], yaw: number, speed: number, grounded: boolean, district: DistrictId, street: string) => void;
+  setCameraAngles: (yaw: number, pitch: number, zoom?: number) => void;
+  setActivePrompt: (prompt: ActivePrompt | null) => void;
+  enterBuilding: (destId: string) => void;
+  exitBuilding: () => void;
+  setPersonalHqFloor: (floor: PersonalHqFloor) => void;
+  rideElevatorTo: (floor: PersonalHqFloor) => void;
+  setHologramMode: (mode: HologramMode) => void;
+  cycleHologramMode: () => void;
+  collectToken: (tokenId: string, label?: string) => void;
+  setVisitedLandmarks: (ids: string[]) => void;
+  setRewardToast: (msg: string | null) => void;
+  setRidingFerris: (riding: boolean) => void;
+  setBoatingActive: (boating: boolean) => void;
+  setPhotoMode: (enabled: boolean) => void;
+  togglePhotoMode: () => void;
+  openWebsiteOverlay: (payload: InteriorOverlayPayload | null) => void;
+
+  enterVehicle: (vehicleId: string) => void;
+  exitVehicle: () => void;
+  updateVehiclePose: (vehicleId: string, pos: [number, number, number], yaw: number, speed: number, steerAngle: number) => void;
+  toggleHeadlights: () => void;
+  spawnOrWarpVehicleNearPlayer: (vClass: VehicleClass) => void;
+
+  setGpsDestination: (destId: string | null) => void;
+  setGpsRoute: (points: [number, number][], distanceMeters: number, etaSeconds: number) => void;
+  fastTravelTo: (dest: BuildingDestination) => void;
+  fastTravelToCoords: (pos: [number, number, number], playerYaw?: number) => void;
+  clearTeleport: () => void;
+
+  setTimeOfDay: (hours: number) => void;
+  setAutoTimeCycle: (auto: boolean) => void;
+  setSyncRealTime: (sync: boolean) => void;
+  setWeather: (weather: WeatherType) => void;
+  setWetness: (wetness: number) => void;
+
+  applyQualityPreset: (quality: GraphicsQuality, fromAuto?: boolean) => void;
+  updateSettings: (partial: Partial<GameState>) => void;
+  setMusicStation: (station: MusicStationId) => void;
+  cycleMusicStation: () => void;
+  setFps: (fps: number) => void;
+
+  setTouchMove: (x: number, y: number) => void;
+  setTouchSprint: (v: boolean) => void;
+  setTouchBrake: (v: boolean) => void;
+  setCrouching: (crouching: boolean) => void;
+  toggleCrouch: () => void;
+  setSeatedLabel: (label: string | null) => void;
+  triggerAction: () => void;
+  triggerVehicleToggle: () => void;
+}
+
+const initialVehicles: Record<string, VehicleRuntimeState> = {};
+for (const v of INITIAL_PARKED_VEHICLES) {
+  initialVehicles[v.id] = {
+    ...v,
+    vx: 0,
+    vz: 0,
+    speed: 0,
+    steerAngle: 0,
+    occupied: false,
+    headlights: false,
+  };
+}
+
+export const useGameStore = create<GameState>()(
+  persist(
+  (set, get) => ({
+  introPlaying: true,
+  isPaused: false,
+  isMapOpen: false,
+  transitionLabel: null,
+  activeInteriorId: null,
+  personalHqFloor: 1,
+  hologramMode: 'overview',
+  elevatorMoving: false,
+  websiteOverlay: null,
+  visitedLandmarks: [],
+  collectedTokens: [],
+  rewardToast: null,
+  ridingFerris: false,
+  boatingActive: false,
+  photoMode: false,
+  isCrouching: false,
+  seatedLabel: null,
+
+  playerPos: [0, 0.2, 56],
+  playerYaw: Math.PI,
+  playerSpeed: 0,
+  playerGrounded: true,
+  cameraPerspective: 'third-person',
+  cameraYaw: 0,
+  cameraPitch: 0.06,
+  cameraZoom: 7.2,
+  currentDistrict: 'downtown',
+  currentStreet: 'Plaza Grand Blvd & Meridian Ave',
+
+  vehicles: initialVehicles,
+  activeVehicleId: null,
+  vehicleSpeedKmh: 0,
+  vehicleGear: 'N',
+  headlightsOn: true,
+
+  activePrompt: null,
+  gpsDestinationId: null,
+  gpsRoutePoints: [],
+  gpsDistanceMeters: 0,
+  gpsEtaSeconds: 0,
+
+  timeOfDay: 17.95,
+  autoTimeCycle: true,
+  syncRealTime: false,
+  weather: 'clear',
+  wetness: 0.08,
+
+  quality: 'HIGH',
+  autoQuality: true,
+  shadowsEnabled: true,
+  reflectionsEnabled: true,
+  antiAliasing: true,
+  motionBlur: false,
+  renderScale: 1,
+  renderDistance: 950,
+  fpsLimit: 60,
+  cameraSensitivity: 1.0,
+  masterVolume: 0.65,
+  musicVolume: 0.55,
+  ambienceVolume: 0.7,
+  sfxVolume: 0.85,
+  muted: false,
+  musicStation: 'skyline-lofi',
+  fps: 60,
+
+  touchMove: [0, 0],
+  touchSprint: false,
+  touchBrake: false,
+  pendingActionTrigger: 0,
+  pendingVehicleToggle: 0,
+  teleportTarget: null,
+
+  finishIntro: () =>
+    set({
+      introPlaying: false,
+      cameraPerspective: 'third-person',
+      cameraYaw: 0,
+      cameraPitch: 0.06,
+      cameraZoom: 7.2,
+    }),
+
+  setPaused: (isPaused) => set({ isPaused }),
+  setMapOpen: (isMapOpen) => set({ isMapOpen }),
+  setCameraPerspective: (cameraPerspective) => set({ cameraPerspective }),
+
+  setPlayerPose: (playerPos, playerYaw, playerSpeed, playerGrounded, currentDistrict, currentStreet) =>
+    set({ playerPos, playerYaw, playerSpeed, playerGrounded, currentDistrict, currentStreet }),
+
+  setCameraAngles: (cameraYaw, cameraPitch, cameraZoom) =>
+    set((s) => ({
+      cameraYaw,
+      cameraPitch,
+      cameraZoom: cameraZoom !== undefined ? cameraZoom : s.cameraZoom,
+    })),
+
+  setActivePrompt: (activePrompt) => set({ activePrompt }),
+
+  enterBuilding: (destId) => {
+    if (get().transitionLabel) return;
+    const dest = BUILDING_DESTINATIONS.find((d) => d.id === destId);
+    if (!dest) return;
+    set({
+      transitionLabel: `ENTERING ${dest.name.toUpperCase()}`,
+      activePrompt: null,
+      isMapOpen: false,
+      isPaused: false,
+    });
+    globalThis.setTimeout(() => {
+      set((s) => ({
+        activeInteriorId: dest.id,
+        personalHqFloor: 1,
+        elevatorMoving: false,
+        transitionLabel: null,
+        activePrompt: null,
+        ridingFerris: false,
+        boatingActive: false,
+        isCrouching: false,
+        seatedLabel: null,
+        visitedLandmarks: s.visitedLandmarks.includes(dest.id)
+          ? s.visitedLandmarks
+          : [...s.visitedLandmarks, dest.id],
+      }));
+      void recordServerLandmarkVisit(dest.id);
+    }, 450);
+  },
+
+  exitBuilding: () => {
+    if (get().transitionLabel) return;
+    const { activeInteriorId } = get();
+    const dest = BUILDING_DESTINATIONS.find((d) => d.id === activeInteriorId);
+    set({
+      transitionLabel: 'RETURNING TO OPEN CITY',
+      websiteOverlay: null,
+      activePrompt: null,
+    });
+    globalThis.setTimeout(() => {
+      const ex = dest ? dest.position[0] + dest.entranceOffset[0] * 1.32 : 0;
+      const ez = dest ? dest.position[2] + dest.entranceOffset[1] * 1.32 : 58;
+      const outDx = dest ? ex - dest.position[0] : 0;
+      const outDz = dest ? ez - dest.position[2] : 1;
+      const outwardAngle = Math.atan2(outDx, outDz);
+      set({
+        activeInteriorId: null,
+        transitionLabel: null,
+        activePrompt: null,
+        activeVehicleId: null,
+        ridingFerris: false,
+        boatingActive: false,
+        isCrouching: false,
+        seatedLabel: null,
+        teleportTarget: {
+          pos: [ex, 0.25, ez],
+          playerYaw: outwardAngle,
+          cameraYaw: outwardAngle,
+        },
+      });
+    }, 380);
+  },
+
+  setPersonalHqFloor: (personalHqFloor) => set({ personalHqFloor }),
+
+  rideElevatorTo: (targetFloor) => {
+    if (get().elevatorMoving || get().personalHqFloor === targetFloor) return;
+    const label =
+      targetFloor === 30
+        ? 'ELEVATOR · ASCENDING TO FLOOR 30 SKYDECK'
+        : targetFloor === 25
+          ? 'ELEVATOR · MOVING TO FLOOR 25 EXECUTIVE SUITE'
+          : 'ELEVATOR · DESCENDING TO LOBBY';
+    set({
+      elevatorMoving: true,
+      transitionLabel: label,
+    });
+    globalThis.setTimeout(() => {
+      set({
+        personalHqFloor: targetFloor,
+        elevatorMoving: false,
+        transitionLabel: null,
+      });
+    }, 950);
+  },
+
+  setHologramMode: (hologramMode) => set({ hologramMode }),
+  cycleHologramMode: () =>
+    set((s) => {
+      const idx = HOLOGRAM_MODES.indexOf(s.hologramMode);
+      return { hologramMode: HOLOGRAM_MODES[(idx + 1) % HOLOGRAM_MODES.length] };
+    }),
+  collectToken: (tokenId, label) =>
+    set((s) => {
+      if (s.collectedTokens.includes(tokenId)) return s;
+      const next = [...s.collectedTokens, tokenId];
+      const rewardToast =
+        next.length >= 8
+          ? `ALL 8 DEV TOKENS COLLECTED · EXECUTIVE TURBO UNLOCKED!`
+          : `DEV TOKEN ${next.length}/8 · ${label ?? 'COLLECTED'}`;
+      return { collectedTokens: next, rewardToast };
+    }),
+  setVisitedLandmarks: (ids) =>
+    set((s) => ({
+      visitedLandmarks: Array.from(new Set([...s.visitedLandmarks, ...ids])),
+    })),
+  setRewardToast: (rewardToast) => set({ rewardToast }),
+  setRidingFerris: (ridingFerris) =>
+    set({ ridingFerris, activePrompt: null, isCrouching: false, seatedLabel: null }),
+  setBoatingActive: (boatingActive) =>
+    set({ boatingActive, activePrompt: null, isCrouching: false, seatedLabel: null }),
+  setPhotoMode: (photoMode) => set({ photoMode }),
+  togglePhotoMode: () => set((s) => ({ photoMode: !s.photoMode })),
+
+  openWebsiteOverlay: (websiteOverlay) => set({ websiteOverlay }),
+
+  enterVehicle: (vehicleId) => {
+    const v = get().vehicles[vehicleId];
+    if (!v) return;
+    set((s) => ({
+      activeVehicleId: vehicleId,
+      cameraPerspective: 'third-person',
+      activePrompt: null,
+      vehicles: {
+        ...s.vehicles,
+        [vehicleId]: { ...s.vehicles[vehicleId], occupied: true, headlights: s.timeOfDay >= 17.5 || s.timeOfDay <= 6.5 },
+      },
+    }));
+  },
+
+  exitVehicle: () => {
+    const { activeVehicleId, vehicles } = get();
+    if (!activeVehicleId) return;
+    const v = vehicles[activeVehicleId];
+
+    const live = liveActiveVehicle.activeId === activeVehicleId ? liveActiveVehicle : null;
+    const vx = live ? live.position.x : v.position[0];
+    const vy = live ? live.position.y : v.position[1];
+    const vz = live ? live.position.z : v.position[2];
+    const vyaw = live ? live.yaw : v.yaw;
+    const sideOffset = 2.6;
+    const rawExitX = vx - Math.cos(vyaw) * sideOffset;
+    const rawExitZ = vz + Math.sin(vyaw) * sideOffset;
+    const [exitX, exitZ] = resolveWorldMovement(rawExitX, rawExitZ, 0.6, vy);
+    set((s) => ({
+      activeVehicleId: null,
+      vehicleSpeedKmh: 0,
+      vehicleGear: 'N',
+      teleportTarget: {
+        pos: [exitX, vy + 0.15, exitZ],
+        playerYaw: vyaw,
+        cameraYaw: vyaw + Math.PI,
+      },
+      vehicles: {
+        ...s.vehicles,
+        [activeVehicleId]: { ...s.vehicles[activeVehicleId], occupied: false, speed: 0 },
+      },
+    }));
+  },
+
+  updateVehiclePose: (vehicleId, position, yaw, speed, steerAngle) =>
+    set((s) => {
+      if (
+        !Number.isFinite(position[0]) ||
+        !Number.isFinite(position[1]) ||
+        !Number.isFinite(position[2]) ||
+        !Number.isFinite(yaw) ||
+        !Number.isFinite(speed) ||
+        !Number.isFinite(steerAngle)
+      ) {
+        return s;
+      }
+      const prev = s.vehicles[vehicleId];
+      if (!prev) return s;
+
+      const kmh = Math.round(Math.abs(speed) * 3.6);
+      const gear = speed < -0.5 ? 'R' : kmh < 2 ? 'N' : kmh < 30 ? '1' : kmh < 60 ? '2' : kmh < 95 ? '3' : kmh < 130 ? '4' : '5';
+      const unchangedPose =
+        prev.position[0] === position[0] &&
+        prev.position[1] === position[1] &&
+        prev.position[2] === position[2] &&
+        prev.yaw === yaw &&
+        prev.speed === speed &&
+        prev.steerAngle === steerAngle;
+
+      if (unchangedPose) {
+        if (!prev.occupied || (s.vehicleSpeedKmh === kmh && s.vehicleGear === gear)) return s;
+        return { vehicleSpeedKmh: kmh, vehicleGear: gear };
+      }
+
+      const nextVehicles = {
+        ...s.vehicles,
+        [vehicleId]: {
+          ...prev,
+          position: [position[0], position[1], position[2]] as [number, number, number],
+          yaw,
+          speed,
+          steerAngle,
+        },
+      };
+      if (!prev.occupied) return { vehicles: nextVehicles };
+      return {
+        vehicles: nextVehicles,
+        vehicleSpeedKmh: kmh,
+        vehicleGear: gear,
+      };
+    }),
+
+  toggleHeadlights: () =>
+    set((s) => {
+      const next = !s.headlightsOn;
+      if (!s.activeVehicleId) return { headlightsOn: next };
+      const v = s.vehicles[s.activeVehicleId];
+      return {
+        headlightsOn: next,
+        vehicles: {
+          ...s.vehicles,
+          [s.activeVehicleId]: { ...v, headlights: next },
+        },
+      };
+    }),
+
+  spawnOrWarpVehicleNearPlayer: (vClass) => {
+    const { vehicles, playerPos, playerYaw } = get();
+    const match = Object.values(vehicles).find((v) => v.vehicleClass === vClass) ?? Object.values(vehicles)[0];
+    if (!match) return;
+    const [spawnX, spawnZ] = resolveWorldMovement(
+      playerPos[0] + Math.sin(playerYaw) * 6,
+      playerPos[2] + Math.cos(playerYaw) * 6,
+      2.2,
+    );
+    set((s) => ({
+      activeInteriorId: null,
+      websiteOverlay: null,
+      isMapOpen: false,
+      isPaused: false,
+      activeVehicleId: match.id,
+      vehicles: {
+        ...s.vehicles,
+        [match.id]: {
+          ...match,
+          position: [spawnX, 0.15, spawnZ],
+          yaw: playerYaw,
+          speed: 0,
+          occupied: true,
+        },
+      },
+    }));
+  },
+
+  setGpsDestination: (gpsDestinationId) =>
+    set(
+      gpsDestinationId
+        ? { gpsDestinationId }
+        : { gpsDestinationId: null, gpsRoutePoints: [], gpsDistanceMeters: 0, gpsEtaSeconds: 0 },
+    ),
+  setGpsRoute: (gpsRoutePoints, gpsDistanceMeters, gpsEtaSeconds) =>
+    set({ gpsRoutePoints, gpsDistanceMeters, gpsEtaSeconds }),
+
+  fastTravelTo: (dest) => {
+    const ex = dest.position[0] + dest.entranceOffset[0] * 1.24;
+    const ez = dest.position[2] + dest.entranceOffset[1] * 1.24;
+    const dx = dest.position[0] - ex;
+    const dz = dest.position[2] - ez;
+    set({
+      isMapOpen: false,
+      isPaused: false,
+      activeInteriorId: null,
+      websiteOverlay: null,
+      activeVehicleId: null,
+      ridingFerris: false,
+      boatingActive: false,
+      gpsDestinationId: null,
+      gpsRoutePoints: [],
+      gpsDistanceMeters: 0,
+      gpsEtaSeconds: 0,
+      teleportTarget: {
+        pos: [ex, 0.22, ez],
+        playerYaw: Math.atan2(dx, dz),
+        cameraYaw: Math.atan2(-dx, -dz),
+      },
+    });
+  },
+
+  fastTravelToCoords: (pos, playerYaw = Math.PI) => {
+    set({
+      isMapOpen: false,
+      isPaused: false,
+      activeInteriorId: null,
+      websiteOverlay: null,
+      activeVehicleId: null,
+      ridingFerris: false,
+      boatingActive: false,
+      gpsDestinationId: null,
+      gpsRoutePoints: [],
+      gpsDistanceMeters: 0,
+      gpsEtaSeconds: 0,
+      teleportTarget: {
+        pos,
+        playerYaw,
+        cameraYaw: playerYaw + Math.PI,
+      },
+    });
+  },
+
+  clearTeleport: () => set({ teleportTarget: null }),
+
+  setTimeOfDay: (timeOfDay) => set({ timeOfDay: ((timeOfDay % 24) + 24) % 24, syncRealTime: false }),
+  setAutoTimeCycle: (autoTimeCycle) => set({ autoTimeCycle }),
+  setSyncRealTime: (syncRealTime) => set({ syncRealTime }),
+  setWeather: (weather) => set({ weather }),
+  setWetness: (wetness) => set({ wetness }),
+
+  applyQualityPreset: (quality, fromAuto = false) => {
+    const presets: Record<GraphicsQuality, Partial<GameState>> = {
+      LOW: {
+        quality: 'LOW',
+        shadowsEnabled: false,
+        reflectionsEnabled: false,
+        antiAliasing: false,
+        motionBlur: false,
+        renderScale: 0.75,
+        renderDistance: 520,
+      },
+      MEDIUM: {
+        quality: 'MEDIUM',
+        shadowsEnabled: true,
+        reflectionsEnabled: false,
+        antiAliasing: true,
+        motionBlur: false,
+        renderScale: 0.9,
+        renderDistance: 720,
+      },
+      HIGH: {
+        quality: 'HIGH',
+        shadowsEnabled: true,
+        reflectionsEnabled: true,
+        antiAliasing: true,
+        motionBlur: false,
+        renderScale: 1.0,
+        renderDistance: 950,
+      },
+      ULTRA: {
+        quality: 'ULTRA',
+        shadowsEnabled: true,
+        reflectionsEnabled: true,
+        antiAliasing: true,
+        motionBlur: true,
+        renderScale: 1.25,
+        renderDistance: 1200,
+      },
+    };
+    set({ ...presets[quality], autoQuality: fromAuto ? get().autoQuality : false });
+  },
+
+  updateSettings: (partial) => set(partial),
+  setMusicStation: (musicStation) => set({ musicStation }),
+  cycleMusicStation: () => set((s) => ({ musicStation: getNextStation(s.musicStation) })),
+  setFps: (fps) => set({ fps }),
+
+  setTouchMove: (x, y) => set({ touchMove: [x, y] }),
+  setTouchSprint: (touchSprint) => set({ touchSprint }),
+  setTouchBrake: (touchBrake) => set({ touchBrake }),
+  setCrouching: (isCrouching) => set({ isCrouching }),
+  toggleCrouch: () => set((s) => ({ isCrouching: !s.isCrouching })),
+  setSeatedLabel: (seatedLabel) => set({ seatedLabel }),
+  triggerAction: () => set((s) => ({ pendingActionTrigger: s.pendingActionTrigger + 1 })),
+  triggerVehicleToggle: () => set((s) => ({ pendingVehicleToggle: s.pendingVehicleToggle + 1 })),
+  }),
+  {
+    name: 'open-city-settings',
+    version: 1,
+    storage: createJSONStorage(() => {
+      try {
+        const probe = '__open_city_probe__';
+        window.localStorage.setItem(probe, '1');
+        window.localStorage.removeItem(probe);
+        return window.localStorage;
+      } catch {
+        const memory = new Map<string, string>();
+        return {
+          get length() {
+            return memory.size;
+          },
+          clear: () => memory.clear(),
+          getItem: (key: string) => memory.get(key) ?? null,
+          key: (index: number) => Array.from(memory.keys())[index] ?? null,
+          removeItem: (key: string) => {
+            memory.delete(key);
+          },
+          setItem: (key: string, value: string) => {
+            memory.set(key, value);
+          },
+        } satisfies Storage;
+      }
+    }),
+
+    partialize: (s) => ({
+      quality: s.quality,
+      autoQuality: s.autoQuality,
+      shadowsEnabled: s.shadowsEnabled,
+      reflectionsEnabled: s.reflectionsEnabled,
+      antiAliasing: s.antiAliasing,
+      motionBlur: s.motionBlur,
+      renderScale: s.renderScale,
+      renderDistance: s.renderDistance,
+      fpsLimit: s.fpsLimit,
+      cameraSensitivity: s.cameraSensitivity,
+      masterVolume: s.masterVolume,
+      musicVolume: s.musicVolume,
+      ambienceVolume: s.ambienceVolume,
+      sfxVolume: s.sfxVolume,
+      muted: s.muted,
+      musicStation: s.musicStation,
+      visitedLandmarks: s.visitedLandmarks,
+      collectedTokens: s.collectedTokens,
+    }),
+    merge: (persisted, current) => sanitizePersistedSettings(persisted, current),
+  },
+  ),
+);
+
+const VALID_QUALITIES = new Set<GraphicsQuality>(['LOW', 'MEDIUM', 'HIGH', 'ULTRA']);
+const VALID_MUSIC_STATIONS = new Set<MusicStationId>([
+  'skyline-lofi',
+  'coastal-synth',
+  'rain-jazz',
+  'ambient-pulse',
+  'off',
+]);
+
+function clampFinite(value: unknown, min: number, max: number, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, value));
+}
+
+function readBoolean(value: unknown, fallback: boolean): boolean {
+  return typeof value === 'boolean' ? value : fallback;
+}
+
+/** Validates untrusted persisted settings from localStorage before merging into live store state. */
+export function sanitizePersistedSettings(persisted: unknown, current: GameState): GameState {
+  if (!persisted || typeof persisted !== 'object' || Array.isArray(persisted)) {
+    return current;
+  }
+  const raw = persisted as Record<string, unknown>;
+  const quality = VALID_QUALITIES.has(raw.quality as GraphicsQuality)
+    ? (raw.quality as GraphicsQuality)
+    : current.quality;
+  const musicStation = VALID_MUSIC_STATIONS.has(raw.musicStation as MusicStationId)
+    ? (raw.musicStation as MusicStationId)
+    : current.musicStation;
+
+  const rawVisited = Array.isArray(raw.visitedLandmarks)
+    ? raw.visitedLandmarks.filter((v): v is string => typeof v === 'string' && v.length <= 64).slice(0, 24)
+    : current.visitedLandmarks;
+  const rawTokens = Array.isArray(raw.collectedTokens)
+    ? raw.collectedTokens.filter((v): v is string => typeof v === 'string' && v.length <= 64).slice(0, 24)
+    : current.collectedTokens;
+
+  return {
+    ...current,
+    quality,
+    autoQuality: readBoolean(raw.autoQuality, current.autoQuality),
+    shadowsEnabled: readBoolean(raw.shadowsEnabled, current.shadowsEnabled),
+    reflectionsEnabled: readBoolean(raw.reflectionsEnabled, current.reflectionsEnabled),
+    antiAliasing: readBoolean(raw.antiAliasing, current.antiAliasing),
+    motionBlur: readBoolean(raw.motionBlur, current.motionBlur),
+    renderScale: clampFinite(raw.renderScale, 0.5, 2.0, current.renderScale),
+    renderDistance: Math.round(clampFinite(raw.renderDistance, 180, 1200, current.renderDistance)),
+    fpsLimit: Math.round(clampFinite(raw.fpsLimit, 30, 144, current.fpsLimit)),
+    cameraSensitivity: clampFinite(raw.cameraSensitivity, 0.2, 3.0, current.cameraSensitivity),
+    masterVolume: clampFinite(raw.masterVolume, 0, 1, current.masterVolume),
+    musicVolume: clampFinite(raw.musicVolume, 0, 1, current.musicVolume),
+    ambienceVolume: clampFinite(raw.ambienceVolume, 0, 1, current.ambienceVolume),
+    sfxVolume: clampFinite(raw.sfxVolume, 0, 1, current.sfxVolume),
+    muted: readBoolean(raw.muted, current.muted),
+    musicStation,
+    visitedLandmarks: rawVisited,
+    collectedTokens: rawTokens,
+  };
+}
