@@ -408,7 +408,7 @@ export function FullMapModal() {
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search landmark or district…"
+                  placeholder="Search city…"
                   className="font-mono-hud min-h-[34px] w-full rounded-[2px] border border-white/15 bg-black/55 py-1.5 pr-3 pl-8 text-xs text-white outline-none focus:border-[#ffc23a] sm:w-64"
                 />
               </div>
@@ -548,8 +548,8 @@ export function FullMapModal() {
                         }}
                         className={`font-mono-hud absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#070a10] font-extrabold text-[#070a10] shadow-lg transition hover:scale-125 ${
                           isSelected
-                            ? 'z-20 h-8 w-8 text-[11px] ring-4 ring-[#ffc23a]/45 sm:h-7 sm:w-7'
-                            : 'z-10 h-6 w-6 text-[10px]'
+                            ? 'z-20 h-8 w-8 text-[11px] ring-4 ring-[#ffc23a]/45'
+                            : 'z-10 h-7 w-7 text-[10px]'
                         }`}
                       >
                         {num}
@@ -611,8 +611,8 @@ export function FullMapModal() {
               )}
               <div className="font-mono-hud hidden rounded-[2px] bg-black/80 px-2.5 py-1 text-[10px] text-slate-300 sm:block">
                 {viewMode === 'tactical'
-                  ? 'Drag to pan · Scroll to zoom · Click numbered pin 1–11'
-                  : 'Click pins 1–11 · Drag to pan · Scroll to zoom'}
+                  ? 'Drag to pan · Scroll/pinch to zoom · Tap numbered pin 1–11'
+                  : 'Tap pins 1–11 · Drag to pan · Pinch to zoom'}
               </div>
             </div>
           </div>

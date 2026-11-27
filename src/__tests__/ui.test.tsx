@@ -81,7 +81,7 @@ describe('UI component rendering & accessibility markup', () => {
     const mapHtml = renderToStaticMarkup(<FullMapModal />);
     expect(mapHtml).toContain('role="dialog"');
     expect(mapHtml).toContain('aria-modal="true"');
-    expect(mapHtml).toContain('Search landmark or district');
+    expect(mapHtml).toContain('Search city');
     expect(mapHtml).toContain('City Districts');
 
     useGameStore.setState({ isMapOpen: false, isPaused: true });

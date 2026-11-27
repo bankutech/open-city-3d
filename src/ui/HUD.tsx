@@ -141,9 +141,9 @@ export function HUD() {
     if (!promptKey) return;
     const hideAfterMs =
       activePrompt?.actionType === 'stand-up'
-        ? 2600
+        ? 1800
         : activePrompt?.actionType === 'sit-seat'
-          ? 3600
+          ? 2400
           : 4800;
     const timer = globalThis.setTimeout(() => setPromptHidden(true), hideAfterMs);
     return () => globalThis.clearTimeout(timer);
@@ -643,7 +643,7 @@ export function HUD() {
         )}
 
         {rewardToast && (
-          <div className="pointer-events-none fixed top-28 inset-x-0 z-30 flex justify-center px-3 sm:top-20">
+          <div className="pointer-events-none fixed top-16 inset-x-0 z-30 flex justify-center px-3 sm:top-[72px]">
             <div className="font-mono-hud border border-[#ffc23a]/70 bg-[#07101b]/95 px-4 py-2 text-xs font-bold tracking-wider text-[#ffc23a] uppercase shadow-xl">
               <Sparkles className="mr-2 inline h-3.5 w-3.5 text-cyan-300" />
               {rewardToast}

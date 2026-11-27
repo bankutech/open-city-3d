@@ -75,30 +75,30 @@ export function SettingsMenu() {
       aria-label="Open City Settings and World Menu"
     >
       <div className="hud-arch flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden border border-white/15">
-        <div className="flex items-start justify-between gap-3 border-b border-white/10 bg-black/45 px-4 py-3 sm:items-center sm:px-5 sm:py-3.5">
+        <div className="flex flex-col-reverse gap-2 border-b border-white/10 bg-black/45 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-3.5">
           <div className="min-w-0 border-l-2 border-[#ffc23a] pl-3">
-            <div className="font-mono-hud truncate text-[10px] font-bold uppercase tracking-[0.18em] text-[#ffc23a]">
+            <div className="font-mono-hud text-[10px] font-bold uppercase tracking-[0.18em] text-[#ffc23a]">
               OPENCITY // SYSTEM CONTROL
             </div>
-            <h2 className="font-display text-base font-bold tracking-wider text-white uppercase sm:text-lg">
-              Graphics, World & Audio Settings
+            <h2 className="font-display text-sm font-bold tracking-wider text-white uppercase sm:text-lg">
+              Graphics, World &amp; Audio Settings
             </h2>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center justify-end gap-2">
             <button
               type="button"
               onClick={() => setPaused(false)}
-              className="font-mono-hud whitespace-nowrap rounded-[2px] bg-[#ffc23a] px-3 py-2 text-xs font-bold text-[#070a10] uppercase hover:brightness-110 sm:px-4"
+              className="font-mono-hud whitespace-nowrap rounded-[2px] bg-[#ffc23a] px-3 py-2.5 text-xs font-bold text-[#070a10] uppercase hover:brightness-110 sm:px-4"
             >
-              Resume
+              Resume City
             </button>
             <button
               type="button"
               onClick={() => setPaused(false)}
               aria-label="Close settings menu"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-[2px] border border-white/15 bg-white/5 text-white hover:border-[#ffc23a]"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] border border-white/15 bg-white/5 text-white hover:border-[#ffc23a]"
             >
-              <X className="h-4 w-4" />
+              <X className="h-5 w-5" />
             </button>
           </div>
         </div>
