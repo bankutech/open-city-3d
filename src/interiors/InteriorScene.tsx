@@ -34,8 +34,6 @@ export function InteriorScene() {
   const keysRef = useRef<Set<string>>(new Set());
   const draggingRef = useRef(false);
   const lastPointerRef = useRef({ x: 0, y: 0 });
-  const hoverPointerRef = useRef<{ x: number; y: number } | null>(null);
-  const edgePanRef = useRef(0);
   const lastActionTriggerRef = useRef(useGameStore.getState().pendingActionTrigger);
   const snapCameraRef = useRef(true);
   const isCrouching = useGameStore((s) => s.isCrouching);
@@ -518,71 +516,29 @@ export function InteriorScene() {
       audioEngine.resume();
       draggingRef.current = true;
       lastPointerRef.current = { x: e.clientX, y: e.clientY };
-      hoverPointerRef.current = { x: e.clientX, y: e.clientY };
     };
     const onPointerMove = (e: PointerEvent) => {
       const store = useGameStore.getState();
-      if (store.websiteOverlay || store.isPaused) {
-        hoverPointerRef.current = null;
-        edgePanRef.current = 0;
-        return;
-      }
+      if (store.websiteOverlay || store.isPaused || !draggingRef.current) return;
+      const dx = e.clientX - lastPointerRef.current.x;
+      const dy = e.clientY - lastPointerRef.current.y;
+      lastPointerRef.current = { x: e.clientX, y: e.clientY };
       const sens = 0.004 * store.cameraSensitivity;
-      if (document.pointerLockElement === dom) {
-        camYawRef.current -= e.movementX * sens;
-        camPitchRef.current = Math.max(-0.35, Math.min(0.8, camPitchRef.current + e.movementY * sens));
-        edgePanRef.current = 0;
-      } else if (draggingRef.current) {
-        const dx = e.clientX - lastPointerRef.current.x;
-        const dy = e.clientY - lastPointerRef.current.y;
-        lastPointerRef.current = { x: e.clientX, y: e.clientY };
-        hoverPointerRef.current = { x: e.clientX, y: e.clientY };
-        camYawRef.current -= dx * sens;
-        camPitchRef.current = Math.max(-0.35, Math.min(0.8, camPitchRef.current + dy * sens));
-        edgePanRef.current = 0;
-      } else if (e.pointerType !== 'touch' && e.target === dom) {
-        if (!hoverPointerRef.current) {
-          hoverPointerRef.current = { x: e.clientX, y: e.clientY };
-        } else {
-          const dx = e.clientX - hoverPointerRef.current.x;
-          const dy = e.clientY - hoverPointerRef.current.y;
-          hoverPointerRef.current = { x: e.clientX, y: e.clientY };
-          camYawRef.current -= dx * sens * 1.8;
-          camPitchRef.current = Math.max(-0.35, Math.min(0.8, camPitchRef.current + dy * sens));
-        }
-        const edgeMargin = 44;
-        const vw = window.innerWidth || 1280;
-        if (e.clientX < edgeMargin) {
-          edgePanRef.current = (edgeMargin - e.clientX) / edgeMargin;
-        } else if (e.clientX > vw - edgeMargin) {
-          edgePanRef.current = -((e.clientX - (vw - edgeMargin)) / edgeMargin);
-        } else {
-          edgePanRef.current = 0;
-        }
-      } else {
-        hoverPointerRef.current = null;
-        edgePanRef.current = 0;
-      }
+      camYawRef.current -= dx * sens;
+      camPitchRef.current = Math.max(-0.35, Math.min(0.8, camPitchRef.current + dy * sens));
     };
     const onPointerUp = () => {
       draggingRef.current = false;
     };
-    const onPointerLeave = () => {
-      draggingRef.current = false;
-      hoverPointerRef.current = null;
-      edgePanRef.current = 0;
-    };
 
     const onBlur = () => {
       keysRef.current.clear();
-      hoverPointerRef.current = null;
-      edgePanRef.current = 0;
+      draggingRef.current = false;
     };
     window.addEventListener('keydown', onDown);
     window.addEventListener('keyup', onUp);
     window.addEventListener('blur', onBlur);
     dom.addEventListener('pointerdown', onPointerDown);
-    dom.addEventListener('pointerleave', onPointerLeave);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     return () => {
@@ -590,7 +546,6 @@ export function InteriorScene() {
       window.removeEventListener('keyup', onUp);
       window.removeEventListener('blur', onBlur);
       dom.removeEventListener('pointerdown', onPointerDown);
-      dom.removeEventListener('pointerleave', onPointerLeave);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
     };
@@ -600,12 +555,6 @@ export function InteriorScene() {
     if (!activeInteriorId) return;
     const dt = clampDelta(rawDelta);
     const store = useGameStore.getState();
-    if (store.websiteOverlay || store.isPaused) {
-      edgePanRef.current = 0;
-      hoverPointerRef.current = null;
-    } else if (edgePanRef.current !== 0) {
-      camYawRef.current += edgePanRef.current * dt * 2.1 * store.cameraSensitivity;
-    }
 
     if (store.pendingActionTrigger !== lastActionTriggerRef.current) {
       lastActionTriggerRef.current = store.pendingActionTrigger;

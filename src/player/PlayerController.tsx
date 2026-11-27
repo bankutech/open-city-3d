@@ -99,8 +99,6 @@ export function PlayerController() {
   const keysRef = useRef<Set<string>>(new Set());
   const draggingRef = useRef(false);
   const lastPointerRef = useRef({ x: 0, y: 0 });
-  const hoverPointerRef = useRef<{ x: number; y: number } | null>(null);
-  const edgePanRef = useRef(0);
   const gpsTimerRef = useRef(0);
   const storeSyncRef = useRef(0);
   const lastActionTriggerRef = useRef(0);
@@ -363,60 +361,25 @@ export function PlayerController() {
       audioEngine.resume();
       draggingRef.current = true;
       lastPointerRef.current = { x: e.clientX, y: e.clientY };
-      hoverPointerRef.current = { x: e.clientX, y: e.clientY };
     };
     const onPointerMove = (e: PointerEvent) => {
       const store = useGameStore.getState();
-      if (store.introPlaying || store.isPaused || store.isMapOpen || store.websiteOverlay || store.activeInteriorId || store.transitionLabel) {
-        hoverPointerRef.current = null;
-        edgePanRef.current = 0;
-        return;
-      }
+      if (store.introPlaying || store.isPaused || store.isMapOpen || store.websiteOverlay || store.activeInteriorId || store.transitionLabel) return;
 
       const sens = 0.0038 * store.cameraSensitivity;
       if (document.pointerLockElement === dom) {
         camYawRef.current -= e.movementX * sens;
         camPitchRef.current = Math.max(-0.42, Math.min(1.18, camPitchRef.current + e.movementY * sens));
-        edgePanRef.current = 0;
       } else if (draggingRef.current) {
         const dx = e.clientX - lastPointerRef.current.x;
         const dy = e.clientY - lastPointerRef.current.y;
         lastPointerRef.current = { x: e.clientX, y: e.clientY };
-        hoverPointerRef.current = { x: e.clientX, y: e.clientY };
         camYawRef.current -= dx * sens * 1.15;
         camPitchRef.current = Math.max(-0.42, Math.min(1.18, camPitchRef.current + dy * sens * 1.15));
-        edgePanRef.current = 0;
-      } else if (e.pointerType !== 'touch' && e.target === dom) {
-        if (!hoverPointerRef.current) {
-          hoverPointerRef.current = { x: e.clientX, y: e.clientY };
-        } else {
-          const dx = e.clientX - hoverPointerRef.current.x;
-          const dy = e.clientY - hoverPointerRef.current.y;
-          hoverPointerRef.current = { x: e.clientX, y: e.clientY };
-          camYawRef.current -= dx * sens * 1.85;
-          camPitchRef.current = Math.max(-0.42, Math.min(1.18, camPitchRef.current + dy * sens * 1.15));
-        }
-        const edgeMargin = 44;
-        const vw = window.innerWidth || 1280;
-        if (e.clientX < edgeMargin) {
-          edgePanRef.current = (edgeMargin - e.clientX) / edgeMargin;
-        } else if (e.clientX > vw - edgeMargin) {
-          edgePanRef.current = -((e.clientX - (vw - edgeMargin)) / edgeMargin);
-        } else {
-          edgePanRef.current = 0;
-        }
-      } else {
-        hoverPointerRef.current = null;
-        edgePanRef.current = 0;
       }
     };
     const onPointerUp = () => {
       draggingRef.current = false;
-    };
-    const onPointerLeave = () => {
-      draggingRef.current = false;
-      hoverPointerRef.current = null;
-      edgePanRef.current = 0;
     };
     const onWheel = (e: WheelEvent) => {
       const store = useGameStore.getState();
@@ -429,14 +392,12 @@ export function PlayerController() {
 
     const onBlur = () => {
       keysRef.current.clear();
-      hoverPointerRef.current = null;
-      edgePanRef.current = 0;
+      draggingRef.current = false;
     };
     const onVisibility = () => {
       if (document.hidden) {
         keysRef.current.clear();
-        hoverPointerRef.current = null;
-        edgePanRef.current = 0;
+        draggingRef.current = false;
       }
     };
 
@@ -445,7 +406,6 @@ export function PlayerController() {
     window.addEventListener('blur', onBlur);
     document.addEventListener('visibilitychange', onVisibility);
     dom.addEventListener('pointerdown', onPointerDown);
-    dom.addEventListener('pointerleave', onPointerLeave);
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
     dom.addEventListener('wheel', onWheel, { passive: false });
@@ -456,7 +416,6 @@ export function PlayerController() {
       window.removeEventListener('blur', onBlur);
       document.removeEventListener('visibilitychange', onVisibility);
       dom.removeEventListener('pointerdown', onPointerDown);
-      dom.removeEventListener('pointerleave', onPointerLeave);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       dom.removeEventListener('wheel', onWheel);
@@ -501,13 +460,6 @@ export function PlayerController() {
       camLookSmooth.current.copy(camera.position).addScaledVector(tmpVec, 12);
     }
     introHandoffRef.current = Math.max(0, introHandoffRef.current - dt);
-
-    if (store.isPaused || store.isMapOpen || store.websiteOverlay) {
-      edgePanRef.current = 0;
-      hoverPointerRef.current = null;
-    } else if (edgePanRef.current !== 0) {
-      camYawRef.current += edgePanRef.current * dt * 2.1 * store.cameraSensitivity;
-    }
 
     if (store.introPlaying || store.activeInteriorId || store.transitionLabel) {
       if (seatedSeatRef.current) {

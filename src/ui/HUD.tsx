@@ -769,7 +769,7 @@ export function HUD() {
           ) : (
             <div className="hud-arch-strip font-mono-hud pointer-events-auto ml-auto hidden px-3.5 py-2 text-[10px] tracking-[0.09em] text-slate-300 uppercase md:block">
               <span className="font-bold text-white">WASD</span> MOVE ·{' '}
-              <span className="font-bold text-white">MOUSE</span> 360° LOOK ·{' '}
+              <span className="font-bold text-white">DRAG</span> LOOK ·{' '}
               <span className="font-bold text-white">SHIFT</span> SPRINT ·{' '}
               <span className="font-bold text-white">C</span> CROUCH ·{' '}
               <span className="font-bold text-[#ffc23a]">E</span> INTERACT/SIT ·{' '}
