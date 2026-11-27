@@ -18,7 +18,7 @@ import { PedestrianSystem } from './cityLife/PedestrianSystem';
 import { AmbientLifeSystem } from './cityLife/AmbientLifeSystem';
 import { CityCollectibles } from './world/CityCollectibles';
 import { HarborSpeedboat } from './world/HarborSpeedboat';
-import { SpeechBubbles } from './social/SpeechBubbles';
+import { SpeechBubbles, SpeechBubblesOverlay } from './social/SpeechBubbles';
 import { hydrateResidentMemory } from './social/resident';
 import { IntroCameraRig, IntroCinematicOverlay } from './ui/IntroCinematic';
 import { HUD } from './ui/HUD';
@@ -228,6 +228,7 @@ export function App() {
         </Canvas>
 
         <IntroCinematicOverlay />
+        <SpeechBubblesOverlay />
         <HUD />
         <TouchControls />
         <Suspense fallback={null}>
