@@ -5,11 +5,11 @@ import tailwindcss from '@tailwindcss/vite';
 function injectBuildCsp(): Plugin {
   const csp = [
     "default-src 'self'",
-    "script-src 'self'",
+    "script-src 'self' 'unsafe-inline'",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
-    "font-src 'self' data:",
-    "connect-src 'self' blob: data:",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data: https:",
+    "connect-src 'self' blob: data: https:",
     "worker-src 'self' blob:",
     "media-src 'self' blob: data:",
     "object-src 'none'",
