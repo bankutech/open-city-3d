@@ -13,12 +13,15 @@ import {
   SlidersHorizontal,
   Sparkles,
   Sun,
+  X,
 } from 'lucide-react';
 import { BUILDING_DESTINATIONS } from '../config/destinations';
+import { DREAM_HOUSE_ROOMS } from '../config/dreamHouseData';
 import { DISTRICT_INFO } from '../config/cityLayout';
 import { getSatelliteCityMap, MAP_WORLD_SPAN, worldToMapPx } from '../navigation/mapRenderer';
 import {
   HOLOGRAM_MODES,
+  isCityAudioMutedForVideo,
   useGameStore,
   type CameraPerspective,
   type WeatherType,
@@ -31,6 +34,7 @@ import {
   getConversationHistory,
   subscribeConversations,
 } from '../social/conversationDirector';
+import { closeNpcInteraction, replyToNpcInteraction } from '../social/npcSession';
 
 export function formatClock24h(hourFloat: number) {
   const hNorm = ((hourFloat % 24) + 24) % 24;
@@ -89,6 +93,7 @@ function WeatherBadge({ weather }: { weather: WeatherType }) {
 export function HUD() {
   const [commsOpen, setCommsOpen] = useState(false);
   const [clockOpen, setClockOpen] = useState(false);
+  const [roomsOpen, setRoomsOpen] = useState(false);
   const [promptHidden, setPromptHidden] = useState(false);
   const commsHistory = useSyncExternalStore(
     subscribeConversations,
@@ -132,8 +137,19 @@ export function HUD() {
   const setHologramMode = useGameStore((s) => s.setHologramMode);
   const ridingFerris = useGameStore((s) => s.ridingFerris);
   const boatingActive = useGameStore((s) => s.boatingActive);
+  const helicopterActive = useGameStore((s) => s.helicopterActive);
+  const helicopterAltitude = useGameStore((s) => s.helicopterAltitude);
+  const helicopterSpeedKmh = useGameStore((s) => s.helicopterSpeedKmh);
+  const towerClimbMode = useGameStore((s) => s.towerClimbMode);
+  const towerAltitude = useGameStore((s) => s.towerAltitude);
   const isCrouching = useGameStore((s) => s.isCrouching);
   const seatedLabel = useGameStore((s) => s.seatedLabel);
+  const activeNpcDialogue = useGameStore((s) => s.activeNpcDialogue);
+  const activeExhibit = useGameStore((s) => s.activeExhibit);
+  const navigateDreamHouseRoom = useGameStore((s) => s.navigateDreamHouseRoom);
+  const isPaused = useGameStore((s) => s.isPaused);
+  const isMapOpen = useGameStore((s) => s.isMapOpen);
+  const websiteOverlay = useGameStore((s) => s.websiteOverlay);
 
   const promptKey = activePrompt ? `${activePrompt.actionType}:${activePrompt.targetId}` : '';
   useEffect(() => {
@@ -304,7 +320,9 @@ export function HUD() {
   const activeVehicle = activeVehicleId ? vehicles[activeVehicleId] : null;
   const speedBarPct = Math.min(100, Math.round((vehicleSpeedKmh / 160) * 100));
   const stationMeta = getStationMeta(musicStation);
-  const musicActive = musicStation !== 'off' && !muted;
+  const videoSilenced = isCityAudioMutedForVideo({ activeInteriorId, websiteOverlay });
+  const effectiveMuted = muted || videoSilenced;
+  const musicActive = musicStation !== 'off' && !effectiveMuted;
 
   const cycleCamera = () => {
     const order: CameraPerspective[] = ['third-person', 'first-person', 'aerial', 'cinematic'];
@@ -335,17 +353,44 @@ export function HUD() {
 
       <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-2.5 sm:p-6">
         <div className="flex items-start justify-between gap-2 sm:gap-3">
-          <div className="flex min-w-0 flex-col items-start gap-1.5">
-            <div className="hud-arch pointer-events-auto relative max-w-[44vw] border-l-2 border-l-[#ffc23a] px-2.5 py-1.5 sm:max-w-none sm:px-3.5 sm:py-2">
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5 sm:flex-initial">
+            <div className="hud-arch pointer-events-auto relative max-w-full border-l-2 border-l-[#ffc23a] px-2.5 py-1.5 sm:max-w-none sm:px-3.5 sm:py-2">
               <span className="pointer-events-none absolute top-0 right-0 h-1.5 w-1.5 border-t border-r border-white/30" />
-              <div className="font-display truncate text-xs font-bold tracking-[0.12em] text-white uppercase sm:text-base sm:tracking-[0.14em]">
-                {activeInteriorId && activeDest
-                  ? `${activeDest.signText}${activeDest.id === 'personal-hq' ? ` · FL ${personalHqFloor}` : ''}`
-                  : districtMeta.name}
+              <div className="font-display truncate text-[11px] font-bold tracking-[0.06em] text-white uppercase sm:text-base sm:tracking-[0.14em]">
+                {activeInteriorId && activeDest ? (
+                  <>
+                    {activeDest.signText}
+                    {activeDest.id === 'personal-hq' && (
+                      <span className="hidden sm:inline">
+                        {` · ${personalHqFloor === 30 ? 'ROOFTOP' : personalHqFloor === 25 ? 'FL 2 LABS' : 'FL 1'}`}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  districtMeta.name
+                )}
               </div>
               <div className="font-mono-hud mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[9px] tracking-[0.08em] text-slate-300 uppercase sm:gap-x-2.5 sm:text-[10px] sm:tracking-[0.09em]">
                 <span className="truncate text-[#ffc23a]">
-                  {activeInteriorId ? 'INTERIOR FLOOR' : ridingFerris ? 'BAYVIEW FERRIS WHEEL' : boatingActive ? 'BAYVIEW CRUISER' : currentStreet}
+                  {activeInteriorId
+                    ? activeDest?.id === 'personal-hq'
+                      ? personalHqFloor === 30
+                        ? 'ROOFTOP TERRACE'
+                        : personalHqFloor === 25
+                          ? 'FL 2 · SKILL LABS'
+                          : 'FL 1 · SHOWCASE'
+                      : 'INTERIOR FLOOR'
+                    : towerClimbMode === 'climbing'
+                      ? `SKYWATCH LADDER · ${towerAltitude}M`
+                      : towerClimbMode === 'deck'
+                        ? 'SKYWATCH DECK · 140M OVERLOOK'
+                        : helicopterActive
+                          ? 'AIR-1 HELICOPTER FLIGHT'
+                          : ridingFerris
+                            ? 'BAYVIEW FERRIS WHEEL'
+                            : boatingActive
+                              ? 'BAYVIEW CRUISER'
+                              : currentStreet}
                 </span>
                 {seatedLabel && (
                   <span className="inline-flex items-center gap-1 text-cyan-300">
@@ -389,6 +434,40 @@ export function HUD() {
               <span className="tabular-nums">{clockWithSec.slice(0, 5)}</span>
               <span className="text-[#ffc23a]">{timeLabel}</span>
             </button>
+            {activeInteriorId === 'personal-hq' && (
+              <div className="pointer-events-auto md:hidden">
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioEngine.playUiConfirm();
+                    setRoomsOpen((v) => !v);
+                  }}
+                  className={`hud-arch font-mono-hud inline-flex min-h-9 items-center gap-1.5 border-l-2 border-l-[#22d3ee] px-2.5 text-[10px] font-bold tracking-wider uppercase ${
+                    roomsOpen ? 'text-[#22d3ee]' : 'text-white'
+                  }`}
+                >
+                  ROOMS {roomsOpen ? '▲' : '▾'}
+                </button>
+                {roomsOpen && (
+                  <div className="hud-arch mt-1.5 flex max-w-[calc(100vw-24px)] flex-wrap gap-1 border border-white/15 bg-[#070d18]/95 p-2">
+                    {DREAM_HOUSE_ROOMS.map((room) => (
+                      <button
+                        key={room.id}
+                        type="button"
+                        onClick={() => {
+                          audioEngine.playUiConfirm();
+                          navigateDreamHouseRoom(room.floor, room.entryPos, room.entryYaw);
+                          setRoomsOpen(false);
+                        }}
+                        className="font-mono-hud rounded-[2px] border border-white/15 bg-white/5 px-2 py-1 text-[9px] font-bold text-slate-200 uppercase hover:border-[#22d3ee]"
+                      >
+                        {room.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="pointer-events-auto flex shrink-0 items-stretch gap-1 sm:gap-1.5">
@@ -419,8 +498,12 @@ export function HUD() {
                 audioEngine.playUiConfirm();
                 cycleMusicStation();
               }}
-              title={`Radio: ${stationMeta.name} (Press R to switch)`}
-              aria-label={`Switch music station (current: ${muted ? 'Muted' : stationMeta.name})`}
+              title={
+                videoSilenced
+                  ? 'City Audio OFF during video playback'
+                  : `Radio: ${stationMeta.name} (Press R to switch)`
+              }
+              aria-label={`Switch music station (current: ${effectiveMuted ? 'Muted' : stationMeta.name})`}
               className="font-mono-hud game-btn !px-2 text-[11px] font-medium tracking-[0.1em] uppercase sm:!px-3"
             >
               <Radio
@@ -428,7 +511,7 @@ export function HUD() {
                 style={{ color: musicActive ? stationMeta.accent : '#64748b' }}
               />
               <span className="hidden lg:inline">
-                {muted ? 'MUTED' : stationMeta.shortName}
+                {videoSilenced ? 'AUDIO OFF' : muted ? 'MUTED' : stationMeta.shortName}
               </span>
             </button>
 
@@ -436,10 +519,11 @@ export function HUD() {
               <button
                 type="button"
                 onClick={exitBuilding}
-                className="font-mono-hud game-btn !px-2.5 text-[11px] font-semibold tracking-[0.12em] uppercase sm:!px-3"
+                aria-label="Exit building"
+                className="font-mono-hud game-btn !px-2 text-[11px] font-semibold tracking-[0.12em] uppercase sm:!px-3"
               >
                 <LogOut className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
-                <span>Exit</span>
+                <span className="hidden sm:inline">Exit</span>
               </button>
             ) : (
               <>
@@ -615,7 +699,7 @@ export function HUD() {
             </div>
             {commsHistory.length === 0 ? (
               <p className="text-[11px] leading-relaxed text-slate-400">
-                Walk near sidewalks or visit Maya on the café plaza (green pin on radar) to pick up street chatter.
+                Walk near any pedestrian or Maya on the plaza and press E to talk, or pass by sidewalks to hear street chatter.
               </p>
             ) : (
               <ul className="max-h-44 space-y-1.5 overflow-y-auto pr-1 text-[11px]">
@@ -653,37 +737,99 @@ export function HUD() {
 
         <div />
 
-        {activePrompt && !promptHidden && (
-          <div className="pointer-events-none fixed bottom-24 left-1/2 z-20 -translate-x-1/2 sm:bottom-14">
-            <button
-              type="button"
-              onClick={() => {
-                audioEngine.playUiConfirm();
-                if (activePrompt.actionType === 'enter-vehicle') {
-                  triggerVehicleToggle();
-                } else {
-                  triggerAction();
-                }
-              }}
-              className="hud-arch pointer-events-auto relative flex items-center gap-2 border-l-2 border-l-[#ffc23a] bg-[#070b14]/90 px-2.5 py-1.5 text-left transition hover:border-[#ffc23a]"
-            >
-              <span className="font-mono-hud flex h-5 w-5 shrink-0 items-center justify-center rounded-[2px] bg-[#ffc23a] text-[10px] font-bold text-[#070a10]">
-                {activePrompt.key}
-              </span>
-              <div className="leading-tight">
-                <div className="font-display whitespace-nowrap text-[11px] font-bold tracking-[0.08em] text-white uppercase sm:text-xs">
-                  {activePrompt.label}
-                </div>
-                {activePrompt.sublabel &&
-                  activePrompt.actionType !== 'stand-up' &&
-                  activePrompt.actionType !== 'sit-seat' && (
-                    <div className="font-mono-hud hidden whitespace-nowrap text-[9px] tracking-[0.05em] text-slate-400 uppercase sm:block">
-                      {activePrompt.sublabel}
-                    </div>
-                  )}
+        {activeNpcDialogue && !activeInteriorId && !activeVehicleId && !isPaused && !isMapOpen && !websiteOverlay ? (
+          <section
+            aria-label={`Dialogue with ${activeNpcDialogue.name}`}
+            className="hud-arch pointer-events-auto fixed bottom-32 left-1/2 z-30 w-[min(460px,calc(100vw-24px))] -translate-x-1/2 border-l-2 border-l-[#34d399] bg-[#070b14]/95 p-3 shadow-2xl md:bottom-14 sm:p-3.5"
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-1.5">
+              <div className="font-mono-hud flex flex-wrap items-center gap-1.5 text-[10px] uppercase">
+                <span className="font-bold tracking-wider text-[#34d399]">{activeNpcDialogue.name}</span>
+                <span className="text-white/25">·</span>
+                <span className="text-slate-300">{activeNpcDialogue.role}</span>
+                {activeNpcDialogue.isResident && (
+                  <span className="rounded-[2px] border border-[#34d399]/40 bg-[#34d399]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#34d399]">
+                    RESIDENT
+                  </span>
+                )}
               </div>
-            </button>
-          </div>
+              <button
+                type="button"
+                onClick={() => {
+                  audioEngine.playUiConfirm();
+                  closeNpcInteraction(true);
+                }}
+                aria-label="Close NPC dialogue"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-[2px] border border-white/15 bg-white/5 text-slate-300 hover:border-[#ffc23a] hover:text-white"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-slate-100 sm:text-[13px]">
+              “{activeNpcDialogue.text}”
+            </p>
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => replyToNpcInteraction('area')}
+                className="font-mono-hud inline-flex min-h-[32px] items-center gap-1.5 rounded-[2px] border border-[#ffc23a]/50 bg-[#ffc23a]/12 px-2.5 py-1 text-[10px] font-bold text-[#ffc23a] uppercase transition hover:bg-[#ffc23a]/25"
+              >
+                <span className="rounded-[2px] bg-[#ffc23a] px-1 text-[#070a10]">1</span>
+                Area Tip
+              </button>
+              <button
+                type="button"
+                onClick={() => replyToNpcInteraction('smalltalk')}
+                className="font-mono-hud inline-flex min-h-[32px] items-center gap-1.5 rounded-[2px] border border-white/20 bg-white/5 px-2.5 py-1 text-[10px] font-bold text-white uppercase transition hover:border-cyan-400"
+              >
+                <span className="rounded-[2px] bg-white/15 px-1 text-slate-100">2</span>
+                Chat
+              </button>
+              <button
+                type="button"
+                onClick={() => replyToNpcInteraction('bye')}
+                className="font-mono-hud inline-flex min-h-[32px] items-center gap-1.5 rounded-[2px] border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-slate-300 uppercase transition hover:border-white/40 hover:text-white"
+              >
+                <span className="rounded-[2px] bg-white/10 px-1 text-slate-300">3</span>
+                Goodbye
+              </button>
+            </div>
+          </section>
+        ) : (
+          activePrompt &&
+          !promptHidden &&
+          !activeExhibit && (
+            <div className="pointer-events-none fixed bottom-24 left-1/2 z-20 -translate-x-1/2 sm:bottom-14">
+              <button
+                type="button"
+                onClick={() => {
+                  audioEngine.playUiConfirm();
+                  if (activePrompt.actionType === 'enter-vehicle') {
+                    triggerVehicleToggle();
+                  } else {
+                    triggerAction();
+                  }
+                }}
+                className="hud-arch pointer-events-auto relative flex items-center gap-2 border-l-2 border-l-[#ffc23a] bg-[#070b14]/90 px-2.5 py-1.5 text-left transition hover:border-[#ffc23a]"
+              >
+                <span className="font-mono-hud flex h-5 w-5 shrink-0 items-center justify-center rounded-[2px] bg-[#ffc23a] text-[10px] font-bold text-[#070a10]">
+                  {activePrompt.key}
+                </span>
+                <div className="leading-tight">
+                  <div className="font-display whitespace-nowrap text-[11px] font-bold tracking-[0.08em] text-white uppercase sm:text-xs">
+                    {activePrompt.label}
+                  </div>
+                  {activePrompt.sublabel &&
+                    activePrompt.actionType !== 'stand-up' &&
+                    activePrompt.actionType !== 'sit-seat' && (
+                      <div className="font-mono-hud hidden whitespace-nowrap text-[9px] tracking-[0.05em] text-slate-400 uppercase sm:block">
+                        {activePrompt.sublabel}
+                      </div>
+                    )}
+                </div>
+              </button>
+            </div>
+          )
         )}
 
         <div className="flex items-end justify-between gap-2">
@@ -715,32 +861,106 @@ export function HUD() {
                 </div>
               )}
             </button>
-          ) : activeInteriorId === 'personal-hq' && personalHqFloor !== 30 ? (
-            <div className="hud-arch-strip font-mono-hud pointer-events-auto flex flex-wrap items-center gap-1.5 border-l-2 border-l-[#22d3ee] px-2.5 py-2 text-[10px] uppercase">
-              <span className="mr-1 hidden text-cyan-300 sm:inline">HOLOGRAM:</span>
-              {HOLOGRAM_MODES.map((m, idx) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => {
-                    audioEngine.playUiConfirm();
-                    setHologramMode(m);
-                  }}
-                  className={`rounded-[2px] border px-2 py-1 text-[10px] font-bold uppercase transition ${
-                    hologramMode === m
-                      ? 'border-[#22d3ee] bg-[#22d3ee]/20 text-white'
-                      : 'border-white/10 bg-white/5 text-slate-300 hover:border-white/30'
-                  }`}
-                >
-                  [{idx + 1}] {m}
-                </button>
-              ))}
+          ) : activeInteriorId === 'personal-hq' ? (
+            <div className="hidden max-w-[540px] flex-col gap-1.5 md:flex">
+              <div className="hud-arch-strip font-mono-hud pointer-events-auto flex flex-wrap items-center gap-1 border-l-2 border-l-[#ffc23a] px-2.5 py-1.5 text-[9px] uppercase">
+                <span className="mr-1 font-bold text-[#ffc23a]">ROOMS:</span>
+                {DREAM_HOUSE_ROOMS.map((room) => (
+                  <button
+                    key={room.id}
+                    type="button"
+                    onClick={() => {
+                      audioEngine.playUiConfirm();
+                      navigateDreamHouseRoom(room.floor, room.entryPos, room.entryYaw);
+                    }}
+                    title={room.subtitle}
+                    className={`rounded-[2px] border px-1.5 py-0.5 text-[9px] font-bold uppercase transition ${
+                      personalHqFloor === room.floor
+                        ? 'border-white/25 bg-white/10 text-white hover:border-[#22d3ee]'
+                        : 'border-white/10 bg-black/30 text-slate-400 hover:border-white/30 hover:text-white'
+                    }`}
+                  >
+                    {room.label}
+                  </button>
+                ))}
+              </div>
+              {personalHqFloor === 1 && (
+                <div className="hud-arch-strip font-mono-hud pointer-events-auto flex flex-wrap items-center gap-1.5 border-l-2 border-l-[#22d3ee] px-2.5 py-1.5 text-[10px] uppercase">
+                  <span className="mr-1 text-cyan-300">HOLOGRAM:</span>
+                  {HOLOGRAM_MODES.map((m, idx) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => {
+                        audioEngine.playUiConfirm();
+                        setHologramMode(m);
+                      }}
+                      className={`rounded-[2px] border px-2 py-0.5 text-[10px] font-bold uppercase transition ${
+                        hologramMode === m
+                          ? 'border-[#22d3ee] bg-[#22d3ee]/20 text-white'
+                          : 'border-white/10 bg-white/5 text-slate-300 hover:border-white/30'
+                      }`}
+                    >
+                      [{idx + 1}] {m}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           ) : (
             <div className="hidden md:block" />
           )}
 
-          {activeVehicle ? (
+          {helicopterActive ? (
+            <div className="hud-arch pointer-events-auto relative ml-auto mb-20 min-w-[230px] border-r-2 border-r-[#22d3ee] px-4 py-3 text-right md:mb-0">
+              <div className="font-mono-hud flex items-center justify-end gap-2 text-[10px] font-semibold tracking-[0.14em] text-cyan-300 uppercase">
+                <span>ALT {helicopterAltitude}M</span>
+                <span className="text-white/25">//</span>
+                <span>AIR-1 SKYCRAFT</span>
+              </div>
+              <div className="mt-1 flex items-baseline justify-end gap-2">
+                <span className="font-display tabular-nums text-4xl font-bold tracking-tight text-white">
+                  {helicopterSpeedKmh}
+                </span>
+                <span className="font-mono-hud text-[11px] font-semibold text-slate-400">KM/H</span>
+                <span className="font-mono-hud ml-1 border border-[#22d3ee]/50 bg-[#22d3ee]/15 px-2 py-0.5 text-xs font-bold text-cyan-300">
+                  AIR
+                </span>
+              </div>
+              <div className="mt-2 h-1 w-full overflow-hidden bg-white/10">
+                <div
+                  className="h-full bg-[#22d3ee] transition-[width] duration-75"
+                  style={{ width: `${Math.min(100, Math.round((helicopterSpeedKmh / 190) * 100))}%` }}
+                />
+              </div>
+              <div className="font-mono-hud mt-2 hidden text-[10px] tracking-[0.06em] text-slate-400 uppercase sm:block">
+                W/S FLY · A/D YAW · SPACE CLIMB · C DESCEND · SHIFT TURBO · F LAND
+              </div>
+            </div>
+          ) : towerClimbMode === 'climbing' ? (
+            <div className="hud-arch pointer-events-auto relative ml-auto mb-20 min-w-[230px] border-r-2 border-r-[#22d3ee] px-4 py-3 text-right md:mb-0">
+              <div className="font-mono-hud flex items-center justify-end gap-2 text-[10px] font-semibold tracking-[0.14em] text-cyan-300 uppercase">
+                <span>140M OBSERVATORY</span>
+                <span className="text-white/25">//</span>
+                <span>SKYWATCH LADDER</span>
+              </div>
+              <div className="mt-1 flex items-baseline justify-end gap-2">
+                <span className="font-display tabular-nums text-4xl font-bold tracking-tight text-white">
+                  {towerAltitude}
+                </span>
+                <span className="font-mono-hud text-[11px] font-semibold text-slate-400">M / 140M</span>
+              </div>
+              <div className="mt-2 h-1 w-full overflow-hidden bg-white/10">
+                <div
+                  className="h-full bg-[#22d3ee] transition-[width] duration-75"
+                  style={{ width: `${Math.min(100, Math.round((towerAltitude / 140) * 100))}%` }}
+                />
+              </div>
+              <div className="font-mono-hud mt-2 hidden text-[10px] tracking-[0.06em] text-slate-400 uppercase sm:block">
+                W/SPACE CLIMB UP · S/C CLIMB DOWN · SHIFT FAST · DRAG LOOK 360°
+              </div>
+            </div>
+          ) : activeVehicle ? (
             <div className="hud-arch pointer-events-auto relative ml-auto mb-20 min-w-[210px] border-r-2 border-r-[#ffc23a] px-4 py-3 text-right md:mb-0">
               <div className="font-mono-hud flex items-center justify-end gap-2 text-[10px] font-semibold tracking-[0.14em] text-[#ffc23a] uppercase">
                 <span>{headlightsOn ? 'LIGHTS ON' : 'LIGHTS OFF'}</span>

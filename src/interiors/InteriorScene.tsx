@@ -13,6 +13,14 @@ import { SpecializedInteriors } from './SpecializedInteriors';
 import { CityBackdrop, resolveInteriorCollision } from './architecture';
 import { RoomLighting } from './furniture';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import {
+  DREAM_HOUSE_AWARDS,
+  DREAM_HOUSE_CERTIFICATIONS,
+  DREAM_HOUSE_FOOTPRINT,
+  DREAM_HOUSE_PROJECTS,
+  SKILL_TROPHIES,
+  TROPHY_TIERS,
+} from '../config/dreamHouseData';
 
 const PLAYER_RADIUS = 0.38;
 const cameraScratch = new THREE.Vector3();
@@ -21,6 +29,7 @@ export function InteriorScene() {
   const activeInteriorId = useGameStore((s) => s.activeInteriorId);
   const personalHqFloor = useGameStore((s) => s.personalHqFloor);
   const hologramMode = useGameStore((s) => s.hologramMode);
+  const skillLevelOverrides = useGameStore((s) => s.skillLevelOverrides);
   const cameraPerspective = useGameStore((s) => s.cameraPerspective);
   const quality = useGameStore((s) => s.quality);
   const { camera, gl, scene } = useThree();
@@ -86,12 +95,14 @@ export function InteriorScene() {
     lastActionTriggerRef.current = useGameStore.getState().pendingActionTrigger;
     keysRef.current.clear();
     snapCameraRef.current = true;
-    posRef.current.set(0, 0, 6.4);
+    const isDreamHouse = activeInteriorId === 'personal-hq';
+    const spawnZ = isDreamHouse ? (personalHqFloor === 1 ? 12.2 : 11.5) : 6.4;
+    posRef.current.set(0, 0, spawnZ);
     yawRef.current = Math.PI;
     camYawRef.current = 0;
     camPitchRef.current = 0.08;
     // Snap camera immediately so we never see the outdoor world on interior entry
-    camera.position.set(0, 1.9, 10.1);
+    camera.position.set(0, 1.9, spawnZ + 3.7);
     camera.lookAt(0, 1.6, 0);
     scene.background = new THREE.Color('#131b2b');
     scene.fog = null;
@@ -121,9 +132,10 @@ export function InteriorScene() {
 
   const stations = useMemo<InteriorStation[]>(() => {
     if (!dest) return [];
+    const isDreamHouse = dest.id === 'personal-hq';
     const exitStation: InteriorStation = {
       id: 'exit-door',
-      position: [0, 0, 12.6],
+      position: [0, 0, isDreamHouse ? DREAM_HOUSE_FOOTPRINT.halfD - 1.5 : 12.6],
       key: 'E',
       label: 'EXIT TO OPEN CITY',
       sublabel: 'Step back outside onto street plaza',
@@ -133,51 +145,104 @@ export function InteriorScene() {
       },
     };
 
-    if (dest.id === 'personal-hq') {
+    if (isDreamHouse) {
       if (personalHqFloor === 1) {
+        const projectStations: InteriorStation[] = DREAM_HOUSE_PROJECTS.map((proj) => ({
+          id: proj.id,
+          position: proj.position,
+          key: 'E',
+          label: `INSPECT · ${proj.title.toUpperCase()}`,
+          sublabel: `${proj.subtitle} · Press E`,
+          hideFloorRing: true,
+          interactRadius: 2.55,
+          onActivate: () => {
+            audioEngine.playUiConfirm();
+            useGameStore.getState().setActiveExhibit({ kind: 'project', id: proj.id });
+          },
+        }));
+        const awardStations: InteriorStation[] = DREAM_HOUSE_AWARDS.map((award) => ({
+          id: award.id,
+          position: award.position,
+          key: 'E',
+          label: `INSPECT AWARD · ${award.title.toUpperCase()}`,
+          sublabel: `${award.placement} · Press E`,
+          hideFloorRing: true,
+          interactRadius: 2.5,
+          onActivate: () => {
+            audioEngine.playUiConfirm();
+            useGameStore.getState().setActiveExhibit({ kind: 'award', id: award.id });
+          },
+        }));
+        const certStations: InteriorStation[] = DREAM_HOUSE_CERTIFICATIONS.map((cert) => ({
+          id: cert.id,
+          position: cert.position,
+          key: 'E',
+          label: `INSPECT CERT · ${cert.issuer.toUpperCase()}`,
+          sublabel: `${cert.title} · Press E`,
+          hideFloorRing: true,
+          interactRadius: 2.5,
+          onActivate: () => {
+            audioEngine.playUiConfirm();
+            useGameStore.getState().setActiveExhibit({ kind: 'cert', id: cert.id });
+          },
+        }));
         return [
           exitStation,
           {
-            id: 'hq-reception',
-            position: [0, 0, 2.8],
+            id: 'hq-elevator-25',
+            position: [-2.8, 0, -15.5],
             key: 'E',
-            label: 'RECEPTION · PROFILE OVERVIEW',
-            sublabel: 'Inspect executive summary & contact',
-            onActivate: () =>
-              useGameStore.getState().openWebsiteOverlay({
-                title: 'Personal Headquarters · Executive Profile',
-                subtitle: 'Reception Briefing',
-                kind: 'portfolio-section',
-                section: 'about',
-                url: dest.websiteUrl,
-              }),
-          },
-          {
-            id: 'hq-elevator',
-            position: [0, 0, -9.2],
-            key: 'E',
-            label: 'RIDE ELEVATOR TO FLOOR 25',
-            sublabel: 'Executive Portfolio Suite & Project Gallery',
+            label: 'ELEVATOR · LEVEL 2 SKILL LABS',
+            sublabel: 'Programming, Web Dev, AI/ML & Backend Trophy Rooms',
             onActivate: () => {
               audioEngine.playElevatorChime();
               useGameStore.getState().rideElevatorTo(25);
             },
           },
           {
-            id: 'hq-hologram-lobby',
-            position: [-5.2, 0, -6.2],
+            id: 'hq-elevator-30',
+            position: [2.8, 0, -15.5],
             key: 'E',
-            label: 'SAGNIK 3D HOLOGRAM · WELCOME BRIEFING',
-            sublabel: 'Preview interactive bio or ride elevator to Floor 25',
+            label: 'ELEVATOR · ROOFTOP SKY TERRACE',
+            sublabel: 'Rooftop Garden, Lounge & Observatory',
+            onActivate: () => {
+              audioEngine.playElevatorChime();
+              useGameStore.getState().rideElevatorTo(30);
+            },
+          },
+          {
+            id: 'hq-hologram-lobby',
+            position: [0, 0, -2.5],
+            key: 'E',
+            label: 'SAGNIK 3D HOLOGRAM · PROFILE',
+            sublabel: 'Press [1-4] Mode · [E] Open Developer Dossier',
             onActivate: () =>
               useGameStore.getState().openWebsiteOverlay({
-                title: 'Sagnik Mitra · Holographic Briefing',
-                subtitle: 'Lobby Atrium · 3D Projector',
+                title: 'Sagnik Mitra · Developer Dream House',
+                subtitle: 'SRMIST CSE (AI & ML) · Portfolio Dossier',
                 kind: 'portfolio-section',
                 section: 'about',
                 url: dest.websiteUrl,
               }),
           },
+          {
+            id: 'hq-resume-kiosk',
+            position: [0, 0, -9.8],
+            key: 'E',
+            label: 'RESUME, STACK & CERTS TERMINAL',
+            sublabel: 'Download resume PDF & view full stack',
+            onActivate: () =>
+              useGameStore.getState().openWebsiteOverlay({
+                title: 'Resume, Skills & Certifications',
+                subtitle: 'Sagnik Mitra · Official Credentials',
+                kind: 'portfolio-section',
+                section: 'resume',
+                url: dest.websiteUrl,
+              }),
+          },
+          ...projectStations,
+          ...awardStations,
+          ...certStations,
         ];
       }
 
@@ -186,10 +251,10 @@ export function InteriorScene() {
           exitStation,
           {
             id: 'hq-elevator-to-25',
-            position: [-4.8, 0, 12.4],
+            position: [-4.8, 0, 15.4],
             key: 'E',
-            label: 'ELEVATOR · RETURN TO FLOOR 25',
-            sublabel: 'Descend to Executive Portfolio Suite',
+            label: 'ELEVATOR · LEVEL 2 SKILL LABS',
+            sublabel: 'Descend to Skill Trophy Museum',
             onActivate: () => {
               audioEngine.playElevatorChime();
               useGameStore.getState().rideElevatorTo(25);
@@ -197,10 +262,10 @@ export function InteriorScene() {
           },
           {
             id: 'hq-elevator-to-lobby',
-            position: [4.8, 0, 12.4],
+            position: [4.8, 0, 15.4],
             key: 'E',
-            label: 'ELEVATOR · RETURN TO LOBBY FL 1',
-            sublabel: 'Express descent to Ground Reception',
+            label: 'ELEVATOR · RETURN TO MAIN FOYER',
+            sublabel: 'Descend to Ground Showcase & Honors',
             onActivate: () => {
               audioEngine.playElevatorChime();
               useGameStore.getState().rideElevatorTo(1);
@@ -208,18 +273,20 @@ export function InteriorScene() {
           },
           {
             id: 'hq-skydeck-helipad',
-            position: [0, 0, -2.5],
+            position: [0, 0, -3.5],
             key: 'E',
-            label: 'HELIPAD · OPEN SKY ATLAS & FAST TRAVEL',
-            sublabel: 'Chart district jump across Open City',
+            label: 'AIR-1 HELICOPTER · LAUNCH FLIGHT',
+            sublabel: 'Press E to fly over Open City · M for Sky Atlas',
+            hideFloorRing: true,
+            interactRadius: 5.5,
             onActivate: () => {
-              audioEngine.playUiConfirm();
-              useGameStore.getState().setMapOpen(true);
+              audioEngine.playDoorTransition();
+              useGameStore.getState().launchHelicopterFromDreamHouse();
             },
           },
           {
             id: 'hq-skydeck-telescope',
-            position: [0, 0, -11.4],
+            position: [0, 0, -14.6],
             key: 'E',
             label: 'SKYLINE VIEWPOINT · PHOTO MODE',
             sublabel: 'Toggle clean HUD postcard view (or press P)',
@@ -240,17 +307,35 @@ export function InteriorScene() {
               ? 'education'
               : 'about';
 
+      const skillStations: InteriorStation[] = SKILL_TROPHIES.map((skill) => {
+        const lvl = skillLevelOverrides[skill.id] ?? skill.level;
+        const tier = TROPHY_TIERS[lvl];
+        return {
+          id: skill.id,
+          position: skill.position,
+          key: 'E',
+          label: `INSPECT · ${skill.name.toUpperCase()} (${tier.shortLabel})`,
+          sublabel: `${skill.category} · Press E to inspect`,
+          hideFloorRing: true,
+          interactRadius: 2.35,
+          onActivate: () => {
+            audioEngine.playUiConfirm();
+            useGameStore.getState().setActiveExhibit({ kind: 'skill', id: skill.id });
+          },
+        };
+      });
+
       return [
         {
           id: 'hq-hologram',
-          position: [0, 0, -1.6],
+          position: [0, 0, -5.5],
           key: 'E',
           label: 'SAGNIK 3D HOLOGRAM · BIO PROJECTOR',
           sublabel: 'Press [1-4] for Holo Mode · [E] to open dossier',
           onActivate: () =>
             useGameStore.getState().openWebsiteOverlay({
               title: 'Sagnik Mitra · Holographic Dossier',
-              subtitle: 'Floor 25 · 3D Volumetric Projector',
+              subtitle: 'Level 2 · 3D Volumetric Projector',
               kind: 'portfolio-section',
               section: hologramSection,
               url: dest.websiteUrl,
@@ -258,10 +343,10 @@ export function InteriorScene() {
         },
         {
           id: 'hq-elevator-down',
-          position: [-4.8, 0, 12.4],
+          position: [-2.6, 0, 15.8],
           key: 'E',
-          label: 'ELEVATOR · RETURN TO LOBBY',
-          sublabel: 'Descend to Ground Floor Reception',
+          label: 'ELEVATOR · RETURN TO MAIN FOYER',
+          sublabel: 'Descend to Ground Floor Projects & Honors',
           onActivate: () => {
             audioEngine.playElevatorChime();
             useGameStore.getState().rideElevatorTo(1);
@@ -269,10 +354,10 @@ export function InteriorScene() {
         },
         {
           id: 'hq-elevator-skydeck',
-          position: [4.8, 0, 12.4],
+          position: [2.6, 0, 15.8],
           key: 'E',
-          label: 'RIDE ELEVATOR TO FLOOR 30 SKYDECK',
-          sublabel: 'Open-Air Observation Helipad & Lounge',
+          label: 'RIDE ELEVATOR TO ROOFTOP TERRACE',
+          sublabel: 'Open-Air Rooftop Garden & Observatory',
           onActivate: () => {
             audioEngine.playElevatorChime();
             useGameStore.getState().rideElevatorTo(30);
@@ -280,49 +365,20 @@ export function InteriorScene() {
         },
         {
           id: 'hq-about',
-          position: [0, 0, -7.8],
+          position: [0, 0, -12.0],
           key: 'E',
-          label: 'EXECUTIVE DESK · ABOUT & CONTACT',
-          sublabel: 'Bio, profile & direct portfolio site',
+          label: 'COMMAND DESK · ABOUT & CONTACT',
+          sublabel: 'Bio, resume PDF & direct contact',
           onActivate: () =>
             useGameStore.getState().openWebsiteOverlay({
-              title: 'Sagnik Mitra · Executive Profile',
-              subtitle: 'Floor 25 · Personal HQ',
+              title: 'Sagnik Mitra · Developer Profile',
+              subtitle: 'Level 2 · Dream House Command Desk',
               kind: 'portfolio-section',
               section: 'about',
               url: dest.websiteUrl,
             }),
         },
-        {
-          id: 'hq-projects',
-          position: [-8.5, 0, -1.5],
-          key: 'E',
-          label: 'PROJECT GALLERY WALL',
-          sublabel: 'Explore featured engineering builds',
-          onActivate: () =>
-            useGameStore.getState().openWebsiteOverlay({
-              title: 'Featured Engineering Portfolio',
-              subtitle: 'Interactive Project Gallery',
-              kind: 'portfolio-section',
-              section: 'projects',
-              url: dest.websiteUrl,
-            }),
-        },
-        {
-          id: 'hq-resume',
-          position: [8.5, 0, -1.5],
-          key: 'E',
-          label: 'RESUME, SKILLS & CERTS KIOSK',
-          sublabel: 'Career timeline, stack & credentials',
-          onActivate: () =>
-            useGameStore.getState().openWebsiteOverlay({
-              title: 'Resume, Skills & Certifications',
-              subtitle: 'Career Dossier · Floor 25',
-              kind: 'portfolio-section',
-              section: 'resume',
-              url: dest.websiteUrl,
-            }),
-        },
+        ...skillStations,
       ];
     }
 
@@ -419,24 +475,27 @@ export function InteriorScene() {
       soundstage: 'soundstage',
     };
 
+    const isCinemaTerminal = dest.id === 'grand-cinema';
     return [
       exitStation,
       {
         id: `${dest.id}-terminal`,
         position: [0, 0, -7.2],
         key: 'E',
-        label: `ACCESS ${dest.signText} TERMINAL`,
-        sublabel: `Explore content or launch ${dest.websiteUrl}`,
+        label: isCinemaTerminal ? 'GRAND CINEMA · WATCH LOOPING MOVIE' : `ACCESS ${dest.signText} TERMINAL`,
+        sublabel: isCinemaTerminal
+          ? 'Featured Film (Auto-Repeat ON) · Press E to watch'
+          : `Explore content or launch ${dest.websiteUrl}`,
         onActivate: () =>
           useGameStore.getState().openWebsiteOverlay({
             title: dest.name,
             subtitle: dest.category,
             kind: kindMap[dest.id] ?? 'website',
-            url: dest.websiteUrl,
+            url: isCinemaTerminal ? 'https://youtu.be/Wb8Tq_HD4E8?si=v9-Hn4capwZQc5re' : dest.websiteUrl,
           }),
       },
     ];
-  }, [dest, personalHqFloor, hologramMode]);
+  }, [dest, personalHqFloor, hologramMode, skillLevelOverrides]);
 
   useEffect(() => {
     if (!activeInteriorId) return;
@@ -450,7 +509,7 @@ export function InteriorScene() {
 
     const onDown = (e: KeyboardEvent) => {
       const store = useGameStore.getState();
-      if (store.websiteOverlay || store.isPaused) return;
+      if (store.websiteOverlay || store.activeExhibit || store.isPaused) return;
       keysRef.current.add(e.code);
       audioEngine.resume();
       if (e.code === 'KeyC') {
@@ -521,7 +580,7 @@ export function InteriorScene() {
     };
     const onPointerMove = (e: PointerEvent) => {
       const store = useGameStore.getState();
-      if (store.websiteOverlay || store.isPaused || !draggingRef.current) return;
+      if (store.websiteOverlay || store.activeExhibit || store.isPaused || !draggingRef.current) return;
       const dx = e.clientX - lastPointerRef.current.x;
       const dy = e.clientY - lastPointerRef.current.y;
       lastPointerRef.current = { x: e.clientX, y: e.clientY };
@@ -578,13 +637,24 @@ export function InteriorScene() {
     const keys = keysRef.current;
     let mx = 0;
     let mz = 0;
-    if (!store.websiteOverlay && !store.isPaused && !store.elevatorMoving) {
+    if (!store.websiteOverlay && !store.activeExhibit && !store.isPaused && !store.elevatorMoving) {
       if (keys.has('KeyW') || keys.has('ArrowUp')) mz -= 1;
       if (keys.has('KeyS') || keys.has('ArrowDown')) mz += 1;
       if (keys.has('KeyA') || keys.has('ArrowLeft')) mx -= 1;
       if (keys.has('KeyD') || keys.has('ArrowRight')) mx += 1;
       mx += store.touchMove[0];
       mz += store.touchMove[1];
+    }
+
+    if (store.interiorWaypoint && !store.elevatorMoving) {
+      const wp = store.interiorWaypoint;
+      if (seatedSeatRef.current) standUpInterior();
+      posRef.current.set(wp.pos[0], wp.pos[1], wp.pos[2]);
+      yawRef.current = wp.yaw;
+      camYawRef.current = wp.yaw + Math.PI;
+      camPitchRef.current = 0.08;
+      speedRef.current = 0;
+      store.clearInteriorWaypoint();
     }
 
     const fwdX = -Math.sin(camYawRef.current);
@@ -621,8 +691,13 @@ export function InteriorScene() {
       const spd = len > 0.05 ? (sprinting ? 6.5 : crouchingNow ? 2.2 : 3.8) : 0;
       speedRef.current = spd;
 
-      const wantX = Math.max(-12.8, Math.min(12.8, posRef.current.x + dx * spd * dt));
-      const wantZ = Math.max(-12.8, Math.min(13.2, posRef.current.z + dz * spd * dt));
+      const isDreamHouse = activeInteriorId === 'personal-hq';
+      const boundX = isDreamHouse ? DREAM_HOUSE_FOOTPRINT.halfW - 1.1 : 12.8;
+      const boundZMin = isDreamHouse ? -(DREAM_HOUSE_FOOTPRINT.halfD - 1.1) : -12.8;
+      const boundZMax = isDreamHouse ? DREAM_HOUSE_FOOTPRINT.halfD - 0.8 : 13.2;
+
+      const wantX = Math.max(-boundX, Math.min(boundX, posRef.current.x + dx * spd * dt));
+      const wantZ = Math.max(boundZMin, Math.min(boundZMax, posRef.current.z + dz * spd * dt));
 
       const [nx, nz] = resolveInteriorCollision(wantX, wantZ, PLAYER_RADIUS);
       posRef.current.set(nx, 0, nz);
@@ -656,9 +731,12 @@ export function InteriorScene() {
       const dist = 3.8;
       const maxCy = personalHqFloor === 30 ? 7.5 : 5.2;
       const baseCamY = activeSeat || useGameStore.getState().isCrouching ? 1.18 : 1.55;
-      const cx = Math.max(-12.6, Math.min(12.6, posRef.current.x + Math.sin(camYawRef.current) * Math.cos(camPitchRef.current) * dist));
+      const isDreamHouse = activeInteriorId === 'personal-hq';
+      const camLimX = isDreamHouse ? DREAM_HOUSE_FOOTPRINT.halfW - 1.3 : 12.6;
+      const camLimZ = isDreamHouse ? DREAM_HOUSE_FOOTPRINT.halfD - 1.3 : 12.6;
+      const cx = Math.max(-camLimX, Math.min(camLimX, posRef.current.x + Math.sin(camYawRef.current) * Math.cos(camPitchRef.current) * dist));
       const cy = Math.max(1.1, Math.min(maxCy, baseCamY + Math.sin(camPitchRef.current) * dist));
-      const cz = Math.max(-12.6, Math.min(12.6, posRef.current.z + Math.cos(camYawRef.current) * Math.cos(camPitchRef.current) * dist));
+      const cz = Math.max(-camLimZ, Math.min(camLimZ, posRef.current.z + Math.cos(camYawRef.current) * Math.cos(camPitchRef.current) * dist));
       if (snapCameraRef.current) {
         camera.position.set(cx, cy, cz);
         snapCameraRef.current = false;
@@ -687,10 +765,11 @@ export function InteriorScene() {
     }
 
     let nearest: InteriorStation | null = null;
-    let bestD = 2.85;
+    let bestD = Infinity;
     for (const st of stations) {
+      const maxR = st.interactRadius ?? 2.85;
       const d = Math.hypot(posRef.current.x - st.position[0], posRef.current.z - st.position[2]);
-      if (d < bestD) {
+      if (d < maxR && d < bestD) {
         bestD = d;
         nearest = st;
       }
@@ -700,12 +779,18 @@ export function InteriorScene() {
     const dSeat = nearSeat ? Math.hypot(posRef.current.x - nearSeat.x, posRef.current.z - nearSeat.z) : Infinity;
 
     if (nearest && (!nearSeat || bestD <= dSeat + 0.35)) {
-      if (store.activePrompt?.targetId !== nearest.id) {
+      const nextActionType = nearest.id === 'exit-door' ? 'exit-building' : 'interior-station';
+      if (
+        store.activePrompt?.targetId !== nearest.id ||
+        store.activePrompt?.label !== nearest.label ||
+        store.activePrompt?.sublabel !== nearest.sublabel ||
+        store.activePrompt?.actionType !== nextActionType
+      ) {
         store.setActivePrompt({
           key: nearest.key,
           label: nearest.label,
           sublabel: nearest.sublabel,
-          actionType: nearest.id === 'exit-door' ? 'exit-building' : 'interior-station',
+          actionType: nextActionType,
           targetId: nearest.id,
         });
       }
@@ -726,17 +811,21 @@ export function InteriorScene() {
 
   if (!activeInteriorId || !dest) return null;
 
+  const isDreamHouse = dest.id === 'personal-hq';
+  const doorZ = isDreamHouse ? DREAM_HOUSE_FOOTPRINT.halfD - 0.1 : 13.9;
+
   return (
     <group>
       <CityBackdrop />
       <RoomLighting
         shadowMapSize={quality === 'LOW' ? 512 : quality === 'MEDIUM' ? 1024 : 2048}
         accent={dest.accentColor}
-        ambient={dest.id === 'personal-hq' && personalHqFloor === 30 ? 0.65 : 0.35}
-        ceilingHeight={dest.id === 'personal-hq' && personalHqFloor === 25 ? 4.6 : 6}
+        ambient={isDreamHouse && personalHqFloor === 30 ? 0.65 : 0.42}
+        ceilingHeight={isDreamHouse ? (personalHqFloor === 25 ? 5.0 : 5.8) : 6}
+        halfSpan={isDreamHouse ? 24 : 15}
       />
 
-      <group position={[0, 0, 13.9]}>
+      <group position={[0, 0, doorZ]}>
         <mesh position={[0, 1.85, 0]}>
           <boxGeometry args={[4.6, 3.7, 0.08]} />
           <meshPhysicalMaterial color="#93c5fd" transparent opacity={0.3} roughness={0.05} depthWrite={false} />
@@ -751,17 +840,19 @@ export function InteriorScene() {
         />
       </group>
 
-      {stations.map((st) => (
-        <mesh key={st.id} position={[st.position[0], 0.03, st.position[2]]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[1.05, 1.32, 24]} />
-          <meshBasicMaterial
-            color={st.id === 'exit-door' ? '#94a3b8' : dest.accentColor}
-            transparent
-            opacity={0.75}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-      ))}
+      {stations
+        .filter((st) => !st.hideFloorRing)
+        .map((st) => (
+          <mesh key={st.id} position={[st.position[0], 0.03, st.position[2]]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[1.05, 1.32, 24]} />
+            <meshBasicMaterial
+              color={st.id === 'exit-door' ? '#94a3b8' : dest.accentColor}
+              transparent
+              opacity={0.75}
+              side={THREE.DoubleSide}
+            />
+          </mesh>
+        ))}
 
       {dest.id === 'personal-hq' ? (
         <PersonalHQInterior floor={personalHqFloor} hologramMode={hologramMode} />

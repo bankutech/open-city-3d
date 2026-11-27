@@ -12,17 +12,26 @@ import {
   queryNearbyColliders,
   resolveWorldMovement,
 } from '../physics/cityCollision';
-import { useGameStore, type VehicleRuntimeState } from '../store/useGameStore';
+import { isCityAudioMutedForVideo, useGameStore, type VehicleRuntimeState } from '../store/useGameStore';
 import {
+  HARBOR_HELIPAD_POS,
+  SKYWATCH_CLIMB_Z,
+  SKYWATCH_DECK_Y,
+  SKYWATCH_GATE_Z,
+  SKYWATCH_TOWER_POS,
+  clampTowerDeckPos,
   liveActiveVehicle,
   liveBoatPose,
   liveFerrisWheel,
+  liveHelicopterPose,
   livePedestrians,
   livePlayer,
   liveTrafficPoses,
 } from '../vehicles/liveMotion';
 import { audioEngine, computeStereoPan } from '../audio/AudioEngine';
 import { setSpeakCueListener } from '../social/conversationDirector';
+import { personaFor, RESIDENT_INDEX } from '../social/persona';
+import { closeNpcInteraction, replyToNpcInteraction, startNpcInteraction } from '../social/npcSession';
 import { clampDelta } from '../utils/frameDelta';
 import { PlayerAvatar } from './PlayerAvatar';
 
@@ -95,6 +104,7 @@ export function PlayerController() {
   const aerialTarget = useRef(new THREE.Vector3(0, 12, 56));
   const prevPerspectiveRef = useRef(cameraPerspective);
   const prevVehicleIdRef = useRef<string | null>(activeVehicleId);
+  const prevHelicopterRef = useRef(false);
 
   const keysRef = useRef<Set<string>>(new Set());
   const draggingRef = useRef(false);
@@ -135,6 +145,59 @@ export function PlayerController() {
     velRef.current.set(0, 0, 0);
     speedRef.current = 0;
     useGameStore.getState().setSeatedLabel(null);
+  };
+
+  /** Safely lands the flyable helicopter onto Dream House Sky Terrace, Bayview Heliport, or clear ground. */
+  const exitHelicopterSafely = () => {
+    audioEngine.playDoorTransition();
+    const hx = liveHelicopterPose.x;
+    const hy = liveHelicopterPose.y;
+    const hz = liveHelicopterPose.z;
+    if (Math.hypot(hx, hz) < 28 && hy >= 22) {
+      useGameStore.getState().landHelicopterAtDreamHouse();
+      return;
+    }
+    useGameStore.getState().setHelicopterActive(false);
+    if (Math.hypot(hx - HARBOR_HELIPAD_POS[0], hz - HARBOR_HELIPAD_POS[2]) < 26) {
+      liveHelicopterPose.x = HARBOR_HELIPAD_POS[0];
+      liveHelicopterPose.y = 0.56;
+      liveHelicopterPose.z = HARBOR_HELIPAD_POS[2];
+      liveHelicopterPose.origin = 'bayview';
+      posRef.current.set(HARBOR_HELIPAD_POS[0], 0.25, HARBOR_HELIPAD_POS[2] + 9.5);
+      livePlayer.position.copy(posRef.current);
+      return;
+    }
+    const [sx, sz] = resolveWorldMovement(hx, hz, PLAYER_RADIUS, 0.2);
+    const sy = getSurfaceHeight(sx, sz, 0.2);
+    liveHelicopterPose.x = sx;
+    liveHelicopterPose.z = sz;
+    liveHelicopterPose.y = sy + 0.4;
+    liveHelicopterPose.origin = 'bayview';
+    const [pxOut, pzOut] = resolveWorldMovement(sx + 3.4, sz + 3.4, PLAYER_RADIUS, sy);
+    posRef.current.set(pxOut, getSurfaceHeight(pxOut, pzOut, sy), pzOut);
+    livePlayer.position.copy(posRef.current);
+  };
+
+  /** Transitions player onto or off the Giant Skywatch Tower 140m ladder or triggers panoramic photo mode. */
+  const handleTowerAction = (targetId: string) => {
+    audioEngine.playUiConfirm();
+    if (targetId === 'tower-ladder-up') {
+      posRef.current.set(SKYWATCH_TOWER_POS[0], 0.72, SKYWATCH_CLIMB_Z);
+      velRef.current.set(0, 0, 0);
+      yawRef.current = 0;
+      camYawRef.current = Math.PI;
+      camPitchRef.current = 0.24;
+      useGameStore.getState().setTowerClimb('climbing', 1);
+    } else if (targetId === 'tower-ladder-down') {
+      posRef.current.set(SKYWATCH_TOWER_POS[0], SKYWATCH_DECK_Y - 0.85, SKYWATCH_CLIMB_Z);
+      velRef.current.set(0, 0, 0);
+      yawRef.current = 0;
+      camYawRef.current = Math.PI;
+      camPitchRef.current = 0.14;
+      useGameStore.getState().setTowerClimb('climbing', Math.round(SKYWATCH_DECK_Y - 0.85));
+    } else if (targetId === 'tower-photo') {
+      useGameStore.getState().togglePhotoMode();
+    }
   };
 
   useEffect(() => {
@@ -191,8 +254,17 @@ export function PlayerController() {
           store.openWebsiteOverlay(null);
           return;
         }
+        if (store.activeExhibit) {
+          store.setActiveExhibit(null);
+          return;
+        }
         if (store.isMapOpen) {
           store.setMapOpen(false);
+          return;
+        }
+        if (store.activeNpcDialogue) {
+          audioEngine.playUiConfirm();
+          closeNpcInteraction(true);
           return;
         }
         if (store.activeInteriorId) {
@@ -204,6 +276,10 @@ export function PlayerController() {
           store.setRidingFerris(false);
           posRef.current.set(14, 0.45, 536);
           livePlayer.position.copy(posRef.current);
+          return;
+        }
+        if (store.helicopterActive) {
+          exitHelicopterSafely();
           return;
         }
         if (store.boatingActive) {
@@ -223,18 +299,26 @@ export function PlayerController() {
         return;
       }
 
-      if (!store.introPlaying && !store.isPaused && !store.websiteOverlay && e.code === 'KeyP') {
+      if (!store.introPlaying && !store.isPaused && !store.websiteOverlay && !store.activeExhibit && !store.activeInteriorId && e.code === 'KeyP') {
         audioEngine.playUiConfirm();
         store.togglePhotoMode();
         return;
       }
 
-      if (!store.introPlaying && !store.isPaused && !store.websiteOverlay && e.code === 'KeyM') {
+      if (!store.introPlaying && !store.isPaused && !store.websiteOverlay && !store.activeExhibit && e.code === 'KeyM') {
         store.setMapOpen(!store.isMapOpen);
         return;
       }
 
       if (store.introPlaying || store.isPaused || store.isMapOpen || store.websiteOverlay || store.activeInteriorId || store.transitionLabel) return;
+
+      if (store.activeNpcDialogue && (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3')) {
+        e.preventDefault();
+        if (e.code === 'Digit1') replyToNpcInteraction('area');
+        else if (e.code === 'Digit2') replyToNpcInteraction('smalltalk');
+        else replyToNpcInteraction('bye');
+        return;
+      }
 
       const code = e.code;
       keysRef.current.add(code);
@@ -284,7 +368,7 @@ export function PlayerController() {
         }
       }
 
-      if (code === 'KeyE' && !store.activeInteriorId && !store.activeVehicleId && !store.boatingActive) {
+      if (code === 'KeyE' && !store.activeInteriorId && !store.activeVehicleId && !store.boatingActive && !store.helicopterActive) {
         if (seatedSeatRef.current) {
           audioEngine.playUiConfirm();
           standUpFromSeat();
@@ -310,10 +394,24 @@ export function PlayerController() {
         } else if (prompt?.actionType === 'ride-attraction' && prompt.targetId === 'ferris-wheel') {
           audioEngine.playUiConfirm();
           store.setRidingFerris(true);
+        } else if (prompt?.actionType === 'ride-attraction' && prompt.targetId === 'helicopter-pad') {
+          audioEngine.playDoorTransition();
+          store.setHelicopterActive(true);
+        } else if (prompt?.actionType === 'climb-tower') {
+          handleTowerAction(prompt.targetId);
+        } else if (prompt?.actionType === 'talk-npc') {
+          const npcIdx = Number(prompt.targetId);
+          if (Number.isInteger(npcIdx) && npcIdx >= 0 && npcIdx < livePedestrians.count) {
+            startNpcInteraction(npcIdx);
+          }
         }
       }
 
       if (code === 'KeyF' && !store.activeInteriorId && !store.ridingFerris) {
+        if (store.helicopterActive) {
+          exitHelicopterSafely();
+          return;
+        }
         if (store.boatingActive) {
           audioEngine.playDoorTransition();
           store.setBoatingActive(false);
@@ -329,6 +427,9 @@ export function PlayerController() {
         } else if (store.activePrompt?.actionType === 'ride-attraction' && store.activePrompt.targetId === 'harbor-boat') {
           audioEngine.playDoorTransition();
           store.setBoatingActive(true);
+        } else if (store.activePrompt?.actionType === 'ride-attraction' && store.activePrompt.targetId === 'helicopter-pad') {
+          audioEngine.playDoorTransition();
+          store.setHelicopterActive(true);
         } else if (store.activePrompt?.actionType === 'enter-vehicle') {
           audioEngine.playDoorTransition();
           store.enterVehicle(store.activePrompt.targetId);
@@ -369,13 +470,13 @@ export function PlayerController() {
       const sens = 0.0038 * store.cameraSensitivity;
       if (document.pointerLockElement === dom) {
         camYawRef.current -= e.movementX * sens;
-        camPitchRef.current = Math.max(-0.42, Math.min(1.18, camPitchRef.current + e.movementY * sens));
+        camPitchRef.current = Math.max(-0.68, Math.min(1.18, camPitchRef.current + e.movementY * sens));
       } else if (draggingRef.current) {
         const dx = e.clientX - lastPointerRef.current.x;
         const dy = e.clientY - lastPointerRef.current.y;
         lastPointerRef.current = { x: e.clientX, y: e.clientY };
         camYawRef.current -= dx * sens * 1.15;
-        camPitchRef.current = Math.max(-0.42, Math.min(1.18, camPitchRef.current + dy * sens * 1.15));
+        camPitchRef.current = Math.max(-0.68, Math.min(1.18, camPitchRef.current + dy * sens * 1.15));
       }
     };
     const onPointerUp = () => {
@@ -434,7 +535,7 @@ export function PlayerController() {
           ? activeV.speed
           : 0;
     audioEngine.updateFrame({
-      muted: store.muted,
+      muted: store.muted || isCityAudioMutedForVideo(store),
       masterVolume: store.masterVolume,
       musicVolume: store.musicVolume,
       musicStation: store.musicStation,
@@ -500,6 +601,19 @@ export function PlayerController() {
         camLookSmooth.current.set(activeV.position[0], activeV.position[1] + 1.4, activeV.position[2]);
       }
     }
+    if (prevHelicopterRef.current !== store.helicopterActive) {
+      prevHelicopterRef.current = store.helicopterActive;
+      if (store.helicopterActive) {
+        camYawRef.current = liveHelicopterPose.yaw + Math.PI;
+        camPitchRef.current = 0.16;
+        camSmoothPos.current.set(
+          liveHelicopterPose.x + Math.sin(camYawRef.current) * 15,
+          liveHelicopterPose.y + 5.2,
+          liveHelicopterPose.z + Math.cos(camYawRef.current) * 15,
+        );
+        camera.position.copy(camSmoothPos.current);
+      }
+    }
 
     if (store.pendingActionTrigger !== lastActionTriggerRef.current) {
       lastActionTriggerRef.current = store.pendingActionTrigger;
@@ -538,9 +652,29 @@ export function PlayerController() {
         store.setBoatingActive(true);
         return;
       }
+      if (store.activePrompt?.actionType === 'ride-attraction' && store.activePrompt.targetId === 'helicopter-pad') {
+        audioEngine.playDoorTransition();
+        store.setHelicopterActive(true);
+        return;
+      }
+      if (store.activePrompt?.actionType === 'climb-tower') {
+        handleTowerAction(store.activePrompt.targetId);
+        return;
+      }
+      if (store.activePrompt?.actionType === 'talk-npc') {
+        const npcIdx = Number(store.activePrompt.targetId);
+        if (Number.isInteger(npcIdx) && npcIdx >= 0 && npcIdx < livePedestrians.count) {
+          startNpcInteraction(npcIdx);
+        }
+        return;
+      }
     }
     if (store.pendingVehicleToggle !== lastVehicleTriggerRef.current) {
       lastVehicleTriggerRef.current = store.pendingVehicleToggle;
+      if (store.helicopterActive) {
+        exitHelicopterSafely();
+        return;
+      }
       if (store.boatingActive) {
         audioEngine.playDoorTransition();
         store.setBoatingActive(false);
@@ -553,6 +687,9 @@ export function PlayerController() {
       } else if (store.activePrompt?.actionType === 'ride-attraction' && store.activePrompt.targetId === 'harbor-boat') {
         audioEngine.playDoorTransition();
         store.setBoatingActive(true);
+      } else if (store.activePrompt?.actionType === 'ride-attraction' && store.activePrompt.targetId === 'helicopter-pad') {
+        audioEngine.playDoorTransition();
+        store.setHelicopterActive(true);
       } else if (store.activePrompt?.actionType === 'enter-vehicle') {
         audioEngine.playDoorTransition();
         store.enterVehicle(store.activePrompt.targetId);
@@ -560,6 +697,97 @@ export function PlayerController() {
     }
 
     const keys = keysRef.current;
+
+    if (store.helicopterActive) {
+      posRef.current.set(liveHelicopterPose.x, liveHelicopterPose.y + 1.2, liveHelicopterPose.z);
+      yawRef.current = liveHelicopterPose.yaw;
+      livePlayer.position.copy(posRef.current);
+      if (!draggingRef.current && document.pointerLockElement !== gl.domElement) {
+        const diff = normalizeAngleDiff(liveHelicopterPose.yaw + Math.PI, camYawRef.current);
+        camYawRef.current += diff * (1 - Math.exp(-3.4 * dt));
+      }
+      const dist = 16.5;
+      const camX = liveHelicopterPose.x + Math.sin(camYawRef.current) * Math.cos(camPitchRef.current) * dist;
+      const camY = Math.max(1.8, liveHelicopterPose.y + 2.8 + Math.sin(camPitchRef.current) * dist);
+      const camZ = liveHelicopterPose.z + Math.cos(camYawRef.current) * Math.cos(camPitchRef.current) * dist;
+      camSmoothPos.current.lerp(tmpVec.set(camX, camY, camZ), 1 - Math.exp(-10 * dt));
+      camera.position.copy(camSmoothPos.current);
+      camera.lookAt(
+        liveHelicopterPose.x + Math.sin(liveHelicopterPose.yaw) * 4.5,
+        liveHelicopterPose.y + 1.4,
+        liveHelicopterPose.z + Math.cos(liveHelicopterPose.yaw) * 4.5,
+      );
+      if (store.activePrompt?.targetId !== 'helicopter-exit') {
+        store.setActivePrompt({
+          key: 'F',
+          label: 'LAND AIR-1 HELICOPTER',
+          sublabel: 'WASD Fly · Space Climb · C Descend · F Land',
+          actionType: 'enter-vehicle',
+          targetId: 'helicopter-exit',
+        });
+      }
+      return;
+    }
+
+    if (store.towerClimbMode === 'climbing') {
+      let climbInput = store.touchClimb;
+      if (keys.has('KeyW') || keys.has('ArrowUp') || keys.has('Space')) climbInput += 1;
+      if (keys.has('KeyS') || keys.has('ArrowDown') || keys.has('KeyC')) climbInput -= 1;
+      if (store.touchMove[1] < -0.18) climbInput += 1;
+      if (store.touchMove[1] > 0.18) climbInput -= 1;
+      climbInput = Math.max(-1, Math.min(1, climbInput));
+
+      const fast = keys.has('ShiftLeft') || keys.has('ShiftRight') || store.touchSprint;
+      const climbRate = climbInput > 0 ? (fast ? 25 : 11.5) : fast ? 26 : 12.5;
+      const climbVel = climbInput * climbRate;
+      const nextY = posRef.current.y + climbVel * dt;
+
+      if (nextY >= SKYWATCH_DECK_Y) {
+        posRef.current.set(SKYWATCH_TOWER_POS[0], SKYWATCH_DECK_Y, SKYWATCH_GATE_Z);
+        velRef.current.set(0, 0, 0);
+        yawRef.current = 0;
+        groundedRef.current = true;
+        speedRef.current = 0;
+        livePlayer.position.copy(posRef.current);
+        store.setTowerClimb('deck', SKYWATCH_DECK_Y);
+        store.setRewardToast('SKYWATCH DECK · 140M CITY & SKY VIEW');
+        return;
+      }
+      if (nextY <= SKYWATCH_TOWER_POS[1] + 0.08) {
+        posRef.current.set(SKYWATCH_TOWER_POS[0], SKYWATCH_TOWER_POS[1], SKYWATCH_TOWER_POS[2] - 11.4);
+        velRef.current.set(0, 0, 0);
+        groundedRef.current = true;
+        speedRef.current = 0;
+        livePlayer.position.copy(posRef.current);
+        store.setTowerClimb('none', 0);
+        return;
+      }
+
+      posRef.current.set(SKYWATCH_TOWER_POS[0], nextY, SKYWATCH_CLIMB_Z);
+      yawRef.current = 0;
+      velRef.current.set(0, climbVel, 0);
+      groundedRef.current = true;
+      speedRef.current = Math.abs(climbVel) * 0.72;
+      livePlayer.position.copy(posRef.current);
+      if (Math.abs(climbVel) > 0.5) {
+        audioEngine.playFootstep(fast, true);
+      }
+
+      const roundedAlt = Math.max(0, Math.round(nextY));
+      if (roundedAlt !== store.towerAltitude) {
+        store.setTowerClimb('climbing', roundedAlt);
+      }
+
+      const dist = Math.max(6.2, Math.min(14, camZoomRef.current + 1.5));
+      const camX = SKYWATCH_TOWER_POS[0] + Math.sin(camYawRef.current) * Math.cos(camPitchRef.current) * dist;
+      const camY = Math.max(1.4, nextY + 1.45 + Math.sin(camPitchRef.current) * dist);
+      const camZ = SKYWATCH_CLIMB_Z + Math.cos(camYawRef.current) * Math.cos(camPitchRef.current) * dist;
+      camSmoothPos.current.lerp(tmpVec.set(camX, camY, camZ), 1 - Math.exp(-12 * dt));
+      camera.position.copy(camSmoothPos.current);
+      camera.lookAt(SKYWATCH_TOWER_POS[0], nextY + 1.65, SKYWATCH_CLIMB_Z);
+      if (store.activePrompt) store.setActivePrompt(null);
+      return;
+    }
 
     if (store.ridingFerris) {
       const ang = liveFerrisWheel.angle;
@@ -781,21 +1009,35 @@ export function PlayerController() {
 
         const nextX = posRef.current.x + velRef.current.x * dt;
         const nextZ = posRef.current.z + velRef.current.z * dt;
-        const [wallX, wallZ] = resolveWorldMovement(nextX, nextZ, PLAYER_RADIUS, posRef.current.y);
-        const [sepX, sepZ] = separateFromDynamicObstacles(wallX, wallZ, posRef.current.y, store.vehicles);
-        const [resolvedX, resolvedZ] =
-          sepX === wallX && sepZ === wallZ
-            ? [wallX, wallZ]
-            : resolveWorldMovement(sepX, sepZ, PLAYER_RADIUS, posRef.current.y);
-
-        const groundY = getSurfaceHeight(resolvedX, resolvedZ, posRef.current.y);
+        let resolvedX = nextX;
+        let resolvedZ = nextZ;
         let nextY = posRef.current.y + velRef.current.y * dt;
-        if (nextY <= groundY) {
-          nextY = groundY;
-          velRef.current.y = 0;
-          groundedRef.current = true;
-        } else if (nextY > groundY + 0.25) {
-          groundedRef.current = false;
+
+        if (store.towerClimbMode === 'deck') {
+          [resolvedX, resolvedZ] = clampTowerDeckPos(nextX, nextZ);
+          if (nextY <= SKYWATCH_DECK_Y) {
+            nextY = SKYWATCH_DECK_Y;
+            velRef.current.y = 0;
+            groundedRef.current = true;
+          } else {
+            groundedRef.current = false;
+          }
+        } else {
+          const [wallX, wallZ] = resolveWorldMovement(nextX, nextZ, PLAYER_RADIUS, posRef.current.y);
+          const [sepX, sepZ] = separateFromDynamicObstacles(wallX, wallZ, posRef.current.y, store.vehicles);
+          [resolvedX, resolvedZ] =
+            sepX === wallX && sepZ === wallZ
+              ? [wallX, wallZ]
+              : resolveWorldMovement(sepX, sepZ, PLAYER_RADIUS, posRef.current.y);
+
+          const groundY = getSurfaceHeight(resolvedX, resolvedZ, posRef.current.y);
+          if (nextY <= groundY) {
+            nextY = groundY;
+            velRef.current.y = 0;
+            groundedRef.current = true;
+          } else if (nextY > groundY + 0.25) {
+            groundedRef.current = false;
+          }
         }
 
         if (Number.isFinite(resolvedX) && Number.isFinite(nextY) && Number.isFinite(resolvedZ)) {
@@ -837,14 +1079,17 @@ export function PlayerController() {
           const rawCamY = shoulderY + Math.sin(camPitchRef.current) * dist + 0.35;
           const rawCamZ = posRef.current.z + Math.cos(camYawRef.current) * Math.cos(camPitchRef.current) * dist;
 
-          const [cx, cy, cz] = clampCameraSpringArm(
-            posRef.current.x,
-            shoulderY,
-            posRef.current.z,
-            rawCamX,
-            rawCamY,
-            rawCamZ,
-          );
+          const [cx, cy, cz] =
+            store.towerClimbMode === 'deck'
+              ? [rawCamX, Math.max(SKYWATCH_DECK_Y + 0.85, rawCamY), rawCamZ]
+              : clampCameraSpringArm(
+                  posRef.current.x,
+                  shoulderY,
+                  posRef.current.z,
+                  rawCamX,
+                  rawCamY,
+                  rawCamZ,
+                );
           const handoff = introHandoffRef.current > 0;
           camSmoothPos.current.lerp(tmpVec.set(cx, cy, cz), Math.min(1, dt * (handoff ? 2.2 : 14)));
           camera.position.copy(camSmoothPos.current);
@@ -873,6 +1118,26 @@ export function PlayerController() {
           actionType: 'stand-up' as const,
           targetId: seatedSeatRef.current.id,
         };
+      } else if (store.towerClimbMode === 'deck') {
+        const dGate = Math.hypot(px - SKYWATCH_TOWER_POS[0], pz - SKYWATCH_GATE_Z);
+        const dSpireCenter = Math.hypot(px - SKYWATCH_TOWER_POS[0], pz - SKYWATCH_TOWER_POS[2]);
+        if (dGate < 3.8) {
+          promptFound = {
+            key: 'E',
+            label: 'CLIMB DOWN LADDER',
+            sublabel: 'Descend 140m to Bayview Waterfront Plaza',
+            actionType: 'climb-tower' as const,
+            targetId: 'tower-ladder-down',
+          };
+        } else if (dSpireCenter < 3.6) {
+          promptFound = {
+            key: 'E',
+            label: '360° SKYLINE PHOTO VIEW',
+            sublabel: 'Toggle clean HUD postcard view (or press P)',
+            actionType: 'climb-tower' as const,
+            targetId: 'tower-photo',
+          };
+        }
       } else {
         for (const dest of BUILDING_DESTINATIONS) {
         const ex = dest.position[0] + dest.entranceOffset[0];
@@ -932,16 +1197,95 @@ export function PlayerController() {
           };
         }
 
+        const dHeli =
+          Math.abs(liveHelicopterPose.y - posRef.current.y) < 12
+            ? Math.hypot(px - liveHelicopterPose.x, pz - liveHelicopterPose.z)
+            : Math.hypot(px - HARBOR_HELIPAD_POS[0], pz - HARBOR_HELIPAD_POS[2]);
+        if (dHeli < 10.5 && dHeli < bestDist) {
+          bestDist = dHeli;
+          promptFound = {
+            key: 'F',
+            label: 'FLY AIR-1 HELICOPTER',
+            sublabel: 'Bayview Heliport · WASD Fly · Space Climb · C Descend',
+            actionType: 'ride-attraction' as const,
+            targetId: 'helicopter-pad',
+          };
+        }
+
+        if (posRef.current.y < 3.5) {
+          const dLadder = Math.hypot(px - SKYWATCH_TOWER_POS[0], pz - SKYWATCH_CLIMB_Z);
+          const dTowerBase = Math.hypot(px - SKYWATCH_TOWER_POS[0], pz - SKYWATCH_TOWER_POS[2]);
+          const towerDist = Math.min(dLadder, Math.max(0, dTowerBase - 6.0));
+          if ((dLadder < 5.5 || dTowerBase < 10.6) && towerDist < bestDist) {
+            bestDist = towerDist;
+            promptFound = {
+              key: 'E',
+              label: 'CLIMB SKYWATCH TOWER',
+              sublabel: '140m Ladder · 360° City & Sky Overlook',
+              actionType: 'climb-tower' as const,
+              targetId: 'tower-ladder-up',
+            };
+          }
+        }
+
         const nearSeat = findNearestSeat(px, pz, outdoorSeats, 2.2);
         if (nearSeat) {
           const dSeat = Math.hypot(px - nearSeat.x, pz - nearSeat.z);
           if (dSeat < bestDist || dSeat < 1.95) {
+            bestDist = dSeat;
             promptFound = {
               key: 'E',
               label: `SIT · ${nearSeat.label}`,
               sublabel: 'Press E to sit · C to crouch',
               actionType: 'sit-seat' as const,
               targetId: nearSeat.id,
+            };
+          }
+        }
+
+        if (store.activeNpcDialogue) {
+          const idx = store.activeNpcDialogue.npcIndex;
+          const nx = livePedestrians.x[idx];
+          const nz = livePedestrians.z[idx];
+          const outOfRange =
+            idx < 0 ||
+            idx >= livePedestrians.count ||
+            !Number.isFinite(nx) ||
+            !Number.isFinite(nz) ||
+            livePedestrians.knockTimer[idx] > 0 ||
+            Math.hypot(px - nx, pz - nz) > 5.5;
+          if (outOfRange) {
+            closeNpcInteraction(false);
+          } else {
+            promptFound = null;
+          }
+        } else {
+          let bestNpc = -1;
+          let bestNpcDist = 3.1;
+          for (let i = 0; i < livePedestrians.count; i++) {
+            if (livePedestrians.knockTimer[i] > 0) continue;
+            const d = Math.hypot(px - livePedestrians.x[i], pz - livePedestrians.z[i]);
+            if (d < bestNpcDist) {
+              bestNpcDist = d;
+              bestNpc = i;
+            }
+          }
+          if (
+            bestNpc >= 0 &&
+            (!promptFound ||
+              bestNpcDist < bestDist ||
+              (promptFound.actionType === 'enter-building' && bestDist > 3.2))
+          ) {
+            const persona = personaFor(bestNpc);
+            promptFound = {
+              key: 'E',
+              label: `TALK · ${persona.name.toUpperCase()}`,
+              sublabel:
+                bestNpc === RESIDENT_INDEX
+                  ? 'PLAZA BARISTA · Press E to interact'
+                  : `${persona.role.toUpperCase()} · Press E to interact`,
+              actionType: 'talk-npc' as const,
+              targetId: String(bestNpc),
             };
           }
         }
@@ -995,12 +1339,14 @@ export function PlayerController() {
 
   const ridingFerris = useGameStore((s) => s.ridingFerris);
   const boatingActive = useGameStore((s) => s.boatingActive);
+  const helicopterActive = useGameStore((s) => s.helicopterActive);
   const showAvatar =
     !introPlaying &&
     !activeInteriorId &&
     !activeVehicleId &&
     !ridingFerris &&
     !boatingActive &&
+    !helicopterActive &&
     cameraPerspective !== 'first-person';
 
   return (

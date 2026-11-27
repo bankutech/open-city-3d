@@ -682,6 +682,8 @@ export function FullMapModal() {
               {/* Quick District & Waterfront Jumps */}
               <div className="mt-2.5 flex flex-wrap gap-1.5">
                 {[
+                  { label: 'Skywatch Tower', pos: [-120, 0.2, 463.8] as [number, number, number], yaw: 0 },
+                  { label: 'Bayview Heliport', pos: [240, 0.25, 483.0] as [number, number, number], yaw: Math.PI },
                   { label: 'Suburbs', pos: [-420, 0.35, -240] as [number, number, number], yaw: Math.PI / 2 },
                   { label: 'Ferris Wheel', pos: [14, 0.45, 530] as [number, number, number], yaw: 0 },
                   { label: 'Harbor Boat', pos: [180, 0.72, 646] as [number, number, number], yaw: 0 },

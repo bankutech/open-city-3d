@@ -105,21 +105,21 @@ export function isPersonalDestination(id: string): boolean {
 
 export const PORTFOLIO_PROFILE = {
   ownerName: 'Sagnik Mitra',
-  role: 'Full Stack Developer Intern · Backend & Data',
-  tagline: 'Python, SQL and REST APIs: scraping, data cleaning, schema design and backend services.',
-  location: 'Chennai, India · Floor 25',
-  bio: 'Pre-final-year B.Tech CSE (AI & ML) student. I work mainly in Python and SQL: web scraping, data cleaning with Pandas, relational schema design and REST APIs. Currently a Full Stack Developer intern, comfortable building from a specification and taking code review.',
+  role: 'Full-Stack & AI Developer · Technical Core Member, SRM Insider Community',
+  tagline: 'B.Tech CSE (AI & ML) at SRMIST — building full-stack platforms, AI applications, and backend systems.',
+  location: 'Chennai, India · SRMIST',
+  bio: 'Computer Science undergraduate specializing in AI & ML at SRM Institute of Science and Technology, Full Stack Developer Intern at Accemberg Technologies, and Technical Core Member at SRM Insider Community. Focused on Python, TypeScript, Next.js, Node.js, SQL, and Google Gemini AI integrations.',
   email: 'sagnikmitra1302@gmail.com',
   stats: [
     { label: 'CGPA', value: '8.51 / 10' },
-    { label: 'Projects Built', value: '5' },
-    { label: 'Hackathon Placements', value: '3' },
+    { label: 'Skill Trophies', value: '27' },
+    { label: 'Hackathon Wins', value: '3' },
   ],
   skills: [
-    { group: 'Languages', items: ['Python', 'SQL', 'JavaScript', 'HTML5', 'CSS3'] },
-    { group: 'Data', items: ['Pandas', 'NumPy', 'Data Cleaning', 'Text Matching', 'Web Scraping (Playwright)', 'PDF Text Extraction'] },
-    { group: 'Databases & Backend', items: ['PostgreSQL', 'MySQL', 'SQLite', 'REST API Design', 'Node.js', 'Express.js', 'JWT Auth'] },
-    { group: 'ML & Tools', items: ['scikit-learn', 'CountVectorizer', 'Git', 'GitHub Actions', 'unittest'] },
+    { group: 'Programming Languages', items: ['Python', 'C', 'C++', 'JavaScript', 'TypeScript', 'SQL', 'HTML', 'CSS'] },
+    { group: 'Frameworks & Libraries', items: ['React', 'Next.js', 'Node.js', 'Express.js', 'Tailwind CSS', 'Vite'] },
+    { group: 'AI & Machine Learning', items: ['Google Gemini API', 'LLM & Generative AI', 'Pandas', 'NumPy', 'ML Fundamentals'] },
+    { group: 'Cloud, DevOps & Backend', items: ['Git', 'GitHub Actions', 'Vercel', 'Render', 'PostgreSQL', 'MySQL', 'SQLite', 'REST APIs', 'JWT Auth'] },
   ],
   experience: [
     {
@@ -127,6 +127,12 @@ export const PORTFOLIO_PROFILE = {
       role: 'Full Stack Developer Intern',
       org: 'Accemberg Technologies Pvt. Ltd. · Chennai (hybrid)',
       summary: 'Working in a small startup team on full-stack development, reporting directly to the CTO.',
+    },
+    {
+      period: 'SRMIST Campus',
+      role: 'Technical Core Member',
+      org: 'SRM Insider Community',
+      summary: 'Contributing to technical initiatives, community engineering sessions, and developer builds.',
     },
   ],
   education: [
@@ -139,23 +145,24 @@ export const PORTFOLIO_PROFILE = {
   ],
   certificates: [
     'Oracle Cloud Infrastructure 2025 Certified AI Foundations Associate',
-    'Python & Full-Stack Web Development (Coursera)',
+    'Python Certification',
+    'Full-Stack Web Development Course',
   ],
   achievements: [
-    '1st Prize (Open Innovation), ACM-W Make-A-Thon 3.0 · 80+ teams',
-    '1st Rank, Elite Hack 1.0',
-    '2nd Prize, Digisys Innosol Hackathon',
+    'ACM-W Make-A-Thon 3.0 — 1st Prize, Open Innovation (80+ teams)',
+    'Elite Hack 1.0 — 1st Rank Winner',
+    'Digisys Innosol Technical Hackathon — 2nd Prize',
   ],
 };
 
 export const GITHUB_PROJECTS: ProjectEntry[] = [
   {
     id: 'bodha-ai',
-    title: 'Bodha AI · E-Commerce Pricing Engine',
-    tagline: 'Break-even pricing across Amazon, Flipkart and Snapdeal',
+    title: 'Bodha AI · Marketplace Recommendation & Pricing Engine',
+    tagline: 'AI marketplace recommendations & break-even pricing across Amazon, Flipkart and Snapdeal',
     description:
-      'Built the backend and pricing logic for a team of 5. Playwright scrapers fall back to cached data when a site fails to load. Break-even price is calculated from platform commission, 18% GST and freight cost.',
-    technologies: ['Node.js', 'Express', 'SQLite', 'Playwright', 'Gemini API'],
+      'Built the backend and pricing logic for a team of 5. Playwright scrapers fall back to cached data when a site fails to load. Break-even price is calculated from platform commission, 18% GST and freight cost, paired with AI marketplace recommendations.',
+    technologies: ['Node.js', 'Express.js', 'SQLite', 'Playwright', 'Google Gemini API'],
     repoUrl: DESTINATIONS_URLS.github,
     liveUrl: DESTINATIONS_URLS.github,
     year: '2026',
@@ -163,51 +170,51 @@ export const GITHUB_PROJECTS: ProjectEntry[] = [
   },
   {
     id: 'clauseguard',
-    title: 'ClauseGuard · Contract Analysis Service',
+    title: 'ClauseGuard · AI Legal Contract Analyzer',
     tagline: 'Flags risky clauses in PDF contracts behind a secured REST API',
     description:
       'Extracts text from PDF contracts and flags clauses under 12 risk categories. Results are stored in SQLite behind a REST API, with JWT login and role-based access so users only see their own documents.',
-    technologies: ['Node.js', 'Express', 'SQLite', 'REST APIs', 'JWT'],
+    technologies: ['Node.js', 'Express.js', 'SQLite', 'REST APIs', 'JWT Authentication'],
     repoUrl: DESTINATIONS_URLS.github,
     liveUrl: DESTINATIONS_URLS.github,
     year: '2026',
     highlight: '12 risk categories with per-user access control',
   },
   {
-    id: 'moodwave',
-    title: 'Moodwave · Mood-Based Music Platform',
-    tagline: 'Normalised MySQL schema behind playlist recommendations',
+    id: 'ai-memory-assistant',
+    title: 'AI Memory Assistant · Dementia Care Application',
+    tagline: 'AI-assisted memory recall & daily care companion',
     description:
-      'Designed a 3NF MySQL schema with foreign keys for 1,000+ seeded records and playlists, and wrote the JOIN queries behind the recommendations.',
-    technologies: ['Node.js', 'Express', 'MySQL', 'React'],
+      'Assistive dementia-care web application combining Gemini conversational support, structured routine reminders, and caregiver context tracking.',
+    technologies: ['Google Gemini API', 'LLM Integration', 'React', 'Node.js'],
+    repoUrl: DESTINATIONS_URLS.github,
+    liveUrl: DESTINATIONS_URLS.github,
+    year: '2026',
+    highlight: 'Healthcare & Dementia Care AI',
+  },
+  {
+    id: 'moodwave',
+    title: 'Moodwave · Emotion-Adaptive Music Player',
+    tagline: 'Emotion-adaptive music platform backed by normalized MySQL schema',
+    description:
+      'Designed a 3NF MySQL schema with foreign keys for 1,000+ seeded records and playlists, and wrote the JOIN queries behind emotion-adaptive music recommendations.',
+    technologies: ['React', 'Node.js', 'Express.js', 'MySQL'],
     repoUrl: DESTINATIONS_URLS.github,
     liveUrl: DESTINATIONS_URLS.github,
     year: '2025',
     highlight: '3NF schema with 1,000+ seeded records',
   },
   {
-    id: 'movie-recommender',
-    title: 'Movie Recommendation System',
-    tagline: 'Content-based recommendations from the TMDB 5000 dataset',
+    id: 'researcx',
+    title: 'ResearcX · Scientific Research Intelligence Startup',
+    tagline: 'AI-powered scientific literature synthesis & discovery workspace',
     description:
-      'Cleaned the TMDB 5000 dataset by parsing JSON-like genre and keyword strings into lists and merging them with overviews into text tags. Vectorised the tags with CountVectorizer (stopwords removed) and used cosine similarity to return the top 5 similar movies.',
-    technologies: ['Python', 'Pandas', 'NumPy', 'scikit-learn'],
+      'Research intelligence startup helping students and scientists organize technical literature, surface insights, and accelerate paper analysis with generative AI.',
+    technologies: ['Next.js', 'TypeScript', 'Python', 'Google Gemini API'],
     repoUrl: DESTINATIONS_URLS.github,
     liveUrl: DESTINATIONS_URLS.github,
-    year: '—',
-    highlight: 'Top-5 similar movies via cosine similarity',
-  },
-  {
-    id: 'drowsiness-detection',
-    title: 'Real-Time Drowsiness Detection System',
-    tagline: 'Computer-vision pipeline with a model-comparison dashboard (team of 4)',
-    description:
-      'Built a feature pipeline from video (eye and mouth aspect ratios, PERCLOS) and compared 8 classifiers on a stratified 80/20 split. Added a web dashboard with REST endpoints for telemetry and model switching, CSV/JSON alert logs, and 10 automated test phases.',
-    technologies: ['Python', 'OpenCV', 'MediaPipe', 'scikit-learn', 'NumPy'],
-    repoUrl: DESTINATIONS_URLS.github,
-    liveUrl: DESTINATIONS_URLS.github,
-    year: '—',
-    highlight: 'Compared 8 classifiers with 10 automated test phases',
+    year: '2026',
+    highlight: 'Research Intelligence Startup',
   },
 ];
 
@@ -241,7 +248,28 @@ export const YOUTUBE_VIDEOS: VideoEntry[] = [
   },
 ];
 
+export const FEATURED_CINEMA_MOVIE = {
+  id: 'featured-cinema-loop',
+  youtubeId: 'Wb8Tq_HD4E8',
+  title: 'Grand Cinema · Featured Movie (Auto-Repeat)',
+  shareUrl: 'https://youtu.be/Wb8Tq_HD4E8?si=v9-Hn4capwZQc5re',
+  embedLoopUrl:
+    'https://www.youtube.com/embed/Wb8Tq_HD4E8?autoplay=1&loop=1&playlist=Wb8Tq_HD4E8&rel=0&playsinline=1&enablejsapi=1',
+  embedMutedLoopUrl:
+    'https://www.youtube.com/embed/Wb8Tq_HD4E8?autoplay=1&mute=1&loop=1&playlist=Wb8Tq_HD4E8&controls=1&rel=0&playsinline=1&enablejsapi=1',
+  embedSingleUrl: 'https://www.youtube.com/embed/Wb8Tq_HD4E8?autoplay=1&rel=0&playsinline=1&enablejsapi=1',
+} as const;
+
 export const CINEMA_SHOWREELS: VideoEntry[] = [
+  {
+    id: FEATURED_CINEMA_MOVIE.id,
+    title: 'Featured Screening · Continuous Loop',
+    duration: 'LOOP ∞',
+    views: 'Now Showing · Auto-Repeat',
+    playlist: 'Featured Movie',
+    description: 'Continuous looping feature presentation embedded live in Grand Cinema Auditorium.',
+    url: FEATURED_CINEMA_MOVIE.shareUrl,
+  },
   {
     id: 'reel-1',
     title: 'Meridian Waterfront Dusk Reel',
@@ -329,23 +357,23 @@ export const SOCIAL_PROFILES = [
 export const BUILDING_DESTINATIONS: BuildingDestination[] = [
   {
     id: 'personal-hq',
-    name: 'Personal Headquarters',
-    signText: 'PERSONAL HQ',
+    name: 'Developer Dream House',
+    signText: 'DREAM HOUSE',
     district: 'downtown',
-    category: 'Portfolio · Flagship Tower',
+    category: 'Developer Residence · 3D Skill Museum',
     position: [...LANDMARK_LAYOUT['personal-hq'].world] as [number, number, number],
     entranceOffset: [0, 44],
-    size: [74, 184, 74],
+    size: [74, 46, 74],
     exteriorStyle: 'supertall-glass',
     interiorId: 'personal-hq',
     websiteUrl: DESTINATIONS_URLS.personalWebsite,
     description:
-      'Flagship 50-story Downtown glass tower housing Sagnik Mitra’s executive portfolio. Step into the marble lobby and ride the elevator to Floor 25.',
+      'Sagnik Mitra’s futuristic multi-floor Developer Dream House — featuring 27 3D skill trophies across 4 dedicated tech rooms, 5 interactive project displays, Achievement Hall, Certification Gallery, and Rooftop Terrace.',
     interactionType: 'hybrid',
-    accentColor: '#ffc23a',
+    accentColor: '#22d3ee',
     landmark: true,
-    floors: 50,
-    featuredItems: ['Floor 25 Executive Portfolio', 'Interactive Resume & Skills', 'Project Gallery & Contact'],
+    floors: 3,
+    featuredItems: ['27 Physical 3D Skill Trophies', '5 Interactive 3D Projects', 'Achievement Hall & Cert Gallery'],
   },
   {
     id: 'youtube-studio',

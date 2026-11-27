@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { computeStereoPan, ProceduralAudioEngine } from '../audio/AudioEngine';
+import { isCityAudioMutedForVideo } from '../store/useGameStore';
 
 function createMockAudioContext() {
   const paramLog: { target: string; value: number }[] = [];
@@ -218,5 +219,90 @@ describe('spatial audio & WebAudio safety', () => {
     engine.setMusicStation('coastal-synth');
     const fadedOut = paramLog.some((p) => p.target === 'gain' && p.value === 0.0001);
     expect(fadedOut).toBe(true);
+  });
+
+  it('silences city background audio whenever Cinema theater or video overlay is active', () => {
+    expect(isCityAudioMutedForVideo({ activeInteriorId: null, websiteOverlay: null })).toBe(false);
+    expect(isCityAudioMutedForVideo({ activeInteriorId: 'personal-hq', websiteOverlay: null })).toBe(false);
+    expect(isCityAudioMutedForVideo({ activeInteriorId: 'grand-cinema', websiteOverlay: null })).toBe(true);
+    expect(
+      isCityAudioMutedForVideo({
+        activeInteriorId: null,
+        websiteOverlay: { title: 'Cinema', subtitle: 'Screening', kind: 'cinema' },
+      }),
+    ).toBe(true);
+    expect(
+      isCityAudioMutedForVideo({
+        activeInteriorId: 'youtube-studio',
+        websiteOverlay: { title: 'YouTube', subtitle: 'Channel', kind: 'youtube' },
+      }),
+    ).toBe(true);
+  });
+
+  it('hard-silences buses, suspends AudioContext, and blocks resume/music/SFX while videoSilenced', () => {
+    const { ctx, paramLog } = createMockAudioContext();
+    let ctxState: AudioContextState = 'running';
+    Object.defineProperty(ctx, 'state', {
+      configurable: true,
+      get: () => ctxState,
+      set: (next: AudioContextState) => {
+        ctxState = next;
+      },
+    });
+    const resumeSpy = vi.spyOn(ctx, 'resume').mockImplementation(() => {
+      ctxState = 'running';
+      return Promise.resolve();
+    });
+    const suspendSpy = vi.fn(() => {
+      ctxState = 'suspended';
+      return Promise.resolve();
+    });
+    (ctx as unknown as { suspend: () => Promise<void> }).suspend = suspendSpy;
+
+    vi.stubGlobal('window', {
+      AudioContext: vi.fn(function () {
+        return ctx;
+      }),
+      setInterval: vi.fn(() => 1),
+      clearInterval: vi.fn(),
+    });
+
+    const engine = new ProceduralAudioEngine();
+    engine.resume();
+    paramLog.length = 0;
+    resumeSpy.mockClear();
+    const oscSpy = vi.spyOn(ctx, 'createOscillator');
+    oscSpy.mockClear();
+
+    engine.setVideoSilenced(true);
+    expect(suspendSpy).toHaveBeenCalledTimes(1);
+    expect(paramLog.filter((p) => p.target === 'gain' && p.value === 0).length).toBeGreaterThanOrEqual(5);
+
+    paramLog.length = 0;
+    engine.resume();
+    engine.playUiConfirm();
+    engine.updateFrame({
+      muted: false,
+      masterVolume: 0.75,
+      musicVolume: 0.85,
+      musicStation: 'skyline-lofi',
+      ambienceVolume: 0.65,
+      sfxVolume: 0.9,
+      playerZ: 0,
+      inInterior: true,
+      activeInteriorId: 'grand-cinema',
+      weather: 'clear',
+      driving: false,
+      vehicleSpeed: 0,
+      timeSec: 12,
+    });
+
+    expect(resumeSpy).not.toHaveBeenCalled();
+    expect(oscSpy).not.toHaveBeenCalled();
+    expect(paramLog.some((p) => p.target === 'gain' && p.value > 0.001)).toBe(false);
+
+    engine.setVideoSilenced(false);
+    expect(resumeSpy).toHaveBeenCalledTimes(1);
+    engine.dispose();
   });
 });

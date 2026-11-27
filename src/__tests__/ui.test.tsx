@@ -41,6 +41,7 @@ describe('UI component rendering & accessibility markup', () => {
       websiteOverlay: null,
       activeVehicleId: null,
       activeInteriorId: null,
+      activeNpcDialogue: null,
     });
   });
 
@@ -118,6 +119,9 @@ describe('UI component rendering & accessibility markup', () => {
     });
     const cinemaHtml = renderToStaticMarkup(<WebsiteBrowserModal />);
     expect(cinemaHtml).toContain('Meridian Waterfront Dusk Reel');
+    expect(cinemaHtml).toContain('https://www.youtube.com/embed/Wb8Tq_HD4E8');
+    expect(cinemaHtml).toContain('loop=1');
+    expect(cinemaHtml).toContain('playlist=Wb8Tq_HD4E8');
 
     useGameStore.setState({
       websiteOverlay: {
@@ -132,5 +136,27 @@ describe('UI component rendering & accessibility markup', () => {
 
     const touchHtml = renderToStaticMarkup(<TouchControls />);
     expect(typeof touchHtml).toBe('string');
+
+    useGameStore.setState({
+      introPlaying: false,
+      isPaused: false,
+      isMapOpen: false,
+      websiteOverlay: null,
+      activeInteriorId: null,
+      activeVehicleId: null,
+      activeNpcDialogue: {
+        npcIndex: 0,
+        name: 'Maya',
+        role: 'barista',
+        mood: 'cheerful',
+        isResident: true,
+        text: 'Coffee is fresh on the plaza!',
+        turn: 0,
+      },
+    });
+    const npcHtml = renderToStaticMarkup(<HUD />);
+    expect(npcHtml).toContain('Dialogue with Maya');
+    expect(npcHtml).toContain('Area Tip');
+    expect(npcHtml).toContain('Coffee is fresh on the plaza!');
   });
 });

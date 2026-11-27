@@ -6,12 +6,16 @@ export function TouchControls() {
   const isPaused = useGameStore((s) => s.isPaused);
   const isMapOpen = useGameStore((s) => s.isMapOpen);
   const websiteOverlay = useGameStore((s) => s.websiteOverlay);
+  const activeExhibit = useGameStore((s) => s.activeExhibit);
   const activeVehicleId = useGameStore((s) => s.activeVehicleId);
+  const helicopterActive = useGameStore((s) => s.helicopterActive);
+  const towerClimbMode = useGameStore((s) => s.towerClimbMode);
   const activePrompt = useGameStore((s) => s.activePrompt);
 
   const setTouchMove = useGameStore((s) => s.setTouchMove);
   const setTouchSprint = useGameStore((s) => s.setTouchSprint);
   const setTouchBrake = useGameStore((s) => s.setTouchBrake);
+  const setTouchClimb = useGameStore((s) => s.setTouchClimb);
   const isCrouching = useGameStore((s) => s.isCrouching);
   const toggleCrouch = useGameStore((s) => s.toggleCrouch);
   const triggerAction = useGameStore((s) => s.triggerAction);
@@ -20,7 +24,7 @@ export function TouchControls() {
   const [knob, setKnob] = useState<[number, number]>([0, 0]);
   const padRef = useRef<HTMLDivElement>(null);
 
-  if (introPlaying || isPaused || isMapOpen || websiteOverlay) return null;
+  if (introPlaying || isPaused || isMapOpen || websiteOverlay || activeExhibit) return null;
 
   const updateStick = (clientX: number, clientY: number) => {
     const el = padRef.current;
@@ -98,6 +102,46 @@ export function TouchControls() {
             >
               EXIT
             </button>
+          </>
+        ) : helicopterActive || towerClimbMode === 'climbing' ? (
+          <>
+            <button
+              type="button"
+              onPointerDown={() => setTouchClimb(-1)}
+              onPointerUp={() => setTouchClimb(0)}
+              onPointerCancel={() => setTouchClimb(0)}
+              className="hud-arch font-mono-hud flex h-11 w-12 items-center justify-center rounded-[2px] text-[10px] font-bold tracking-wider text-white uppercase"
+            >
+              DOWN
+            </button>
+            <button
+              type="button"
+              onPointerDown={() => setTouchClimb(1)}
+              onPointerUp={() => setTouchClimb(0)}
+              onPointerCancel={() => setTouchClimb(0)}
+              className="hud-arch font-mono-hud flex h-11 w-12 items-center justify-center rounded-[2px] border-[#22d3ee]/60 text-[10px] font-bold tracking-wider text-cyan-300 uppercase"
+            >
+              UP
+            </button>
+            {helicopterActive ? (
+              <button
+                type="button"
+                onClick={triggerVehicleToggle}
+                className="hud-arch font-mono-hud flex h-11 w-12 items-center justify-center rounded-[2px] border-[#ffc23a]/50 text-[10px] font-bold tracking-wider text-[#ffc23a] uppercase"
+              >
+                LAND
+              </button>
+            ) : (
+              <button
+                type="button"
+                onPointerDown={() => setTouchSprint(true)}
+                onPointerUp={() => setTouchSprint(false)}
+                onPointerCancel={() => setTouchSprint(false)}
+                className="hud-arch font-mono-hud flex h-11 w-12 items-center justify-center rounded-[2px] border-[#ffc23a]/50 text-[10px] font-bold tracking-wider text-[#ffc23a] uppercase"
+              >
+                FAST
+              </button>
+            )}
           </>
         ) : (
           <div className="flex items-center gap-2">

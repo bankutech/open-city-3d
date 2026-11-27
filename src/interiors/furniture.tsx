@@ -38,14 +38,18 @@ export function RoomLighting({
   ambient = 0.35,
   accent,
   ceilingHeight,
+  halfSpan = 15,
 }: {
   shadowMapSize: number;
   warm?: string;
   ambient?: number;
   accent?: string;
   ceilingHeight: number;
+  halfSpan?: number;
 }) {
-  const half = 15;
+  const half = halfSpan;
+  const lightX = half > 18 ? 14 : 9;
+  const lightZ = half > 18 ? 11 : 9;
   return (
     <group>
       <hemisphereLight args={['#dfe9ff', '#3a3328', ambient]} />
@@ -67,16 +71,17 @@ export function RoomLighting({
         shadow-radius={3}
       />
       {[
-        [-9, -9],
-        [9, -9],
-        [-9, 9],
-        [9, 9],
+        [-lightX, -lightZ],
+        [lightX, -lightZ],
+        [-lightX, lightZ],
+        [lightX, lightZ],
+        ...(half > 18 ? [[0, 0]] : []),
       ].map(([x, z], i) => (
         <pointLight
           key={i}
           position={[x, ceilingHeight - 0.6, z]}
-          intensity={9}
-          distance={24}
+          intensity={half > 18 ? 13 : 9}
+          distance={half > 18 ? 32 : 24}
           decay={2}
           color={warm}
         />

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Film, Gamepad2, Music2, Pause, Play, RotateCcw, Send, Sparkles } from 'lucide-react';
-import { GITHUB_PROJECTS, PORTFOLIO_PROFILE } from '../config/destinations';
+import { ExternalLink, Film, Gamepad2, Music2, Pause, Play, Repeat, RotateCcw, Send, Sparkles } from 'lucide-react';
+import { FEATURED_CINEMA_MOVIE, GITHUB_PROJECTS, PORTFOLIO_PROFILE } from '../config/destinations';
 import { audioEngine } from '../audio/AudioEngine';
 
 const BEST_SCORE_KEY = 'open_city_arcade_best_v1';
@@ -424,11 +424,13 @@ export function AiLabExplorer() {
 
 export function CinemaScreeningPanel() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [stageMode, setStageMode] = useState<'youtube' | 'backdrop'>('youtube');
+  const [looping, setLooping] = useState(true);
   const [playing, setPlaying] = useState(true);
   const [houseDimmed, setHouseDimmed] = useState(true);
 
   useEffect(() => {
-    if (!playing) return;
+    if (stageMode !== 'backdrop' || !playing) return;
     let raf = 0;
     const renderFrame = (timeMs: number) => {
       const c = canvasRef.current;
@@ -456,15 +458,34 @@ export function CinemaScreeningPanel() {
     };
     raf = requestAnimationFrame(renderFrame);
     return () => cancelAnimationFrame(raf);
-  }, [playing, houseDimmed]);
+  }, [stageMode, playing, houseDimmed]);
+
+  const embedSrc = looping ? FEATURED_CINEMA_MOVIE.embedLoopUrl : FEATURED_CINEMA_MOVIE.embedSingleUrl;
 
   return (
-    <div className="rounded-[2px] border border-amber-400/25 bg-[#0b0a12] p-3.5">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+    <div
+      className={`rounded-[2px] border border-amber-400/25 p-3.5 transition-colors ${
+        houseDimmed ? 'bg-[#07060d]' : 'bg-[#12101d]'
+      }`}
+    >
+      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
         <span className="font-mono-hud flex items-center gap-2 text-xs font-bold tracking-wider text-[#ffc23a] uppercase">
-          <Film className="h-4 w-4" /> GRAND AUDITORIUM SCREENING STAGE
+          <Film className="h-4 w-4" /> GRAND AUDITORIUM · NOW SHOWING
         </span>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setLooping((v) => !v)}
+            aria-pressed={looping}
+            className={`font-mono-hud inline-flex items-center gap-1 rounded-[2px] border px-2.5 py-1 text-[10px] font-bold uppercase ${
+              looping
+                ? 'border-[#22d3ee]/60 bg-[#22d3ee]/15 text-cyan-300'
+                : 'border-white/15 bg-white/5 text-slate-300'
+            }`}
+          >
+            <Repeat className="h-3 w-3" />
+            {looping ? 'Repeat: ON (∞)' : 'Repeat: OFF'}
+          </button>
           <button
             type="button"
             onClick={() => setHouseDimmed((v) => !v)}
@@ -474,15 +495,52 @@ export function CinemaScreeningPanel() {
           </button>
           <button
             type="button"
-            onClick={() => setPlaying((v) => !v)}
-            className="font-mono-hud inline-flex items-center gap-1 rounded-[2px] bg-[#ffc23a] px-2.5 py-1 text-[10px] font-bold text-[#070a10] uppercase"
+            onClick={() => setStageMode((m) => (m === 'youtube' ? 'backdrop' : 'youtube'))}
+            className="font-mono-hud rounded-[2px] border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-slate-200 uppercase"
           >
-            {playing ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
-            {playing ? 'Pause Reel' : 'Play Reel'}
+            {stageMode === 'youtube' ? 'Stage Canvas' : 'Movie Screen'}
           </button>
+          {stageMode === 'backdrop' && (
+            <button
+              type="button"
+              onClick={() => setPlaying((v) => !v)}
+              className="font-mono-hud inline-flex items-center gap-1 rounded-[2px] bg-[#ffc23a] px-2.5 py-1 text-[10px] font-bold text-[#070a10] uppercase"
+            >
+              {playing ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+              {playing ? 'Pause Reel' : 'Play Reel'}
+            </button>
+          )}
         </div>
       </div>
-      <canvas ref={canvasRef} width={480} height={150} className="h-32 w-full rounded-[2px] object-cover" />
+
+      {stageMode === 'youtube' ? (
+        <div className="space-y-2">
+          <div className="aspect-video w-full overflow-hidden rounded-[2px] border border-amber-400/20 bg-black shadow-2xl">
+            <iframe
+              key={embedSrc}
+              src={embedSrc}
+              title="Grand Cinema Featured Movie"
+              className="h-full w-full"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
+            <span>Auto-repeat enabled — continuous screening in Grand Cinema.</span>
+            <a
+              href={FEATURED_CINEMA_MOVIE.shareUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-mono-hud inline-flex items-center gap-1 text-[10px] font-bold text-[#ffc23a] uppercase hover:underline"
+            >
+              Watch on YouTube <ExternalLink className="h-3 w-3" />
+            </a>
+          </div>
+        </div>
+      ) : (
+        <canvas ref={canvasRef} width={480} height={150} className="h-36 w-full rounded-[2px] object-cover" />
+      )}
     </div>
   );
 }

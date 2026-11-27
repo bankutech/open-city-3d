@@ -115,6 +115,18 @@ export function ensureCollisionGrid() {
       });
     }
   }
+
+  // Ground structural pylon collider for Giant Skywatch Tower ([-120, 474], clear of North Ladder at z = 465.28)
+  insertCollider({
+    id: 'skywatch-tower-base',
+    minX: -120 - 5.3,
+    maxX: -120 + 5.3,
+    minZ: 474 - 5.3,
+    maxZ: 474 + 5.3,
+    maxY: 138,
+    blocksCamera: false,
+    stamp: 0,
+  });
 }
 
 export function queryNearbyColliders(x: number, z: number, radius: number): BoxCollider[] {

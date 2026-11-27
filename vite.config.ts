@@ -12,6 +12,7 @@ function injectBuildCsp(): Plugin {
     "connect-src 'self' blob: data: https:",
     "worker-src 'self' blob:",
     "media-src 'self' blob: data:",
+    "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self' mailto:",

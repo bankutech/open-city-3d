@@ -1,7 +1,12 @@
 import { Component, lazy, Suspense, useEffect, useRef, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { useGameStore, type GraphicsQuality } from './store/useGameStore';
+import {
+  isCityAudioMutedForVideo,
+  useGameStore,
+  type GraphicsQuality,
+} from './store/useGameStore';
+import { audioEngine } from './audio/AudioEngine';
 import { clampDelta } from './utils/frameDelta';
 import { AtmosphereSystem } from './world/AtmosphereSystem';
 import { WeatherSystem } from './world/WeatherSystem';
@@ -18,6 +23,8 @@ import { PedestrianSystem } from './cityLife/PedestrianSystem';
 import { AmbientLifeSystem } from './cityLife/AmbientLifeSystem';
 import { CityCollectibles } from './world/CityCollectibles';
 import { HarborSpeedboat } from './world/HarborSpeedboat';
+import { CityHelipadSystem } from './world/CityHelipad';
+import { SkywatchTower } from './world/SkywatchTower';
 import { SpeechBubbles, SpeechBubblesOverlay } from './social/SpeechBubbles';
 import { hydrateResidentMemory } from './social/resident';
 import { IntroCameraRig, IntroCinematicOverlay } from './ui/IntroCinematic';
@@ -33,6 +40,9 @@ const SettingsMenu = lazy(() =>
 );
 const WebsiteBrowserModal = lazy(() =>
   import('./ui/WebsiteBrowserModal').then((m) => ({ default: m.WebsiteBrowserModal })),
+);
+const DreamHouseInspector = lazy(() =>
+  import('./ui/DreamHouseInspector').then((m) => ({ default: m.DreamHouseInspector })),
 );
 
 class WebGLErrorBoundary extends Component<
@@ -183,6 +193,8 @@ function CityWorldScene() {
           <AmbientLifeSystem />
           <CityCollectibles />
           <HarborSpeedboat />
+          <CityHelipadSystem />
+          <SkywatchTower />
           <SpeechBubbles />
           <VehicleController />
           <PhysicsWorld />
@@ -206,6 +218,14 @@ export function App() {
 
   useEffect(() => {
     void hydrateResidentMemory();
+  }, []);
+
+  useEffect(() => {
+    const syncSilence = (state: ReturnType<typeof useGameStore.getState>) => {
+      audioEngine.setVideoSilenced(isCityAudioMutedForVideo(state));
+    };
+    syncSilence(useGameStore.getState());
+    return useGameStore.subscribe(syncSilence);
   }, []);
 
   return (
@@ -235,6 +255,7 @@ export function App() {
           <FullMapModal />
           <SettingsMenu />
           <WebsiteBrowserModal />
+          <DreamHouseInspector />
         </Suspense>
       </div>
     </WebGLErrorBoundary>

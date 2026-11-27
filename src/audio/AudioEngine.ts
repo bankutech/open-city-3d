@@ -50,6 +50,7 @@ export class ProceduralAudioEngine {
   private musicStation: MusicStationId = 'skyline-lofi';
   private musicVolume = 0.55;
   private muted = false;
+  private videoSilenced = false;
   private musicStepIndex = 0;
   private nextMusicStepTime = 0;
   private musicTimerId: number | null = null;
@@ -91,22 +92,25 @@ export class ProceduralAudioEngine {
       ctx.addEventListener?.('statechange', () => this.syncStatus());
 
       const master = ctx.createGain();
-      master.gain.value = 0.65;
+      master.gain.value = this.videoSilenced || this.muted ? 0 : 0.65;
       master.connect(ctx.destination);
       this.masterGain = master;
 
       const ambience = ctx.createGain();
-      ambience.gain.value = 0.7;
+      ambience.gain.value = this.videoSilenced || this.muted ? 0 : 0.7;
       ambience.connect(master);
       this.ambienceGain = ambience;
 
       const sfx = ctx.createGain();
-      sfx.gain.value = 0.85;
+      sfx.gain.value = this.videoSilenced || this.muted ? 0 : 0.85;
       sfx.connect(master);
       this.sfxGain = sfx;
 
       const musicGain = ctx.createGain();
-      musicGain.gain.value = this.musicVolume * 2.15;
+      musicGain.gain.value =
+        this.videoSilenced || this.muted || this.musicStation === 'off'
+          ? 0
+          : this.musicVolume * 2.15;
       const musicFilter = ctx.createBiquadFilter();
       musicFilter.type = 'lowpass';
       musicFilter.frequency.value = 3800;
@@ -243,18 +247,68 @@ export class ProceduralAudioEngine {
 
       this.started = true;
       this.ensureMusicLoop();
+      if (this.videoSilenced && ctx.state === 'running' && typeof ctx.suspend === 'function') {
+        void ctx.suspend().then(() => this.syncStatus()).catch(() => {});
+      }
       this.syncStatus();
     } catch {
       this.syncStatus();
     }
   }
 
+  private silenceGain(param: AudioParam | undefined, now: number) {
+    if (!param) return;
+    param.cancelScheduledValues?.(now);
+    param.setValueAtTime(0, now);
+    param.setTargetAtTime(0, now, 0.015);
+  }
+
+  private silenceAllBuses(now: number) {
+    this.fadeOutActiveVoices(now);
+    this.silenceGain(this.masterGain?.gain, now);
+    this.silenceGain(this.musicGain?.gain, now);
+    this.silenceGain(this.ambienceGain?.gain, now);
+    this.silenceGain(this.sfxGain?.gain, now);
+    this.silenceGain(this.engineLevel?.gain, now);
+  }
+
+  setVideoSilenced(silenced: boolean) {
+    const changed = this.videoSilenced !== silenced;
+    this.videoSilenced = silenced;
+    if (!this.ctx) {
+      if (changed) this.syncStatus();
+      return;
+    }
+    const now = this.ctx.currentTime;
+    if (silenced) {
+      if (Number.isFinite(now)) {
+        this.silenceAllBuses(now);
+      }
+      if (this.ctx.state === 'running' && typeof this.ctx.suspend === 'function') {
+        void this.ctx.suspend().then(() => this.syncStatus()).catch(() => {});
+      } else if (changed) {
+        this.syncStatus();
+      }
+      return;
+    }
+    if (!changed) return;
+    if (!this.muted && this.started) {
+      this.resume();
+    } else {
+      this.syncStatus();
+    }
+  }
+
   resume() {
+    if (this.videoSilenced) {
+      this.syncStatus();
+      return;
+    }
     if (!this.started) this.init();
     this.syncStatus();
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().then(() => {
-        this.scheduleMusicAhead();
+        if (!this.videoSilenced) this.scheduleMusicAhead();
         this.syncStatus();
       }).catch(() => {});
     } else if (this.ctx && this.ctx.state === 'running') {
@@ -433,7 +487,7 @@ export class ProceduralAudioEngine {
 
   private scheduleMusicAhead() {
     if (!this.started || !this.ctx || this.ctx.state !== 'running') return;
-    if (this.muted || this.musicVolume <= 0.005 || this.musicStation === 'off') return;
+    if (this.muted || this.videoSilenced || this.musicVolume <= 0.005 || this.musicStation === 'off') return;
     if (typeof document !== 'undefined' && document.hidden) return;
 
     const now = this.ctx.currentTime;
@@ -466,7 +520,9 @@ export class ProceduralAudioEngine {
       }
       this.musicStation = station;
       this.musicStepIndex = 0;
-      this.scheduleMusicAhead();
+      if (!this.muted && !this.videoSilenced) {
+        this.scheduleMusicAhead();
+      }
     }
   }
 
@@ -492,7 +548,8 @@ export class ProceduralAudioEngine {
 
     const wasMuted = this.muted;
     this.muted = params.muted;
-    if (params.muted && !wasMuted) {
+    const silenced = params.muted || this.videoSilenced;
+    if (silenced && !wasMuted) {
       this.fadeOutActiveVoices(now);
     }
     this.musicVolume = finiteOr(params.musicVolume, 0.55);
@@ -500,11 +557,19 @@ export class ProceduralAudioEngine {
       this.setMusicStation(params.musicStation);
     }
 
+    if (silenced) {
+      this.silenceAllBuses(now);
+      if (this.videoSilenced && this.ctx.state === 'running' && typeof this.ctx.suspend === 'function') {
+        void this.ctx.suspend().then(() => this.syncStatus()).catch(() => {});
+      }
+      return;
+    }
+
     const masterVol = finiteOr(params.masterVolume, 0.65);
     const ambienceVol = finiteOr(params.ambienceVolume, 0.7);
     const sfxVol = finiteOr(params.sfxVolume, 0.85);
     this.masterGain?.gain.setTargetAtTime(
-      params.muted ? 0 : Math.min(1.15, masterVol * 1.15),
+      Math.min(1.15, masterVol * 1.15),
       now,
       0.08,
     );
@@ -568,7 +633,7 @@ export class ProceduralAudioEngine {
   }
 
   playFootstep(sprinting: boolean, interior: boolean) {
-    if (!this.started || !this.ctx || !this.sfxGain) return;
+    if (this.videoSilenced || this.muted || !this.started || !this.ctx || !this.sfxGain) return;
     const now = this.ctx.currentTime;
     const minInterval = sprinting ? 0.28 : 0.44;
     if (now - this.lastStepTime < minInterval) return;
@@ -587,6 +652,7 @@ export class ProceduralAudioEngine {
   }
 
   playHorn() {
+    if (this.videoSilenced || this.muted) return;
     this.resume();
     if (!this.started || !this.ctx || !this.sfxGain) return;
     const now = this.ctx.currentTime;
@@ -609,6 +675,7 @@ export class ProceduralAudioEngine {
   }
 
   playDoorTransition() {
+    if (this.videoSilenced || this.muted) return;
     this.resume();
     if (!this.started || !this.ctx || !this.sfxGain) return;
     const now = this.ctx.currentTime;
@@ -625,6 +692,7 @@ export class ProceduralAudioEngine {
   }
 
   playElevatorChime() {
+    if (this.videoSilenced || this.muted) return;
     this.resume();
     if (!this.started || !this.ctx || !this.sfxGain) return;
     const now = this.ctx.currentTime;
@@ -645,7 +713,7 @@ export class ProceduralAudioEngine {
   }
 
   playThunder() {
-    if (!this.started || !this.ctx || !this.ambienceGain || !this.noiseBuffer) return;
+    if (this.videoSilenced || this.muted || !this.started || !this.ctx || !this.ambienceGain || !this.noiseBuffer) return;
     const now = this.ctx.currentTime;
     const src = this.ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
@@ -663,6 +731,7 @@ export class ProceduralAudioEngine {
   }
 
   playUiConfirm() {
+    if (this.videoSilenced || this.muted) return;
     this.resume();
     if (!this.started || !this.ctx || !this.sfxGain) return;
     const now = this.ctx.currentTime;
@@ -679,7 +748,7 @@ export class ProceduralAudioEngine {
   }
 
   playConversationBlip(pan = 0, isResident = false) {
-    if (!this.started || !this.ctx || !this.sfxGain) return;
+    if (this.videoSilenced || this.muted || !this.started || !this.ctx || !this.sfxGain) return;
     const now = this.ctx.currentTime;
     const clampedPan = Math.max(-1, Math.min(1, finiteOr(pan, 0)));
     const dest: AudioNode =
@@ -706,7 +775,7 @@ export class ProceduralAudioEngine {
   }
 
   playCrash(strength: number) {
-    if (!this.started || !this.ctx || !this.sfxGain || !this.noiseBuffer) return;
+    if (this.videoSilenced || this.muted || !this.started || !this.ctx || !this.sfxGain || !this.noiseBuffer) return;
     const clamped = Math.min(1, Math.max(0.15, strength));
     const now = this.ctx.currentTime;
     const src = this.ctx.createBufferSource();
@@ -724,6 +793,7 @@ export class ProceduralAudioEngine {
   }
 
   playTokenCollect() {
+    if (this.videoSilenced || this.muted) return;
     this.resume();
     if (!this.started || !this.ctx || !this.sfxGain) return;
     const now = this.ctx.currentTime;
@@ -744,6 +814,7 @@ export class ProceduralAudioEngine {
   }
 
   playSirenPulse() {
+    if (this.videoSilenced || this.muted) return;
     this.resume();
     if (!this.started || !this.ctx || !this.sfxGain) return;
     const now = this.ctx.currentTime;
@@ -766,6 +837,7 @@ export class ProceduralAudioEngine {
   }
 
   playSynthNote(freq: number, wave: OscillatorType = 'triangle', durationSec = 0.22, peakGain = 0.11) {
+    if (this.videoSilenced || this.muted) return;
     this.resume();
     if (!this.started || !this.ctx || !this.sfxGain) return;
     const now = this.ctx.currentTime;
@@ -780,6 +852,31 @@ export class ProceduralAudioEngine {
     osc.start(now);
     osc.stop(now + durationSec + 0.02);
   }
+
+  dispose() {
+    if (this.musicTimerId !== null && typeof window !== 'undefined') {
+      window.clearInterval(this.musicTimerId);
+      this.musicTimerId = null;
+    }
+    if (this.ctx) {
+      const now = this.ctx.currentTime;
+      if (Number.isFinite(now)) {
+        this.silenceAllBuses(now);
+      }
+      if (typeof this.ctx.close === 'function' && this.ctx.state !== 'closed') {
+        void this.ctx.close().catch(() => {});
+      }
+      this.ctx = null;
+    }
+    this.started = false;
+    this.syncStatus();
+  }
 }
 
 export const audioEngine = new ProceduralAudioEngine();
+
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    audioEngine.dispose();
+  });
+}

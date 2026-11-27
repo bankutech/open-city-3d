@@ -279,9 +279,13 @@ export function getCityBlueprint(): CityWorldBlueprint {
           rotY: 0,
           scale: 1,
         });
-        for (let t = 0; t < 12; t++) {
-          const ang = (t / 12) * Math.PI * 2 + rnd() * 0.3;
-          const rad = isPondPark ? 27 + rnd() * 13 : 18 + rnd() * 20;
+        for (let t = 0; t < 20; t++) {
+          const ang = (t / 20) * Math.PI * 2 + rnd() * 0.22;
+          const rad = isPondPark
+            ? 27 + rnd() * 14
+            : t % 2 === 0
+              ? 17 + rnd() * 9
+              : 32 + rnd() * 9;
           props.push({
             id: `park-tree-${bx}-${bz}-${t}`,
             kind: bz > 100 ? 'palm' : 'oak',
@@ -392,8 +396,8 @@ export function getCityBlueprint(): CityWorldBlueprint {
           scale: 1,
         });
       } else if (district === 'waterfront') {
-
-        if (rnd() < 0.72) {
+        // Reserve block [-120, 480] as open Bayview West Plaza for the 140m Giant Skywatch Tower
+        if (!(bx === -120 && bz === 480) && rnd() < 0.72) {
           const subOffsets = [
             [-21, -8, 34, 48],
             [21, -8, 34, 48],
@@ -541,6 +545,14 @@ export function getCityBlueprint(): CityWorldBlueprint {
             rotY: rnd() * Math.PI * 2,
             scale: 0.85 + rnd() * 0.25,
           });
+          props.push({
+            id: `sub-tree-back-${bx}-${bz}-${idx}`,
+            kind: idx % 2 === 0 ? 'palm' : 'oak',
+            x: hx + (ox > 0 ? -14 : 14),
+            z: hz + (oz > 0 ? 13 : -13),
+            rotY: rnd() * Math.PI * 2,
+            scale: 0.8 + rnd() * 0.25,
+          });
         });
       } else {
 
@@ -638,28 +650,6 @@ export function getCityBlueprint(): CityWorldBlueprint {
     });
   }
 
-  // Boulevard trees lining major urban avenues (outside building parcels, clear of pedestrian lane & entrances)
-  for (const bx of [-240, -120, 0, 120, 240, 360]) {
-    for (const bz of [-120, 0, 120, 240]) {
-      const dist = getDistrictAt(bx, bz);
-      if (dist === 'industrial' || (bx === -120 && bz === -120) || (bx === -120 && bz === 120)) continue;
-      const usePalm = bz >= 180;
-      for (const side of [-1, 1]) {
-        const tx = bx + 26 * side;
-        const tz = bz + 45.8;
-        if (Math.abs(tx) < 40 && Math.abs(tz - 44) < 10) continue; // Keep Personal HQ front plaza clear
-        props.push({
-          id: `blvd-tree-${bx}-${bz}-${side}`,
-          kind: usePalm ? 'palm' : 'oak',
-          x: tx,
-          z: tz,
-          rotY: rnd() * Math.PI * 2,
-          scale: 0.88 + rnd() * 0.22,
-        });
-      }
-    }
-  }
-
   // Sidewalk cafe patio tables & umbrellas in Downtown, Midtown, Neon Mile & Oceanfront Boardwalk
   const cafeSpots: { x: number; z: number; rotY: number; color: string }[] = [
     { x: -16, z: 45, rotY: 0, color: '#dc2626' },
@@ -744,6 +734,118 @@ export function getCityBlueprint(): CityWorldBlueprint {
         scale: 1,
       });
     }
+  }
+
+  const tokenSpots: [number, number][] = [
+    [0, 49],
+    [-120, 144],
+    [318, 0],
+    [0, 200],
+    [360, 318],
+    [180, 648],
+    [120, -318],
+    [-420, -240],
+  ];
+
+  const treeCoords: { x: number; z: number }[] = props
+    .filter((p) => p.kind === 'oak' || p.kind === 'palm')
+    .map((p) => ({ x: p.x, z: p.z }));
+
+  const canPlaceTree = (tx: number, tz: number): boolean => {
+    for (const b of buildings) {
+      if (Math.abs(tx - b.x) < b.w * 0.5 + 3.0 && Math.abs(tz - b.z) < b.d * 0.5 + 3.0) return false;
+    }
+    for (const d of BUILDING_DESTINATIONS) {
+      if (Math.abs(tx - d.position[0]) < d.size[0] * 0.5 + 3.2 && Math.abs(tz - d.position[2]) < d.size[2] * 0.5 + 3.2) {
+        return false;
+      }
+      const ex = d.position[0] + d.entranceOffset[0];
+      const ez = d.position[2] + d.entranceOffset[1];
+      if (Math.hypot(tx - ex, tz - ez) < 10.5) return false;
+    }
+    for (const [tokX, tokZ] of tokenSpots) {
+      if (Math.hypot(tx - tokX, tz - tokZ) < 4.5) return false;
+    }
+    for (const p of props) {
+      if (p.kind === 'cafe-patio' && Math.hypot(tx - p.x, tz - p.z) < 7.2) return false;
+      if (p.kind === 'bus-shelter' && Math.hypot(tx - p.x, tz - p.z) < 5.5) return false;
+      if (p.kind === 'park-bench' && Math.hypot(tx - p.x, tz - p.z) < 4.5) return false;
+      if (p.kind === 'billboard' && Math.hypot(tx - p.x, tz - p.z) < 5.5) return false;
+      if (p.kind === 'park-fountain' && Math.hypot(tx - p.x, tz - p.z) < 12.0) return false;
+      if (p.kind === 'park-pond' && Math.hypot(tx - p.x, tz - p.z) < 25.0) return false;
+      if (p.kind === 'stadium-field' && Math.hypot(tx - p.x, tz - p.z) < 36.0) return false;
+      if (p.kind === 'gas-station' && Math.hypot(tx - p.x, tz - p.z) < 20.0) return false;
+      if (p.kind === 'construction' && Math.hypot(tx - p.x, tz - p.z) < 28.0) return false;
+    }
+    for (const t of treeCoords) {
+      if (Math.hypot(tx - t.x, tz - t.z) < 7.5) return false;
+    }
+    return true;
+  };
+
+  const tryAddTree = (id: string, kind: 'oak' | 'palm', x: number, z: number, scale: number) => {
+    if (!canPlaceTree(x, z)) return;
+    props.push({ id, kind, x, z, rotY: rnd() * Math.PI * 2, scale });
+    treeCoords.push({ x, z });
+  };
+
+  // Boulevard, plaza, and residential courtyard greenery across city blocks
+  for (const bx of BLOCK_COORDS) {
+    for (const bz of BLOCK_COORDS) {
+      if (bz > 420) continue;
+      const dist = getDistrictAt(bx, bz);
+      if (dist === 'industrial' || (bx === -120 && bz === -120) || (bx === -120 && bz === -240)) continue;
+      if ((bx === -120 && bz === 120) || (bx === -360 && bz === 120) || (bx === 240 && bz === 360) || (bx === -360 && bz === -360)) {
+        continue;
+      }
+
+      const isLandmark = hasLandmarkOnBlock(bx, bz);
+      const isPalmZone = dist === 'waterfront' || (bz >= 180 && dist !== 'university');
+      const kind: 'oak' | 'palm' = isPalmZone ? 'palm' : 'oak';
+
+      if (dist === 'residential' && !isLandmark) {
+        tryAddTree(`res-courtyard-${bx}-${bz}`, 'oak', bx, bz, 0.95 + rnd() * 0.22);
+      }
+
+      const edgeOffset = isLandmark ? 44.8 : 45.0;
+      const spans = isLandmark ? [-28, -16, 16, 28] : [-25, 0, 25];
+      if (dist !== 'suburbs') {
+        for (const off of spans) {
+          tryAddTree(`blvd-n-${bx}-${bz}-${off}`, kind, bx + off, bz - edgeOffset, 0.88 + rnd() * 0.24);
+          tryAddTree(`blvd-s-${bx}-${bz}-${off}`, kind, bx + off, bz + edgeOffset, 0.88 + rnd() * 0.24);
+          tryAddTree(`blvd-w-${bx}-${bz}-${off}`, kind, bx - edgeOffset, bz + off, 0.88 + rnd() * 0.24);
+          tryAddTree(`blvd-e-${bx}-${bz}-${off}`, kind, bx + edgeOffset, bz + off, 0.88 + rnd() * 0.24);
+        }
+      } else {
+        for (const [cx, cz] of [
+          [-45.2, -45.2],
+          [45.2, -45.2],
+          [-45.2, 45.2],
+          [45.2, 45.2],
+        ]) {
+          tryAddTree(`sub-corner-${bx}-${bz}-${cx}-${cz}`, 'oak', bx + cx, bz + cz, 0.9 + rnd() * 0.2);
+        }
+      }
+    }
+  }
+
+  // Waterfront walkway palm avenues leading from Ocean Drive to the boardwalk
+  for (const rx of [-420, -180, -60, 60, 180, 300, 420]) {
+    for (const z of [456, 488]) {
+      for (const side of [-1, 1]) {
+        tryAddTree(`prom-palm-${rx}-${z}-${side}`, 'palm', rx + side * 8.2, z, 1.05 + rnd() * 0.25);
+      }
+    }
+  }
+
+  // Coastal palms around Bayview Island
+  for (let k = 0; k < 8; k++) {
+    const ang = (k / 8) * Math.PI * 2 + 0.35;
+    const rad = 52 + (k % 2) * 14;
+    const px = -300 + Math.cos(ang) * rad;
+    const pz = 820 + Math.sin(ang) * rad;
+    if (pz < 775 && Math.abs(px + 300) < 16) continue;
+    tryAddTree(`bayview-palm-${k}`, 'palm', px, pz, 1.0 + rnd() * 0.25);
   }
 
   cachedBlueprint = { buildings, props, parkBlocks, suburbanPlots, residentialYards, campusQuads };

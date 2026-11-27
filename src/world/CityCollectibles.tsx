@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { audioEngine } from '../audio/AudioEngine';
 import { useGameStore } from '../store/useGameStore';
-import { liveActiveVehicle, liveBoatPose, livePlayer } from '../vehicles/liveMotion';
+import { liveActiveVehicle, liveBoatPose, liveHelicopterPose, livePlayer } from '../vehicles/liveMotion';
 
 export interface CityTokenSpec {
   id: string;
@@ -42,26 +42,31 @@ export function CityCollectibles() {
     const store = useGameStore.getState();
     if (store.introPlaying || store.activeInteriorId) return;
 
-    const px = store.boatingActive
-      ? liveBoatPose.x
-      : store.activeVehicleId && liveActiveVehicle.activeId === store.activeVehicleId
-        ? liveActiveVehicle.position.x
-        : livePlayer.position.x;
-    const pz = store.boatingActive
-      ? liveBoatPose.z
-      : store.activeVehicleId && liveActiveVehicle.activeId === store.activeVehicleId
-        ? liveActiveVehicle.position.z
-        : livePlayer.position.z;
+    const px = store.helicopterActive
+      ? liveHelicopterPose.x
+      : store.boatingActive
+        ? liveBoatPose.x
+        : store.activeVehicleId && liveActiveVehicle.activeId === store.activeVehicleId
+          ? liveActiveVehicle.position.x
+          : livePlayer.position.x;
+    const pz = store.helicopterActive
+      ? liveHelicopterPose.z
+      : store.boatingActive
+        ? liveBoatPose.z
+        : store.activeVehicleId && liveActiveVehicle.activeId === store.activeVehicleId
+          ? liveActiveVehicle.position.z
+          : livePlayer.position.z;
 
     const t = state.clock.elapsedTime;
-    const pickupDist = store.activeVehicleId || store.boatingActive ? 4.4 : 2.9;
+    const pickupDist = store.helicopterActive || store.activeVehicleId || store.boatingActive ? 4.4 : 2.9;
 
     for (let i = 0; i < CITY_TOKENS.length; i++) {
       const token = CITY_TOKENS[i];
       if (store.collectedTokens.includes(token.id)) continue;
 
       const d = Math.hypot(px - token.position[0], pz - token.position[2]);
-      if (d < pickupDist) {
+      const altOk = !store.helicopterActive || Math.abs(liveHelicopterPose.y - token.position[1]) < 4.5;
+      if (altOk && d < pickupDist) {
         audioEngine.playTokenCollect();
         store.collectToken(token.id, token.label);
         continue;

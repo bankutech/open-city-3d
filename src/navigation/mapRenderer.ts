@@ -527,6 +527,35 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
     }
   }
 
+  // Waterfront Bayview Heliport marker [240, 474] & Giant Skywatch Tower [-120, 474]
+  {
+    const [hx, hy] = worldToMapPx(240, 474);
+    const hr = Math.max(7, 9 * scale);
+    ctx.fillStyle = '#141e2e';
+    ctx.beginPath();
+    ctx.arc(hx, hy, hr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#22d3ee';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.fillStyle = '#ffc23a';
+    ctx.font = 'bold 11px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('H', hx, hy);
+
+    const [tx, ty] = worldToMapPx(-120, 474);
+    ctx.fillStyle = '#0f172a';
+    ctx.beginPath();
+    ctx.arc(tx, ty, hr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillText('T', tx, ty);
+  }
+
   // 9. Foliage Canopies, Containers & Marina Boats
   for (const prop of blueprint.props) {
     const [px, py] = worldToMapPx(prop.x, prop.z);

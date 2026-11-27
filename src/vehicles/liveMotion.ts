@@ -44,6 +44,67 @@ export const liveBoatPose = {
   speed: 0,
 };
 
+export const HARBOR_HELIPAD_POS = [240, 0.16, 474] as const;
+export const DREAM_HOUSE_HELIPAD_POS = [0, 37.6, 0] as const;
+
+export const SKYWATCH_TOWER_POS = [-120, 0.16, 474] as const;
+export const SKYWATCH_DECK_Y = 140.0;
+export const SKYWATCH_DECK_RADIUS = 9.0;
+export const SKYWATCH_DECK_SAFE_RADIUS = 7.75;
+export const SKYWATCH_CORE_COLLISION_RADIUS = 1.68;
+export const SKYWATCH_LADDER_Z = SKYWATCH_TOWER_POS[2] - 8.72;
+export const SKYWATCH_CLIMB_Z = SKYWATCH_TOWER_POS[2] - 9.28;
+export const SKYWATCH_GATE_Z = SKYWATCH_TOWER_POS[2] - 7.15;
+
+export const liveHelicopterPose = {
+  x: 240,
+  y: 0.56,
+  z: 474,
+  yaw: -Math.PI * 0.78,
+  pitch: 0,
+  roll: 0,
+  speed: 0,
+  rotorRpm: 0.08,
+  origin: 'bayview' as 'bayview' | 'dreamhouse',
+};
+
+/** Clamps a walking player on top of the 140m Skywatch Observation Deck inside its glass balustrade and outside the central spire. */
+export function clampTowerDeckPos(x: number, z: number): [number, number] {
+  const dx = x - SKYWATCH_TOWER_POS[0];
+  const dz = z - SKYWATCH_TOWER_POS[2];
+  const dist = Math.hypot(dx, dz);
+  if (dist < 1e-4) {
+    return [SKYWATCH_TOWER_POS[0], SKYWATCH_TOWER_POS[2] - SKYWATCH_CORE_COLLISION_RADIUS];
+  }
+  if (dist < SKYWATCH_CORE_COLLISION_RADIUS) {
+    const s = SKYWATCH_CORE_COLLISION_RADIUS / dist;
+    return [SKYWATCH_TOWER_POS[0] + dx * s, SKYWATCH_TOWER_POS[2] + dz * s];
+  }
+  if (dist > SKYWATCH_DECK_SAFE_RADIUS) {
+    const s = SKYWATCH_DECK_SAFE_RADIUS / dist;
+    return [SKYWATCH_TOWER_POS[0] + dx * s, SKYWATCH_TOWER_POS[2] + dz * s];
+  }
+  return [x, z];
+}
+
+/** Clamps helicopter coordinates inside open-city airspace above ground, rooftop decks, and clear of Skywatch Tower. */
+export function clampHelicopterAirspace(x: number, y: number, z: number, surfaceY: number): [number, number, number] {
+  let cx = Math.max(-760, Math.min(760, x));
+  let cz = Math.max(-760, Math.min(1240, z));
+  const dxTower = cx - SKYWATCH_TOWER_POS[0];
+  const dzTower = cz - SKYWATCH_TOWER_POS[2];
+  const dTower = Math.hypot(dxTower, dzTower);
+  if (dTower < 11.5 && y < 168) {
+    const s = 11.5 / Math.max(0.01, dTower);
+    cx = SKYWATCH_TOWER_POS[0] + dxTower * s;
+    cz = SKYWATCH_TOWER_POS[2] + dzTower * s;
+  }
+  const overDreamHouseRoof = Math.abs(cx) < 28 && Math.abs(cz) < 28;
+  const minY = overDreamHouseRoof ? 38.2 : Math.max(0.56, surfaceY + 0.42);
+  const cy = Math.max(minY, Math.min(220, y));
+  return [cx, cy, cz];
+}
+
 export interface LiveTrafficAgentPose {
   id: number;
 

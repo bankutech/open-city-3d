@@ -8,6 +8,7 @@ import { clampDelta } from '../utils/frameDelta';
 import { createArchitecturalBoxGeometry } from './architectureGeo';
 import { getCityTextures } from './textures';
 import { SignBoard } from './SignBoard';
+import { DreamHouseExterior } from './DreamHouseExterior';
 
 function createLedTickerTexture(text: string, accent: string): THREE.CanvasTexture {
   const c = document.createElement('canvas');
@@ -53,11 +54,12 @@ function LandmarkModel({ dest, introPlaying }: { dest: BuildingDestination; intr
   const setbackH = Math.max(12, h * 0.14);
 
   const geos = useMemo(() => {
+    if (isPersonalHQ) return null;
     const podiumGeo = createArchitecturalBoxGeometry(w, podiumH, d, 30, 38);
     const shaftGeo = createArchitecturalBoxGeometry(shaftW, h, shaftD, 32, 64);
     const crownGeo = createArchitecturalBoxGeometry(w * 0.62, setbackH, d * 0.62, 28, 48);
     return { podiumGeo, shaftGeo, crownGeo };
-  }, [w, h, d, podiumH, shaftW, shaftD, setbackH]);
+  }, [isPersonalHQ, w, h, d, podiumH, shaftW, shaftD, setbackH]);
 
   const tickerTex = useMemo(
     () =>
@@ -72,9 +74,9 @@ function LandmarkModel({ dest, introPlaying }: { dest: BuildingDestination; intr
 
   useEffect(() => {
     return () => {
-      geos.podiumGeo.dispose();
-      geos.shaftGeo.dispose();
-      geos.crownGeo.dispose();
+      geos?.podiumGeo.dispose();
+      geos?.shaftGeo.dispose();
+      geos?.crownGeo.dispose();
       tickerTex?.dispose();
     };
   }, [geos, tickerTex]);
@@ -111,6 +113,20 @@ function LandmarkModel({ dest, introPlaying }: { dest: BuildingDestination; intr
       tickerTex.offset.x = (tickerTex.offset.x + dt * 0.14) % 1;
     }
   });
+
+  if (isPersonalHQ || !geos) {
+    return (
+      <DreamHouseExterior
+        dest={dest}
+        introPlaying={introPlaying}
+        doorLeftRef={doorLeftRef}
+        doorRightRef={doorRightRef}
+        ringRef={ringRef}
+        doorBackWallZ={backWallZ}
+        pavilionDepth={pavilionDepth}
+      />
+    );
+  }
 
   return (
     <group position={[dest.position[0], SIDEWALK_HEIGHT, dest.position[2]]}>

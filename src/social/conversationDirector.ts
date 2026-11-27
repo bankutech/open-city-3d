@@ -73,6 +73,7 @@ const CUE_RADIUS_SQ = 28 * 28;
 let nextConversationId = 1;
 let nextUtteranceId = 1;
 let pairTimer = 0;
+let pinnedSpeaker: number | null = null;
 let snapshot: BubbleView[] = [];
 let historySnapshot: ConversationHistoryEntry[] = [];
 let speakCueListener: ((speakerIndex: number, speakerX: number, speakerZ: number, isResident: boolean) => void) | null = null;
@@ -255,8 +256,38 @@ export function addStandaloneLine(speaker: number, text: string, seconds: number
   emit();
 }
 
+export function setPinnedDialogueSpeaker(speaker: number | null) {
+  pinnedSpeaker = speaker;
+}
+
+export function speakToPlayer(speaker: number, text: string, seconds: number) {
+  for (let k = active.length - 1; k >= 0; k--) {
+    if (active[k].a === speaker || active[k].b === speaker) {
+      endConversation(active[k], true);
+    }
+  }
+  for (let k = standalone.length - 1; k >= 0; k--) {
+    if (standalone[k].speaker === speaker) {
+      standalone.splice(k, 1);
+    }
+  }
+  const id = nextUtteranceId++;
+  standalone.push({ id, speaker, text, timeLeft: seconds });
+  livePedestrians.talking[speaker] = 1;
+  livePedestrians.faceYaw[speaker] = Math.atan2(
+    playerX - livePedestrians.x[speaker],
+    playerZ - livePedestrians.z[speaker],
+  );
+  recordUtterance(id, speaker, text);
+  emit();
+}
+
 export function isTalking(index: number) {
-  return active.some((c) => c.a === index || c.b === index) || standalone.some((s) => s.speaker === index);
+  return (
+    pinnedSpeaker === index ||
+    active.some((c) => c.a === index || c.b === index) ||
+    standalone.some((s) => s.speaker === index)
+  );
 }
 
 function writeFlags(count: number) {
@@ -264,6 +295,13 @@ function writeFlags(count: number) {
   for (const s of standalone) {
     livePedestrians.talking[s.speaker] = 1;
     livePedestrians.faceYaw[s.speaker] = Math.atan2(playerX - livePedestrians.x[s.speaker], playerZ - livePedestrians.z[s.speaker]);
+  }
+  if (pinnedSpeaker !== null && pinnedSpeaker >= 0 && pinnedSpeaker < count && livePedestrians.knockTimer[pinnedSpeaker] <= 0) {
+    livePedestrians.talking[pinnedSpeaker] = 1;
+    livePedestrians.faceYaw[pinnedSpeaker] = Math.atan2(
+      playerX - livePedestrians.x[pinnedSpeaker],
+      playerZ - livePedestrians.z[pinnedSpeaker],
+    );
   }
   for (const c of active) {
     const ax = livePedestrians.x[c.a];
@@ -325,6 +363,7 @@ export function resetConversations() {
   memory.clear();
   cooldown.fill(0);
   pairTimer = 0;
+  pinnedSpeaker = null;
   livePedestrians.talking.fill(0);
   historySnapshot = [];
   emit();

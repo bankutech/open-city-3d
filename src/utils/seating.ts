@@ -78,25 +78,25 @@ export function getBuildingSeats(buildingId: string, floor: number): SeatSpot[] 
 
   if (buildingId === 'personal-hq') {
     if (floor === 1) {
-      // Coffee tables sit at +-6.9, z=2 so step toward front/sides along sofa ends cleanly
-      addSofaSpots(seats, 'hq1-sofa-l', 'SOFA', -8.8, 2, Math.PI / 2, 2.8, 0.92);
-      addSofaSpots(seats, 'hq1-sofa-r', 'SOFA', 8.8, 2, -Math.PI / 2, 2.8, 0.92);
+      addSofaSpots(seats, 'hq1-sofa-gallery', 'SOFA', -8.8, 2.0, -Math.PI / 2, 2.8, 0.92);
+      addSofaSpots(seats, 'hq1-sofa-l', 'FOYER SOFA', -5.2, 7.5, Math.PI / 2, 2.6, 0.92);
+      addSofaSpots(seats, 'hq1-sofa-r', 'FOYER SOFA', 5.2, 7.5, -Math.PI / 2, 2.6, 0.92);
       seats.push(
-        makeTransformedSpot('hq1-chair-l', 'ARMCHAIR', -6.2, -1.4, Math.PI / 4, 0, 0.08, 0, 1.05, 0.5),
-        makeTransformedSpot('hq1-chair-r', 'ARMCHAIR', 6.2, -1.4, -Math.PI / 4, 0, 0.08, 0, 1.05, 0.5),
+        makeTransformedSpot('hq1-chair-l', 'ATRIUM ARMCHAIR', -4.4, -8.5, Math.PI / 4, 0, 0.08, 0, 1.05, 0.5),
+        makeTransformedSpot('hq1-chair-r', 'ATRIUM ARMCHAIR', 4.4, -8.5, -Math.PI / 4, 0, 0.08, 0, 1.05, 0.5),
       );
     } else if (floor === 25) {
-      // Executive chair faces desk at z=-8.6 (+Z), so stand out to the side (-1.15m) clear of desk
       seats.push(
-        makeTransformedSpot('hq25-exec-chair', 'OFFICE CHAIR', 0, -9.9, 0, 0, 0, -1.1, 0, 0.5),
-        makeTransformedSpot('hq25-armchair', 'ARMCHAIR', 6.8, 4.8, -Math.PI / 2, 0, 0.08, 0, 1.05, 0.5),
+        makeTransformedSpot('hq25-exec-chair', 'COMMAND CHAIR', 0, -14.5, 0, 0, 0, -1.1, 0, 0.5),
+        makeTransformedSpot('hq25-prog-chair', 'DEV CHAIR', -18.4, -9.0, -Math.PI / 2, 0, 0, 0, -0.95, 0.5),
+        makeTransformedSpot('hq25-web-chair', 'WEB STUDIO CHAIR', 18.4, -9.0, Math.PI / 2, 0, 0, 0, -0.95, 0.5),
       );
-      addSofaSpots(seats, 'hq25-sofa', 'SOFA', 3.6, 7.2, Math.PI, 3.0, 1.15);
+      addSofaSpots(seats, 'hq25-sofa', 'ATRIUM SOFA', 0, 3.0, Math.PI, 3.0, 1.15);
     } else if (floor === 30) {
-      addSofaSpots(seats, 'hq30-sofa', 'SKYDECK SOFA', 10.5, 2.2, -Math.PI / 2, 3.6, 1.1);
+      addSofaSpots(seats, 'hq30-sofa', 'SKY TERRACE SOFA', 12.5, 4.0, -Math.PI / 2, 3.4, 1.1);
       seats.push(
-        makeTransformedSpot('hq30-chair-1', 'LOUNGE CHAIR', -9.2, 1.5, Math.PI / 2, 0, 0.08, 0, 1.08, 0.5),
-        makeTransformedSpot('hq30-chair-2', 'LOUNGE CHAIR', -9.2, 4.2, Math.PI / 2, 0, 0.08, 0, 1.08, 0.5),
+        makeTransformedSpot('hq30-chair-1', 'TERRACE LOUNGER', -13.5, 1.5, Math.PI / 2, 0, 0.08, 0, 1.08, 0.5),
+        makeTransformedSpot('hq30-chair-2', 'TERRACE LOUNGER', -13.5, 5.2, Math.PI / 2, 0, 0.08, 0, 1.08, 0.5),
       );
     }
     return seats;

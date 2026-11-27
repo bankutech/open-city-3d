@@ -1,7 +1,10 @@
-import { useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Html } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import type { BuildingDestination } from '../config/destinations';
+import { audioEngine } from '../audio/AudioEngine';
+import { FEATURED_CINEMA_MOVIE, type BuildingDestination } from '../config/destinations';
+import { isCityAudioMutedForVideo, useGameStore } from '../store/useGameStore';
 import { RoomShell, Blocker, ROOM_HALF, DOOR_WIDTH, type Opening, type WallSpec } from './architecture';
 import {
   BarCounter,
@@ -198,6 +201,10 @@ function ProjectLab({ accent }: { accent: string }) {
         </group>
       ))}
       <Whiteboard w={5} h={1.6} position={[-13.72, 2.4, 0]} rotation={[0, Math.PI / 2, 0]} />
+      <Plant position={[12.6, 0, -12.6]} />
+      <Blocker x={12.6} z={-12.6} w={0.8} d={0.8} />
+      <Plant position={[12.6, 0, 12.4]} />
+      <Blocker x={12.6} z={12.4} w={0.8} d={0.8} />
       <Plant position={[-12.6, 0, 12.4]} />
       <Blocker x={-12.6} z={12.4} w={0.8} d={0.8} />
     </RoomShell>
@@ -264,9 +271,26 @@ function GamingCenter({ accent }: { accent: string }) {
 }
 
 function GrandCinema({ accent }: { accent: string }) {
-  const screen = useMemo(() => screenTexture('brand', accent, 12), [accent]);
   const kiosk = useMemo(() => screenTexture('dashboard', accent, 13), [accent]);
   const rug = useMemo(() => rugTexture('#3b0d13', '#a16207', 14), []);
+  const [theaterMuted, setTheaterMuted] = useState(true);
+  const websiteOverlay = useGameStore((s) => s.websiteOverlay);
+  const isPaused = useGameStore((s) => s.isPaused);
+  const isMapOpen = useGameStore((s) => s.isMapOpen);
+  const activeExhibit = useGameStore((s) => s.activeExhibit);
+  const hide3dScreen = isPaused || isMapOpen || Boolean(websiteOverlay) || Boolean(activeExhibit);
+
+  useEffect(() => {
+    audioEngine.setVideoSilenced(true);
+    return () => {
+      audioEngine.setVideoSilenced(isCityAudioMutedForVideo(useGameStore.getState()));
+    };
+  }, []);
+
+  const theaterEmbedSrc = theaterMuted
+    ? FEATURED_CINEMA_MOVIE.embedMutedLoopUrl
+    : FEATURED_CINEMA_MOVIE.embedLoopUrl;
+
   const rows: ReactNode[] = [];
   const seatX = [-5.4, -3.6, -1.8, 1.8, 3.6, 5.4];
   for (let r = 0; r < 6; r++) {
@@ -281,11 +305,60 @@ function GrandCinema({ accent }: { accent: string }) {
     }
   }
   return (
-    <RoomShell height={5.6} floor="carpet" floorTile={3} wallColor="#17131f" ceilingColor="#0c0a12" walls={{ south: SOUTH }}>
+    <RoomShell height={7.2} floor="carpet" floorTile={3} wallColor="#17131f" ceilingColor="#0c0a12" walls={{ south: SOUTH }}>
       <Rug texture={rug} w={11} d={9.5} position={[0, 0.01, 2.2]} />
-      <LedWall texture={screen} w={12.4} h={5.2} position={[0, 3.1, -13.75]} intensity={0.85} />
+      {/* Giant Matte-Obsidian IMAX Frame & Stage Backing (14.4m x 6.1m) */}
+      <mesh position={[0, 3.25, -13.84]}>
+        <boxGeometry args={[14.5, 6.15, 0.12]} />
+        <meshStandardMaterial color="#05070c" roughness={0.55} metalness={0.35} />
+      </mesh>
+      <mesh position={[0, 0.14, -13.2]} receiveShadow>
+        <boxGeometry args={[15.2, 0.28, 1.4]} />
+        <meshStandardMaterial color="#1f1622" roughness={0.6} />
+      </mesh>
+      <SignBoard
+        text="GRAND CINEMA · IMAX NOW SHOWING"
+        subtext="Continuous Auto-Loop · Sit in Any Seat or Press E at Kiosk"
+        width={9.2}
+        height={0.56}
+        color="#ffc23a"
+        position={[0, 6.76, -13.6]}
+      />
+      {!hide3dScreen && (
+        <Html
+          transform
+          center
+          distanceFactor={5.2}
+          position={[0, 3.25, -13.68]}
+          zIndexRange={[8, 0]}
+        >
+          <div className="pointer-events-auto flex w-[1080px] flex-col overflow-hidden rounded-[2px] border border-amber-400/50 bg-[#05070c] shadow-2xl">
+            <iframe
+              key={theaterEmbedSrc}
+              src={theaterEmbedSrc}
+              title="Grand Cinema Live 3D Theater Screen"
+              className="h-[428px] w-full"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
+            />
+            <div className="flex items-center justify-between bg-[#090b12] px-4 py-1.5 font-mono text-[11px] text-slate-200 uppercase">
+              <span className="font-bold tracking-wider text-[#ffc23a]">
+                NOW SHOWING · CONTINUOUS LOOP ∞
+              </span>
+              <button
+                type="button"
+                onClick={() => setTheaterMuted((m) => !m)}
+                className="rounded-[2px] border border-[#ffc23a]/60 bg-[#ffc23a]/15 px-3 py-0.5 font-bold text-[#ffc23a] hover:bg-[#ffc23a]/30"
+              >
+                {theaterMuted ? 'UNMUTE THEATER AUDIO' : 'MUTE THEATER AUDIO'}
+              </button>
+            </div>
+          </div>
+        </Html>
+      )}
       {[-6, 0, 6].map((x) => (
-        <CeilingPanel key={x} x={x} z={0} y={5.6} w={1.4} d={6} color="#fde68a" intensity={0.5} />
+        <CeilingPanel key={x} x={x} z={0} y={7.2} w={1.4} d={6} color="#fde68a" intensity={0.5} />
       ))}
       {[-10, 10].map((x) =>
         [-6, 0, 6].map((z) => (
@@ -312,7 +385,7 @@ function OpenUniversity({ accent }: { accent: string }) {
           <Desk position={[x, 0, z]} w={1.8} d={0.7} top="#d6c3a3" legs="#3f3f46" />
           <Blocker x={x} z={z} w={1.9} d={0.8} />
           <OfficeChair position={[x, 0, z + 0.9]} rotation={[0, Math.PI, 0]} color="#1e3a8a" />
-          <Monitor screen={screen} position={[x, 0.75, z - 0.2]} rotation={[0, Math.PI, 0]} w={0.5} h={0.3} />
+          <Monitor screen={screen} position={[x, 0.75, z - 0.2]} rotation={[0, 0, 0]} w={0.5} h={0.3} />
         </group>,
       );
     }
@@ -329,6 +402,12 @@ function OpenUniversity({ accent }: { accent: string }) {
       {desks}
       <Plant position={[12.6, 0, -12.6]} />
       <Blocker x={12.6} z={-12.6} w={0.8} d={0.8} />
+      <Plant position={[-12.6, 0, -12.6]} />
+      <Blocker x={-12.6} z={-12.6} w={0.8} d={0.8} />
+      <Plant position={[12.6, 0, 12.4]} />
+      <Blocker x={12.6} z={12.4} w={0.8} d={0.8} />
+      <Plant position={[-12.6, 0, 12.4]} />
+      <Blocker x={-12.6} z={12.4} w={0.8} d={0.8} />
     </RoomShell>
   );
 }

@@ -7,15 +7,46 @@ import {
 } from '../config/destinations';
 import { INITIAL_PARKED_VEHICLES, type ParkedVehicleSpec, type VehicleClass } from '../config/cityLayout';
 import { resolveWorldMovement } from '../physics/cityCollision';
-import { liveActiveVehicle } from '../vehicles/liveMotion';
+import {
+  DREAM_HOUSE_HELIPAD_POS,
+  HARBOR_HELIPAD_POS,
+  liveActiveVehicle,
+  liveHelicopterPose,
+} from '../vehicles/liveMotion';
 import { getNextStation, type MusicStationId } from '../audio/MusicComposer';
 import { recordServerLandmarkVisit } from '../utils/apiClient';
+import type { NpcDialogueState } from '../social/npcDialogue';
+import type { TrophyLevel } from '../config/dreamHouseData';
+
+export type ExhibitInspectionTarget =
+  | { kind: 'skill'; id: string }
+  | { kind: 'project'; id: string }
+  | { kind: 'award'; id: string }
+  | { kind: 'cert'; id: string };
+
+export interface InteriorWaypoint {
+  pos: [number, number, number];
+  yaw: number;
+}
 
 export type GraphicsQuality = 'LOW' | 'MEDIUM' | 'HIGH' | 'ULTRA';
 export type WeatherType = 'clear' | 'cloudy' | 'rain' | 'heavy-rain' | 'fog' | 'storm';
 export type CameraPerspective = 'third-person' | 'first-person' | 'aerial' | 'cinematic';
 export type PersonalHqFloor = 1 | 25 | 30;
 export type HologramMode = 'overview' | 'stack' | 'projects' | 'honors';
+export type TowerClimbMode = 'none' | 'climbing' | 'deck';
+
+/** Silences Open City background audio whenever the player is inside Grand Cinema or watching an embedded video modal. */
+export function isCityAudioMutedForVideo(state: {
+  activeInteriorId: string | null;
+  websiteOverlay: InteriorOverlayPayload | null;
+}): boolean {
+  return (
+    state.activeInteriorId === 'grand-cinema' ||
+    state.websiteOverlay?.kind === 'cinema' ||
+    state.websiteOverlay?.kind === 'youtube'
+  );
+}
 
 export const HOLOGRAM_MODES: readonly HologramMode[] = ['overview', 'stack', 'projects', 'honors'];
 
@@ -29,8 +60,10 @@ export interface ActivePrompt {
     | 'interior-station'
     | 'exit-building'
     | 'ride-attraction'
+    | 'climb-tower'
     | 'sit-seat'
-    | 'stand-up';
+    | 'stand-up'
+    | 'talk-npc';
   targetId: string;
 }
 
@@ -73,11 +106,19 @@ export interface GameState {
   hologramMode: HologramMode;
   elevatorMoving: boolean;
   websiteOverlay: InteriorOverlayPayload | null;
+  activeExhibit: ExhibitInspectionTarget | null;
+  skillLevelOverrides: Record<string, TrophyLevel>;
+  interiorWaypoint: InteriorWaypoint | null;
   visitedLandmarks: string[];
   collectedTokens: string[];
   rewardToast: string | null;
   ridingFerris: boolean;
   boatingActive: boolean;
+  helicopterActive: boolean;
+  helicopterAltitude: number;
+  helicopterSpeedKmh: number;
+  towerClimbMode: TowerClimbMode;
+  towerAltitude: number;
   photoMode: boolean;
   isCrouching: boolean;
   seatedLabel: string | null;
@@ -100,6 +141,7 @@ export interface GameState {
   headlightsOn: boolean;
 
   activePrompt: ActivePrompt | null;
+  activeNpcDialogue: NpcDialogueState | null;
   gpsDestinationId: string | null;
   gpsRoutePoints: [number, number][];
   gpsDistanceMeters: number;
@@ -132,6 +174,7 @@ export interface GameState {
   touchMove: [number, number];
   touchSprint: boolean;
   touchBrake: boolean;
+  touchClimb: number;
   pendingActionTrigger: number;
   pendingVehicleToggle: number;
   teleportTarget: { pos: [number, number, number]; playerYaw?: number; cameraYaw?: number } | null;
@@ -143,6 +186,7 @@ export interface GameState {
   setPlayerPose: (pos: [number, number, number], yaw: number, speed: number, grounded: boolean, district: DistrictId, street: string) => void;
   setCameraAngles: (yaw: number, pitch: number, zoom?: number) => void;
   setActivePrompt: (prompt: ActivePrompt | null) => void;
+  setActiveNpcDialogue: (dialogue: NpcDialogueState | null) => void;
   enterBuilding: (destId: string) => void;
   exitBuilding: () => void;
   setPersonalHqFloor: (floor: PersonalHqFloor) => void;
@@ -154,9 +198,18 @@ export interface GameState {
   setRewardToast: (msg: string | null) => void;
   setRidingFerris: (riding: boolean) => void;
   setBoatingActive: (boating: boolean) => void;
+  setHelicopterActive: (active: boolean) => void;
+  setHelicopterTelemetry: (altitude: number, speedKmh: number) => void;
+  launchHelicopterFromDreamHouse: () => void;
+  landHelicopterAtDreamHouse: () => void;
+  setTowerClimb: (mode: TowerClimbMode, altitude?: number) => void;
   setPhotoMode: (enabled: boolean) => void;
   togglePhotoMode: () => void;
   openWebsiteOverlay: (payload: InteriorOverlayPayload | null) => void;
+  setActiveExhibit: (exhibit: ExhibitInspectionTarget | null) => void;
+  setSkillLevelOverride: (skillId: string, level: TrophyLevel) => void;
+  navigateDreamHouseRoom: (floor: PersonalHqFloor, pos: [number, number, number], yaw: number) => void;
+  clearInteriorWaypoint: () => void;
 
   enterVehicle: (vehicleId: string) => void;
   exitVehicle: () => void;
@@ -185,6 +238,7 @@ export interface GameState {
   setTouchMove: (x: number, y: number) => void;
   setTouchSprint: (v: boolean) => void;
   setTouchBrake: (v: boolean) => void;
+  setTouchClimb: (v: number) => void;
   setCrouching: (crouching: boolean) => void;
   toggleCrouch: () => void;
   setSeatedLabel: (label: string | null) => void;
@@ -217,11 +271,19 @@ export const useGameStore = create<GameState>()(
   hologramMode: 'overview',
   elevatorMoving: false,
   websiteOverlay: null,
+  activeExhibit: null,
+  skillLevelOverrides: {},
+  interiorWaypoint: null,
   visitedLandmarks: [],
   collectedTokens: [],
   rewardToast: null,
   ridingFerris: false,
   boatingActive: false,
+  helicopterActive: false,
+  helicopterAltitude: 0,
+  helicopterSpeedKmh: 0,
+  towerClimbMode: 'none',
+  towerAltitude: 0,
   photoMode: false,
   isCrouching: false,
   seatedLabel: null,
@@ -244,6 +306,7 @@ export const useGameStore = create<GameState>()(
   headlightsOn: true,
 
   activePrompt: null,
+  activeNpcDialogue: null,
   gpsDestinationId: null,
   gpsRoutePoints: [],
   gpsDistanceMeters: 0,
@@ -276,6 +339,7 @@ export const useGameStore = create<GameState>()(
   touchMove: [0, 0],
   touchSprint: false,
   touchBrake: false,
+  touchClimb: 0,
   pendingActionTrigger: 0,
   pendingVehicleToggle: 0,
   teleportTarget: null,
@@ -304,6 +368,7 @@ export const useGameStore = create<GameState>()(
     })),
 
   setActivePrompt: (activePrompt) => set({ activePrompt }),
+  setActiveNpcDialogue: (activeNpcDialogue) => set({ activeNpcDialogue }),
 
   enterBuilding: (destId) => {
     if (get().transitionLabel) return;
@@ -312,6 +377,9 @@ export const useGameStore = create<GameState>()(
     set({
       transitionLabel: `ENTERING ${dest.name.toUpperCase()}`,
       activePrompt: null,
+      activeNpcDialogue: null,
+      activeExhibit: null,
+      interiorWaypoint: null,
       isMapOpen: false,
       isPaused: false,
     });
@@ -324,6 +392,9 @@ export const useGameStore = create<GameState>()(
         activePrompt: null,
         ridingFerris: false,
         boatingActive: false,
+        helicopterActive: false,
+        towerClimbMode: 'none',
+        touchClimb: 0,
         isCrouching: false,
         seatedLabel: null,
         visitedLandmarks: s.visitedLandmarks.includes(dest.id)
@@ -341,6 +412,8 @@ export const useGameStore = create<GameState>()(
     set({
       transitionLabel: 'RETURNING TO OPEN CITY',
       websiteOverlay: null,
+      activeExhibit: null,
+      interiorWaypoint: null,
       activePrompt: null,
     });
     globalThis.setTimeout(() => {
@@ -356,6 +429,9 @@ export const useGameStore = create<GameState>()(
         activeVehicleId: null,
         ridingFerris: false,
         boatingActive: false,
+        helicopterActive: false,
+        towerClimbMode: 'none',
+        touchClimb: 0,
         isCrouching: false,
         seatedLabel: null,
         teleportTarget: {
@@ -373,12 +449,13 @@ export const useGameStore = create<GameState>()(
     if (get().elevatorMoving || get().personalHqFloor === targetFloor) return;
     const label =
       targetFloor === 30
-        ? 'ELEVATOR · ASCENDING TO FLOOR 30 SKYDECK'
+        ? 'ELEVATOR · ASCENDING TO ROOFTOP TERRACE'
         : targetFloor === 25
-          ? 'ELEVATOR · MOVING TO FLOOR 25 EXECUTIVE SUITE'
-          : 'ELEVATOR · DESCENDING TO LOBBY';
+          ? 'ELEVATOR · MOVING TO LEVEL 2 SKILL LABS'
+          : 'ELEVATOR · DESCENDING TO MAIN FOYER';
     set({
       elevatorMoving: true,
+      activeExhibit: null,
       transitionLabel: label,
     });
     globalThis.setTimeout(() => {
@@ -412,13 +489,116 @@ export const useGameStore = create<GameState>()(
     })),
   setRewardToast: (rewardToast) => set({ rewardToast }),
   setRidingFerris: (ridingFerris) =>
-    set({ ridingFerris, activePrompt: null, isCrouching: false, seatedLabel: null }),
+    set({ ridingFerris, activePrompt: null, activeNpcDialogue: null, isCrouching: false, seatedLabel: null }),
   setBoatingActive: (boatingActive) =>
-    set({ boatingActive, activePrompt: null, isCrouching: false, seatedLabel: null }),
+    set({ boatingActive, activePrompt: null, activeNpcDialogue: null, isCrouching: false, seatedLabel: null }),
+  setHelicopterActive: (helicopterActive) =>
+    set({
+      helicopterActive,
+      towerClimbMode: 'none',
+      touchClimb: 0,
+      activePrompt: null,
+      activeNpcDialogue: null,
+      isCrouching: false,
+      seatedLabel: null,
+    }),
+  setHelicopterTelemetry: (helicopterAltitude, helicopterSpeedKmh) =>
+    set({ helicopterAltitude, helicopterSpeedKmh }),
+  setTowerClimb: (towerClimbMode, towerAltitude) =>
+    set((s) => ({
+      towerClimbMode,
+      towerAltitude: towerAltitude ?? s.towerAltitude,
+      activePrompt: null,
+      isCrouching: false,
+      seatedLabel: null,
+    })),
+  launchHelicopterFromDreamHouse: () => {
+    liveHelicopterPose.x = DREAM_HOUSE_HELIPAD_POS[0];
+    liveHelicopterPose.y = DREAM_HOUSE_HELIPAD_POS[1] + 0.6;
+    liveHelicopterPose.z = DREAM_HOUSE_HELIPAD_POS[2];
+    liveHelicopterPose.yaw = Math.PI;
+    liveHelicopterPose.pitch = 0;
+    liveHelicopterPose.roll = 0;
+    liveHelicopterPose.speed = 0;
+    liveHelicopterPose.origin = 'dreamhouse';
+    set({
+      activeInteriorId: null,
+      activeExhibit: null,
+      interiorWaypoint: null,
+      websiteOverlay: null,
+      transitionLabel: null,
+      activePrompt: null,
+      activeNpcDialogue: null,
+      activeVehicleId: null,
+      ridingFerris: false,
+      boatingActive: false,
+      towerClimbMode: 'none',
+      isCrouching: false,
+      seatedLabel: null,
+      touchClimb: 0,
+      helicopterActive: true,
+      helicopterAltitude: Math.round(liveHelicopterPose.y),
+      helicopterSpeedKmh: 0,
+    });
+  },
+  landHelicopterAtDreamHouse: () => {
+    liveHelicopterPose.x = HARBOR_HELIPAD_POS[0];
+    liveHelicopterPose.y = 0.56;
+    liveHelicopterPose.z = HARBOR_HELIPAD_POS[2];
+    liveHelicopterPose.yaw = -Math.PI * 0.78;
+    liveHelicopterPose.pitch = 0;
+    liveHelicopterPose.roll = 0;
+    liveHelicopterPose.speed = 0;
+    liveHelicopterPose.origin = 'bayview';
+    set({
+      activeInteriorId: 'personal-hq',
+      personalHqFloor: 30,
+      helicopterActive: false,
+      towerClimbMode: 'none',
+      helicopterSpeedKmh: 0,
+      touchClimb: 0,
+      activePrompt: null,
+      interiorWaypoint: { pos: [0, 0, 5.2], yaw: Math.PI },
+    });
+  },
   setPhotoMode: (photoMode) => set({ photoMode }),
   togglePhotoMode: () => set((s) => ({ photoMode: !s.photoMode })),
 
   openWebsiteOverlay: (websiteOverlay) => set({ websiteOverlay }),
+  setActiveExhibit: (activeExhibit) => set({ activeExhibit }),
+  setSkillLevelOverride: (skillId, level) =>
+    set((s) => ({
+      skillLevelOverrides: { ...s.skillLevelOverrides, [skillId]: level },
+    })),
+  navigateDreamHouseRoom: (floor, pos, yaw) => {
+    const currFloor = get().personalHqFloor;
+    if (currFloor === floor) {
+      set({
+        activeExhibit: null,
+        interiorWaypoint: { pos, yaw },
+      });
+      return;
+    }
+    set({
+      elevatorMoving: true,
+      activeExhibit: null,
+      transitionLabel:
+        floor === 30
+          ? 'MOVING TO ROOFTOP SKY TERRACE'
+          : floor === 25
+            ? 'MOVING TO LEVEL 2 SKILL LABS'
+            : 'MOVING TO GROUND FLOOR GALLERY',
+    });
+    globalThis.setTimeout(() => {
+      set({
+        personalHqFloor: floor,
+        elevatorMoving: false,
+        transitionLabel: null,
+        interiorWaypoint: { pos, yaw },
+      });
+    }, 550);
+  },
+  clearInteriorWaypoint: () => set({ interiorWaypoint: null }),
 
   enterVehicle: (vehicleId) => {
     const v = get().vehicles[vehicleId];
@@ -427,6 +607,7 @@ export const useGameStore = create<GameState>()(
       activeVehicleId: vehicleId,
       cameraPerspective: 'third-person',
       activePrompt: null,
+      activeNpcDialogue: null,
       vehicles: {
         ...s.vehicles,
         [vehicleId]: { ...s.vehicles[vehicleId], occupied: true, headlights: s.timeOfDay >= 17.5 || s.timeOfDay <= 6.5 },
@@ -573,9 +754,13 @@ export const useGameStore = create<GameState>()(
       isPaused: false,
       activeInteriorId: null,
       websiteOverlay: null,
+      activeNpcDialogue: null,
       activeVehicleId: null,
       ridingFerris: false,
       boatingActive: false,
+      helicopterActive: false,
+      towerClimbMode: 'none',
+      touchClimb: 0,
       gpsDestinationId: null,
       gpsRoutePoints: [],
       gpsDistanceMeters: 0,
@@ -594,9 +779,13 @@ export const useGameStore = create<GameState>()(
       isPaused: false,
       activeInteriorId: null,
       websiteOverlay: null,
+      activeNpcDialogue: null,
       activeVehicleId: null,
       ridingFerris: false,
       boatingActive: false,
+      helicopterActive: false,
+      towerClimbMode: 'none',
+      touchClimb: 0,
       gpsDestinationId: null,
       gpsRoutePoints: [],
       gpsDistanceMeters: 0,
@@ -667,6 +856,7 @@ export const useGameStore = create<GameState>()(
   setTouchMove: (x, y) => set({ touchMove: [x, y] }),
   setTouchSprint: (touchSprint) => set({ touchSprint }),
   setTouchBrake: (touchBrake) => set({ touchBrake }),
+  setTouchClimb: (touchClimb) => set({ touchClimb }),
   setCrouching: (isCrouching) => set({ isCrouching }),
   toggleCrouch: () => set((s) => ({ isCrouching: !s.isCrouching })),
   setSeatedLabel: (seatedLabel) => set({ seatedLabel }),
@@ -720,6 +910,7 @@ export const useGameStore = create<GameState>()(
       musicStation: s.musicStation,
       visitedLandmarks: s.visitedLandmarks,
       collectedTokens: s.collectedTokens,
+      skillLevelOverrides: s.skillLevelOverrides,
     }),
     merge: (persisted, current) => sanitizePersistedSettings(persisted, current),
   },
@@ -763,9 +954,18 @@ export function sanitizePersistedSettings(persisted: unknown, current: GameState
   const rawTokens = Array.isArray(raw.collectedTokens)
     ? raw.collectedTokens.filter((v): v is string => typeof v === 'string' && v.length <= 64).slice(0, 24)
     : current.collectedTokens;
+  const rawOverrides: Record<string, TrophyLevel> = {};
+  if (raw.skillLevelOverrides && typeof raw.skillLevelOverrides === 'object' && !Array.isArray(raw.skillLevelOverrides)) {
+    for (const [k, v] of Object.entries(raw.skillLevelOverrides as Record<string, unknown>)) {
+      if (k.length <= 48 && (v === 1 || v === 2 || v === 3 || v === 4)) {
+        rawOverrides[k] = v;
+      }
+    }
+  }
 
   return {
     ...current,
+    skillLevelOverrides: rawOverrides,
     quality,
     autoQuality: readBoolean(raw.autoQuality, current.autoQuality),
     shadowsEnabled: readBoolean(raw.shadowsEnabled, current.shadowsEnabled),

@@ -897,7 +897,7 @@ export function WebsiteBrowserModal() {
                 {(overlay.kind === 'cinema' ? CINEMA_SHOWREELS : YOUTUBE_VIDEOS).map((v) => (
                   <a
                     key={v.id}
-                    href={safeExternalHref(overlay.url)}
+                    href={safeExternalHref(v.url || overlay.url)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="rounded-[2px] border border-white/10 bg-white/5 p-3.5 hover:border-[#ffc23a]"
