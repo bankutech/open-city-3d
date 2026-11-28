@@ -185,7 +185,7 @@ export function RoomShell({
     [floorMap, floor],
   );
   const ceilingMat = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: ceilingColor, roughness: 0.85 }),
+    () => new THREE.MeshStandardMaterial({ color: ceilingColor, roughness: 0.85, side: THREE.DoubleSide }),
     [ceilingColor],
   );
 
@@ -195,8 +195,8 @@ export function RoomShell({
         <planeGeometry args={[width, depth]} />
       </mesh>
       {!openSky && (
-        <mesh position={[0, height, 0]} rotation={[Math.PI / 2, 0, 0]} material={ceilingMat} receiveShadow>
-          <planeGeometry args={[width, depth]} />
+        <mesh position={[0, height + 0.02, 0]} rotation={[Math.PI / 2, 0, 0]} material={ceilingMat} receiveShadow>
+          <planeGeometry args={[width + 1.0, depth + 1.0]} />
         </mesh>
       )}
       <Wall

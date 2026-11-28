@@ -27,6 +27,7 @@ export type ExhibitInspectionTarget =
 export interface InteriorWaypoint {
   pos: [number, number, number];
   yaw: number;
+  seatId?: string;
 }
 
 export type GraphicsQuality = 'LOW' | 'MEDIUM' | 'HIGH' | 'ULTRA';
@@ -35,6 +36,8 @@ export type CameraPerspective = 'third-person' | 'first-person' | 'aerial' | 'ci
 export type PersonalHqFloor = 1 | 25 | 30;
 export type HologramMode = 'overview' | 'stack' | 'projects' | 'honors';
 export type TowerClimbMode = 'none' | 'climbing' | 'deck';
+export type CinemaLightingMode = 'movie' | 'trailers' | 'intermission';
+export type CinemaScreenMode = 'feature' | 'dusk-reel' | 'storm-cut' | 'countdown';
 
 /** Silences Open City background audio whenever the player is inside Grand Cinema or watching an embedded video modal. */
 export function isCityAudioMutedForVideo(state: {
@@ -122,6 +125,14 @@ export interface GameState {
   photoMode: boolean;
   isCrouching: boolean;
   seatedLabel: string | null;
+  cinemaLightingMode: CinemaLightingMode;
+  cinemaCurtainsOpen: boolean;
+  cinemaScreenMode: CinemaScreenMode;
+  cinemaMuted: boolean;
+  cinemaHasSnacks: boolean;
+  universityFloor: 0 | 1 | 2;
+  universityRoomLabel: string;
+  universityOpenDoors: Record<string, boolean>;
 
   playerPos: [number, number, number];
   playerYaw: number;
@@ -209,6 +220,22 @@ export interface GameState {
   setActiveExhibit: (exhibit: ExhibitInspectionTarget | null) => void;
   setSkillLevelOverride: (skillId: string, level: TrophyLevel) => void;
   navigateDreamHouseRoom: (floor: PersonalHqFloor, pos: [number, number, number], yaw: number) => void;
+  navigateCinemaSpot: (pos: [number, number, number], yaw: number, seatId?: string) => void;
+  setCinemaLightingMode: (mode: CinemaLightingMode) => void;
+  toggleCinemaCurtains: () => void;
+  setCinemaScreenMode: (mode: CinemaScreenMode) => void;
+  toggleCinemaMuted: () => void;
+  toggleCinemaSnacks: () => void;
+  rideUniversityFloor: (
+    floor: 0 | 1 | 2,
+    method: 'elevator' | 'stairs',
+    pos?: [number, number, number],
+    yaw?: number,
+  ) => void;
+  navigateUniversityRoom: (floor: 0 | 1 | 2, pos: [number, number, number], yaw: number) => void;
+  toggleUniversityDoor: (doorId: string) => void;
+  setUniversityDoorOpen: (doorId: string, open: boolean) => void;
+  setUniversityRoomLabel: (label: string) => void;
   clearInteriorWaypoint: () => void;
 
   enterVehicle: (vehicleId: string) => void;
@@ -287,6 +314,14 @@ export const useGameStore = create<GameState>()(
   photoMode: false,
   isCrouching: false,
   seatedLabel: null,
+  cinemaLightingMode: 'movie',
+  cinemaCurtainsOpen: true,
+  cinemaScreenMode: 'feature',
+  cinemaMuted: false,
+  cinemaHasSnacks: false,
+  universityFloor: 0,
+  universityRoomLabel: 'Main Lobby · Ground Floor',
+  universityOpenDoors: {},
 
   playerPos: [0, 0.2, 56],
   playerYaw: Math.PI,
@@ -397,6 +432,21 @@ export const useGameStore = create<GameState>()(
         touchClimb: 0,
         isCrouching: false,
         seatedLabel: null,
+        ...(dest.id === 'grand-cinema'
+          ? {
+              cinemaLightingMode: 'movie' as const,
+              cinemaCurtainsOpen: true,
+              cinemaMuted: false,
+              cinemaHasSnacks: false,
+            }
+          : {}),
+        ...(dest.id === 'open-university'
+          ? {
+              universityFloor: 0 as const,
+              universityRoomLabel: 'Main Lobby · Ground Floor',
+              universityOpenDoors: {},
+            }
+          : {}),
         visitedLandmarks: s.visitedLandmarks.includes(dest.id)
           ? s.visitedLandmarks
           : [...s.visitedLandmarks, dest.id],
@@ -598,6 +648,89 @@ export const useGameStore = create<GameState>()(
       });
     }, 550);
   },
+  navigateCinemaSpot: (pos, yaw, seatId) =>
+    set({
+      activeExhibit: null,
+      interiorWaypoint: { pos, yaw, seatId },
+    }),
+  setCinemaLightingMode: (cinemaLightingMode) => set({ cinemaLightingMode }),
+  toggleCinemaCurtains: () => set((s) => ({ cinemaCurtainsOpen: !s.cinemaCurtainsOpen })),
+  setCinemaScreenMode: (cinemaScreenMode) => set({ cinemaScreenMode }),
+  toggleCinemaMuted: () => set((s) => ({ cinemaMuted: !s.cinemaMuted })),
+  toggleCinemaSnacks: () =>
+    set((s) => {
+      const next = !s.cinemaHasSnacks;
+      return {
+        cinemaHasSnacks: next,
+        rewardToast: next
+          ? 'POPCORN & LARGE SODA READY · ENJOY THE FILM!'
+          : 'SNACK COMBO RETURNED TO CONCESSIONS',
+      };
+    }),
+  rideUniversityFloor: (floor, method, pos = [13.5, 0, 0], yaw = -Math.PI / 2) => {
+    const curr = get().universityFloor;
+    if (curr === floor || get().elevatorMoving) return;
+    const floorTitle = floor === 0 ? 'GROUND FLOOR' : floor === 1 ? 'FLOOR 1 · LIBRARY' : 'FLOOR 2 · FACULTY';
+    set({
+      elevatorMoving: true,
+      activePrompt: null,
+      transitionLabel:
+        method === 'elevator' ? `ELEVATOR ARRIVING · ${floorTitle}` : `STAIRWELL · ${floorTitle}`,
+    });
+    globalThis.setTimeout(() => {
+      set({
+        universityFloor: floor,
+        universityRoomLabel:
+          floor === 0
+            ? 'Stairwell & Elevator · Ground Floor'
+            : floor === 1
+              ? 'Central Corridor · Floor 1'
+              : 'Faculty Corridor · Floor 2',
+        elevatorMoving: false,
+        transitionLabel: null,
+        interiorWaypoint: { pos, yaw },
+      });
+    }, method === 'elevator' ? 620 : 380);
+  },
+  navigateUniversityRoom: (floor, pos, yaw) => {
+    const curr = get().universityFloor;
+    if (curr === floor) {
+      set({
+        activeExhibit: null,
+        interiorWaypoint: { pos, yaw },
+      });
+      return;
+    }
+    const floorTitle = floor === 0 ? 'GROUND FLOOR' : floor === 1 ? 'FLOOR 1' : 'FLOOR 2';
+    set({
+      elevatorMoving: true,
+      activeExhibit: null,
+      transitionLabel: `OPEN UNIVERSITY · ${floorTitle}`,
+    });
+    globalThis.setTimeout(() => {
+      set({
+        universityFloor: floor,
+        elevatorMoving: false,
+        transitionLabel: null,
+        interiorWaypoint: { pos, yaw },
+      });
+    }, 520);
+  },
+  toggleUniversityDoor: (doorId) =>
+    set((s) => ({
+      universityOpenDoors: {
+        ...s.universityOpenDoors,
+        [doorId]: !s.universityOpenDoors[doorId],
+      },
+    })),
+  setUniversityDoorOpen: (doorId, open) =>
+    set((s) => ({
+      universityOpenDoors: {
+        ...s.universityOpenDoors,
+        [doorId]: open,
+      },
+    })),
+  setUniversityRoomLabel: (universityRoomLabel) => set({ universityRoomLabel }),
   clearInteriorWaypoint: () => set({ interiorWaypoint: null }),
 
   enterVehicle: (vehicleId) => {

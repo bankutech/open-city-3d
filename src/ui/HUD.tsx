@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import { BUILDING_DESTINATIONS } from '../config/destinations';
 import { DREAM_HOUSE_ROOMS } from '../config/dreamHouseData';
+import { CINEMA_QUICK_SPOTS } from '../interiors/cinemaLayout';
+import { UNIVERSITY_FLOORS, type UniversityFloorId } from '../interiors/university/universityConfig';
 import { DISTRICT_INFO } from '../config/cityLayout';
 import { getSatelliteCityMap, MAP_WORLD_SPAN, worldToMapPx } from '../navigation/mapRenderer';
 import {
@@ -24,6 +26,8 @@ import {
   isCityAudioMutedForVideo,
   useGameStore,
   type CameraPerspective,
+  type CinemaLightingMode,
+  type CinemaScreenMode,
   type WeatherType,
 } from '../store/useGameStore';
 import { audioEngine } from '../audio/AudioEngine';
@@ -147,6 +151,18 @@ export function HUD() {
   const activeNpcDialogue = useGameStore((s) => s.activeNpcDialogue);
   const activeExhibit = useGameStore((s) => s.activeExhibit);
   const navigateDreamHouseRoom = useGameStore((s) => s.navigateDreamHouseRoom);
+  const universityFloor = useGameStore((s) => s.universityFloor);
+  const universityRoomLabel = useGameStore((s) => s.universityRoomLabel);
+  const navigateUniversityRoom = useGameStore((s) => s.navigateUniversityRoom);
+  const cinemaLightingMode = useGameStore((s) => s.cinemaLightingMode);
+  const setCinemaLightingMode = useGameStore((s) => s.setCinemaLightingMode);
+  const cinemaCurtainsOpen = useGameStore((s) => s.cinemaCurtainsOpen);
+  const toggleCinemaCurtains = useGameStore((s) => s.toggleCinemaCurtains);
+  const cinemaScreenMode = useGameStore((s) => s.cinemaScreenMode);
+  const setCinemaScreenMode = useGameStore((s) => s.setCinemaScreenMode);
+  const cinemaMuted = useGameStore((s) => s.cinemaMuted);
+  const toggleCinemaMuted = useGameStore((s) => s.toggleCinemaMuted);
+  const navigateCinemaSpot = useGameStore((s) => s.navigateCinemaSpot);
   const isPaused = useGameStore((s) => s.isPaused);
   const isMapOpen = useGameStore((s) => s.isMapOpen);
   const websiteOverlay = useGameStore((s) => s.websiteOverlay);
@@ -351,7 +367,7 @@ export function HUD() {
         </div>
       )}
 
-      <div className="pointer-events-none fixed inset-0 z-20 flex flex-col justify-between p-2.5 sm:p-6">
+      <div className="pointer-events-none fixed inset-0 z-20 flex h-dvh w-screen flex-col justify-between overflow-hidden p-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-5 sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
         <div className="flex items-start justify-between gap-2 sm:gap-3">
           <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5 sm:flex-initial">
             <div className="hud-arch pointer-events-auto relative max-w-full border-l-2 border-l-[#ffc23a] px-2.5 py-1.5 sm:max-w-none sm:px-3.5 sm:py-2">
@@ -379,7 +395,9 @@ export function HUD() {
                         : personalHqFloor === 25
                           ? 'FL 2 · SKILL LABS'
                           : 'FL 1 · SHOWCASE'
-                      : 'INTERIOR FLOOR'
+                      : activeDest?.id === 'open-university'
+                        ? universityRoomLabel
+                        : 'INTERIOR FLOOR'
                     : towerClimbMode === 'climbing'
                       ? `SKYWATCH LADDER · ${towerAltitude}M`
                       : towerClimbMode === 'deck'
@@ -464,6 +482,116 @@ export function HUD() {
                         {room.label}
                       </button>
                     ))}
+                  </div>
+                )}
+              </div>
+            )}
+            {activeInteriorId === 'grand-cinema' && (
+              <div className="pointer-events-auto md:hidden">
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioEngine.playUiConfirm();
+                    setRoomsOpen((v) => !v);
+                  }}
+                  className={`hud-arch font-mono-hud inline-flex min-h-9 items-center gap-1.5 border-l-2 border-l-[#ffc23a] px-2.5 text-[10px] font-bold tracking-wider uppercase ${
+                    roomsOpen ? 'text-[#ffc23a]' : 'text-white'
+                  }`}
+                >
+                  THEATER {roomsOpen ? '▲' : '▾'}
+                </button>
+                {roomsOpen && (
+                  <div className="hud-arch mt-1.5 flex max-w-[calc(100vw-24px)] flex-wrap gap-1 border border-white/15 bg-[#070d18]/95 p-2">
+                    {CINEMA_QUICK_SPOTS.map((spot) => (
+                      <button
+                        key={spot.id}
+                        type="button"
+                        onClick={() => {
+                          audioEngine.playUiConfirm();
+                          navigateCinemaSpot(spot.pos, spot.yaw, spot.seatId);
+                          setRoomsOpen(false);
+                        }}
+                        className="font-mono-hud rounded-[2px] border border-white/15 bg-white/5 px-2 py-1 text-[9px] font-bold text-slate-200 uppercase hover:border-[#ffc23a]"
+                      >
+                        {spot.label}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        audioEngine.playUiConfirm();
+                        const next: CinemaLightingMode =
+                          cinemaLightingMode === 'movie'
+                            ? 'trailers'
+                            : cinemaLightingMode === 'trailers'
+                              ? 'intermission'
+                              : 'movie';
+                        setCinemaLightingMode(next);
+                      }}
+                      className="font-mono-hud rounded-[2px] border border-[#ffc23a]/50 bg-[#ffc23a]/15 px-2 py-1 text-[9px] font-bold text-[#ffc23a] uppercase"
+                    >
+                      LIGHTS: {cinemaLightingMode === 'intermission' ? 'HOUSE' : cinemaLightingMode}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        audioEngine.playUiConfirm();
+                        toggleCinemaCurtains();
+                      }}
+                      className="font-mono-hud rounded-[2px] border border-white/15 bg-white/5 px-2 py-1 text-[9px] font-bold text-white uppercase"
+                    >
+                      CURTAINS: {cinemaCurtainsOpen ? 'OPEN' : 'CLOSED'}
+                    </button>
+                    {cinemaScreenMode === 'feature' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          audioEngine.playUiConfirm();
+                          toggleCinemaMuted();
+                        }}
+                        className="font-mono-hud rounded-[2px] border border-cyan-400/50 bg-cyan-400/15 px-2 py-1 text-[9px] font-bold text-cyan-300 uppercase"
+                      >
+                        {cinemaMuted ? 'UNMUTE FILM' : 'MUTE FILM'}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+            {activeInteriorId === 'open-university' && (
+              <div className="pointer-events-auto md:hidden">
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioEngine.playUiConfirm();
+                    setRoomsOpen((v) => !v);
+                  }}
+                  className={`hud-arch font-mono-hud inline-flex min-h-9 items-center gap-1.5 border-l-2 border-l-[#ffc23a] px-2.5 text-[10px] font-bold tracking-wider uppercase ${
+                    roomsOpen ? 'text-[#ffc23a]' : 'text-white'
+                  }`}
+                >
+                  CAMPUS F{universityFloor} {roomsOpen ? '▲' : '▾'}
+                </button>
+                {roomsOpen && (
+                  <div className="hud-arch mt-1.5 flex max-w-[calc(100vw-24px)] flex-wrap gap-1 border border-white/15 bg-[#070d18]/95 p-2">
+                    {([0, 1, 2] as UniversityFloorId[]).flatMap((fl) =>
+                      UNIVERSITY_FLOORS[fl].rooms
+                        .filter((r) => Boolean(r.quickSpot))
+                        .map((r) => (
+                          <button
+                            key={r.id}
+                            type="button"
+                            onClick={() => {
+                              audioEngine.playUiConfirm();
+                              navigateUniversityRoom(fl, [r.quickSpot!.x, 0, r.quickSpot!.z], r.quickSpot!.yaw);
+                              setRoomsOpen(false);
+                            }}
+                            className="font-mono-hud rounded-[2px] border border-white/15 bg-white/5 px-2 py-1 text-[9px] font-bold text-slate-200 uppercase hover:border-[#ffc23a]"
+                          >
+                            {fl === 0 ? 'G' : `${fl}F`} · {r.label}
+                          </button>
+                        )),
+                    )}
                   </div>
                 )}
               </div>
@@ -799,7 +927,15 @@ export function HUD() {
           activePrompt &&
           !promptHidden &&
           !activeExhibit && (
-            <div className="pointer-events-none fixed bottom-24 left-1/2 z-20 -translate-x-1/2 sm:bottom-14">
+            <div
+              className={`pointer-events-none fixed left-1/2 z-20 -translate-x-1/2 ${
+                activeInteriorId === 'open-university' ||
+                activeInteriorId === 'grand-cinema' ||
+                activeInteriorId === 'personal-hq'
+                  ? 'bottom-28 sm:bottom-24'
+                  : 'bottom-24 sm:bottom-14'
+              }`}
+            >
               <button
                 type="button"
                 onClick={() => {
@@ -832,7 +968,7 @@ export function HUD() {
           )
         )}
 
-        <div className="flex items-end justify-between gap-2">
+        <div className="flex max-w-full items-end justify-between gap-2 overflow-hidden">
           {!activeInteriorId ? (
             <button
               type="button"
@@ -906,6 +1042,119 @@ export function HUD() {
                   ))}
                 </div>
               )}
+            </div>
+          ) : activeInteriorId === 'grand-cinema' ? (
+            <div className="hidden min-w-0 max-w-[min(640px,56vw)] flex-col gap-1 md:flex">
+              <div className="hud-arch-strip font-mono-hud pointer-events-auto flex flex-wrap items-center gap-1 border-l-2 border-l-[#ffc23a] px-2 py-1 text-[9px] uppercase lg:flex-nowrap">
+                <span className="mr-0.5 font-bold text-[#ffc23a]">SEATS:</span>
+                {CINEMA_QUICK_SPOTS.map((spot) => (
+                  <button
+                    key={spot.id}
+                    type="button"
+                    onClick={() => {
+                      audioEngine.playUiConfirm();
+                      navigateCinemaSpot(spot.pos, spot.yaw, spot.seatId);
+                    }}
+                    className="whitespace-nowrap rounded-[2px] border border-white/15 bg-black/30 px-1.5 py-0.5 text-[9px] font-bold text-slate-200 uppercase transition hover:border-[#ffc23a] hover:text-white"
+                  >
+                    {spot.label}
+                  </button>
+                ))}
+                <span className="mx-0.5 text-white/25">|</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioEngine.playUiConfirm();
+                    const next: CinemaLightingMode =
+                      cinemaLightingMode === 'movie'
+                        ? 'trailers'
+                        : cinemaLightingMode === 'trailers'
+                          ? 'intermission'
+                          : 'movie';
+                    setCinemaLightingMode(next);
+                  }}
+                  title="Cycle House Lights (Press L)"
+                  className="whitespace-nowrap rounded-[2px] border border-[#ffc23a]/40 bg-[#ffc23a]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#ffc23a] uppercase hover:bg-[#ffc23a]/25"
+                >
+                  [L] LIGHTS: {cinemaLightingMode === 'intermission' ? 'ON' : cinemaLightingMode}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioEngine.playUiConfirm();
+                    toggleCinemaCurtains();
+                  }}
+                  className="whitespace-nowrap rounded-[2px] border border-white/15 bg-white/5 px-1.5 py-0.5 text-[9px] font-bold text-slate-200 uppercase hover:border-white/35"
+                >
+                  CURTAINS: {cinemaCurtainsOpen ? 'OPEN' : 'CLOSED'}
+                </button>
+              </div>
+              <div className="hud-arch-strip font-mono-hud pointer-events-auto flex flex-wrap items-center gap-1 border-l-2 border-l-[#ff7b54] px-2 py-1 text-[9px] uppercase lg:flex-nowrap">
+                <span className="mr-0.5 font-bold text-[#ff7b54]">SCREEN:</span>
+                {(
+                  [
+                    ['feature', 'FEATURE FILM'],
+                    ['dusk-reel', 'DUSK REEL'],
+                    ['storm-cut', 'STORM CUT'],
+                    ['countdown', '70MM LEADER'],
+                  ] as const satisfies readonly [CinemaScreenMode, string][]
+                ).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => {
+                      audioEngine.playUiConfirm();
+                      setCinemaScreenMode(mode);
+                    }}
+                    className={`whitespace-nowrap rounded-[2px] border px-1.5 py-0.5 text-[9px] font-bold uppercase transition ${
+                      cinemaScreenMode === mode
+                        ? 'border-[#ff7b54] bg-[#ff7b54]/20 text-white'
+                        : 'border-white/10 bg-white/5 text-slate-300 hover:border-white/30'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+                {cinemaScreenMode === 'feature' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      audioEngine.playUiConfirm();
+                      toggleCinemaMuted();
+                    }}
+                    className="ml-0.5 whitespace-nowrap rounded-[2px] border border-cyan-400/50 bg-cyan-400/15 px-1.5 py-0.5 text-[9px] font-bold text-cyan-300 uppercase hover:bg-cyan-400/25"
+                  >
+                    {cinemaMuted ? 'UNMUTE FILM' : 'MUTE FILM'}
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : activeInteriorId === 'open-university' ? (
+            <div className="hidden min-w-0 max-w-[min(640px,56vw)] flex-col gap-1 md:flex">
+              <div className="hud-arch-strip font-mono-hud pointer-events-auto flex flex-wrap items-center gap-1 border-l-2 border-l-[#ffc23a] px-2 py-1 text-[9px] uppercase">
+                <span className="mr-1 font-bold text-[#ffc23a]">CAMPUS:</span>
+                {([0, 1, 2] as UniversityFloorId[]).flatMap((fl) =>
+                  UNIVERSITY_FLOORS[fl].rooms
+                    .filter((r) => Boolean(r.quickSpot))
+                    .map((r) => (
+                      <button
+                        key={r.id}
+                        type="button"
+                        onClick={() => {
+                          audioEngine.playUiConfirm();
+                          navigateUniversityRoom(fl, [r.quickSpot!.x, 0, r.quickSpot!.z], r.quickSpot!.yaw);
+                        }}
+                        className={`whitespace-nowrap rounded-[2px] border px-1.5 py-0.5 text-[9px] font-bold uppercase transition ${
+                          universityFloor === fl
+                            ? 'border-white/25 bg-white/10 text-white hover:border-[#ffc23a]'
+                            : 'border-white/10 bg-black/30 text-slate-400 hover:border-white/30 hover:text-white'
+                        }`}
+                      >
+                        {fl === 0 ? 'G' : `${fl}F`} {r.shortCode}
+                      </button>
+                    )),
+                )}
+              </div>
             </div>
           ) : (
             <div className="hidden md:block" />
@@ -987,7 +1236,7 @@ export function HUD() {
               </div>
             </div>
           ) : (
-            <div className="hud-arch-strip font-mono-hud pointer-events-auto ml-auto hidden px-3.5 py-2 text-[10px] tracking-[0.09em] text-slate-300 uppercase md:block">
+            <div className="hud-arch-strip font-mono-hud pointer-events-auto ml-auto hidden whitespace-nowrap px-2 py-1 text-[9px] tracking-[0.04em] text-slate-300 uppercase xl:px-2.5 xl:text-[9.5px] md:block">
               <span className="font-bold text-white">WASD</span> MOVE ·{' '}
               <span className="font-bold text-white">DRAG</span> LOOK ·{' '}
               <span className="font-bold text-white">SHIFT</span> SPRINT ·{' '}
@@ -1000,6 +1249,11 @@ export function HUD() {
                 </>
               ) : (
                 <>
+                  {activeInteriorId === 'grand-cinema' && (
+                    <>
+                      <span className="font-bold text-[#ffc23a]">L</span> LIGHTS ·{' '}
+                    </>
+                  )}
                   <span className="font-bold text-white">ESC</span> EXIT ·{' '}
                 </>
               )}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ExternalLink, Film, Gamepad2, Music2, Pause, Play, Repeat, RotateCcw, Send, Sparkles } from 'lucide-react';
 import { FEATURED_CINEMA_MOVIE, GITHUB_PROJECTS, PORTFOLIO_PROFILE } from '../config/destinations';
 import { audioEngine } from '../audio/AudioEngine';
+import { useGameStore } from '../store/useGameStore';
 
 const BEST_SCORE_KEY = 'open_city_arcade_best_v1';
 
@@ -427,7 +428,9 @@ export function CinemaScreeningPanel() {
   const [stageMode, setStageMode] = useState<'youtube' | 'backdrop'>('youtube');
   const [looping, setLooping] = useState(true);
   const [playing, setPlaying] = useState(true);
-  const [houseDimmed, setHouseDimmed] = useState(true);
+  const cinemaLightingMode = useGameStore((s) => s.cinemaLightingMode);
+  const setCinemaLightingMode = useGameStore((s) => s.setCinemaLightingMode);
+  const houseDimmed = cinemaLightingMode !== 'intermission';
 
   useEffect(() => {
     if (stageMode !== 'backdrop' || !playing) return;
@@ -488,7 +491,7 @@ export function CinemaScreeningPanel() {
           </button>
           <button
             type="button"
-            onClick={() => setHouseDimmed((v) => !v)}
+            onClick={() => setCinemaLightingMode(houseDimmed ? 'intermission' : 'movie')}
             className="font-mono-hud rounded-[2px] border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-slate-200 uppercase"
           >
             {houseDimmed ? 'Lights: Dimmed' : 'Lights: House'}

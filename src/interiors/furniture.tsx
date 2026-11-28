@@ -39,6 +39,8 @@ export function RoomLighting({
   accent,
   ceilingHeight,
   halfSpan = 15,
+  dirIntensity = 1.1,
+  pointIntensity,
 }: {
   shadowMapSize: number;
   warm?: string;
@@ -46,16 +48,19 @@ export function RoomLighting({
   accent?: string;
   ceilingHeight: number;
   halfSpan?: number;
+  dirIntensity?: number;
+  pointIntensity?: number;
 }) {
   const half = halfSpan;
   const lightX = half > 18 ? 14 : 9;
   const lightZ = half > 18 ? 11 : 9;
+  const resolvedPointIntensity = pointIntensity ?? (half > 18 ? 13 : 9);
   return (
     <group>
       <hemisphereLight args={['#dfe9ff', '#3a3328', ambient]} />
       <directionalLight
         position={[9, 18, 12]}
-        intensity={1.1}
+        intensity={dirIntensity}
         color="#fff4e2"
         castShadow
         shadow-mapSize-width={shadowMapSize}
@@ -80,13 +85,13 @@ export function RoomLighting({
         <pointLight
           key={i}
           position={[x, ceilingHeight - 0.6, z]}
-          intensity={half > 18 ? 13 : 9}
+          intensity={resolvedPointIntensity}
           distance={half > 18 ? 32 : 24}
           decay={2}
           color={warm}
         />
       ))}
-      {accent && <pointLight position={[0, 3.2, -9]} intensity={4} distance={16} color={accent} />}
+      {accent && <pointLight position={[0, 3.2, -9]} intensity={pointIntensity !== undefined ? Math.min(4, pointIntensity * 0.45) : 4} distance={16} color={accent} />}
     </group>
   );
 }
@@ -451,19 +456,145 @@ export function Whiteboard({ w = 4, h = 1.6, position = [0, 1.8, 0], rotation = 
   );
 }
 
-export function CinemaSeat({ position = [0, 0, 0], rotation = [0, 0, 0], color = '#7f1d1d' }: PlaceProps & { color?: string }) {
+export function CinemaSnackCombo({ position = [0, 0, 0] }: { position?: Vec3 }) {
+  return (
+    <group position={position}>
+      {/* Striped red & white popcorn bucket */}
+      <mesh position={[0, 0.11, 0]} castShadow>
+        <cylinderGeometry args={[0.095, 0.068, 0.22, 12]} />
+        <meshStandardMaterial color="#dc2626" roughness={0.55} />
+      </mesh>
+      <mesh position={[0, 0.11, 0]}>
+        <cylinderGeometry args={[0.097, 0.07, 0.08, 12]} />
+        <meshStandardMaterial color="#f8fafc" roughness={0.55} />
+      </mesh>
+      {/* Golden buttered popcorn mound */}
+      <mesh position={[0, 0.22, 0]}>
+        <dodecahedronGeometry args={[0.082, 1]} />
+        <meshStandardMaterial color="#fde047" roughness={0.85} />
+      </mesh>
+      <mesh position={[0.03, 0.24, 0.02]}>
+        <dodecahedronGeometry args={[0.045, 0]} />
+        <meshStandardMaterial color="#fef08a" roughness={0.85} />
+      </mesh>
+    </group>
+  );
+}
+
+export function CinemaSeat({
+  position = [0, 0, 0],
+  rotation = [0, 0, 0],
+  color = '#881337',
+  aisleGlow,
+  hasPopcorn = false,
+}: PlaceProps & { color?: string; aisleGlow?: 'left' | 'right'; hasPopcorn?: boolean }) {
   return (
     <group position={position} rotation={rotation}>
-      <RoundedBox args={[0.6, 0.12, 0.6]} radius={0.04} smoothness={3} position={[0, 0.46, 0]} castShadow>
-        <meshStandardMaterial color={color} roughness={0.75} />
-      </RoundedBox>
-      <RoundedBox args={[0.6, 0.78, 0.14]} radius={0.05} smoothness={3} position={[0, 0.88, -0.25]} castShadow>
-        <meshStandardMaterial color={color} roughness={0.75} />
-      </RoundedBox>
-      <mesh position={[0, 0.22, 0]}>
-        <boxGeometry args={[0.05, 0.4, 0.5]} />
-        <primitive object={std('#1a1a1a', 0.5, 0.5)} attach="material" />
+      {/* Floor mounting plate & twin cast-iron standards */}
+      <mesh position={[0, 0.015, 0]}>
+        <boxGeometry args={[0.64, 0.03, 0.34]} />
+        <primitive object={std('#141418', 0.45, 0.65)} attach="material" />
       </mesh>
+      {[-0.29, 0.29].map((lx) => (
+        <mesh key={lx} position={[lx, 0.26, 0.02]} castShadow>
+          <boxGeometry args={[0.06, 0.48, 0.32]} />
+          <primitive object={std('#18181f', 0.4, 0.6)} attach="material" />
+        </mesh>
+      ))}
+      {/* Plush contoured seat cushion */}
+      <RoundedBox args={[0.56, 0.13, 0.56]} radius={0.045} smoothness={3} position={[0, 0.45, 0.03]} castShadow receiveShadow>
+        <meshStandardMaterial color={color} roughness={0.82} />
+      </RoundedBox>
+      {/* Molded rear shell behind backrest */}
+      <RoundedBox args={[0.58, 0.82, 0.06]} radius={0.03} smoothness={2} position={[0, 0.92, -0.29]} rotation={[-0.1, 0, 0]} castShadow>
+        <meshStandardMaterial color="#12131a" roughness={0.45} metalness={0.25} />
+      </RoundedBox>
+      {/* Plush high-back velvet cushion + headrest bolster */}
+      <RoundedBox args={[0.54, 0.78, 0.12]} radius={0.05} smoothness={3} position={[0, 0.92, -0.23]} rotation={[-0.1, 0, 0]} castShadow>
+        <meshStandardMaterial color={color} roughness={0.84} />
+      </RoundedBox>
+      <RoundedBox args={[0.46, 0.18, 0.14]} radius={0.05} smoothness={3} position={[0, 1.24, -0.24]} rotation={[-0.1, 0, 0]} castShadow>
+        <meshStandardMaterial color={color} roughness={0.8} />
+      </RoundedBox>
+      {/* Padded armrests & built-in cupholder */}
+      {[-0.31, 0.31].map((ax) => (
+        <RoundedBox key={ax} args={[0.08, 0.065, 0.44]} radius={0.025} smoothness={2} position={[ax, 0.62, 0.02]} castShadow>
+          <meshStandardMaterial color="#1e1b24" roughness={0.45} metalness={0.2} />
+        </RoundedBox>
+      ))}
+      <mesh position={[0.31, 0.61, 0.25]} castShadow>
+        <cylinderGeometry args={[0.055, 0.048, 0.08, 12]} />
+        <primitive object={std('#0f1117', 0.35, 0.6)} attach="material" />
+      </mesh>
+      {/* Soda cup inside cupholder or popcorn bucket on left armrest */}
+      {hasPopcorn && (
+        <>
+          <CinemaSnackCombo position={[-0.31, 0.65, 0.12]} />
+          <mesh position={[0.31, 0.72, 0.25]}>
+            <cylinderGeometry args={[0.045, 0.036, 0.16, 12]} />
+            <meshStandardMaterial color="#0284c7" roughness={0.4} />
+          </mesh>
+        </>
+      )}
+      {/* Aisle LED row indicator cap */}
+      {aisleGlow && (
+        <mesh position={[aisleGlow === 'left' ? -0.34 : 0.34, 0.34, 0.18]}>
+          <boxGeometry args={[0.02, 0.12, 0.08]} />
+          <meshStandardMaterial color="#fbbf24" emissive="#fbbf24" emissiveIntensity={1.6} />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
+export function CinemaVipRecliner({
+  position = [0, 0, 0],
+  rotation = [0, 0, 0],
+  color = '#6b1426',
+  hasPopcorn = false,
+}: PlaceProps & { color?: string; hasPopcorn?: boolean }) {
+  return (
+    <group position={position} rotation={rotation}>
+      {/* Plinth base */}
+      <RoundedBox args={[0.92, 0.26, 0.76]} radius={0.04} smoothness={2} position={[0, 0.13, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color="#141118" roughness={0.5} metalness={0.25} />
+      </RoundedBox>
+      {/* Wide luxury leather-velvet seat cushion */}
+      <RoundedBox args={[0.72, 0.18, 0.64]} radius={0.06} smoothness={3} position={[0, 0.38, 0.05]} castShadow>
+        <meshStandardMaterial color={color} roughness={0.68} />
+      </RoundedBox>
+      {/* Extended angled footrest */}
+      <RoundedBox args={[0.66, 0.1, 0.36]} radius={0.04} smoothness={3} position={[0, 0.24, 0.44]} rotation={[0.55, 0, 0]} castShadow>
+        <meshStandardMaterial color={color} roughness={0.68} />
+      </RoundedBox>
+      {/* Winged reclining backrest + gold-trimmed headrest pillow */}
+      <RoundedBox args={[0.74, 0.92, 0.18]} radius={0.06} smoothness={3} position={[0, 0.88, -0.27]} rotation={[-0.16, 0, 0]} castShadow>
+        <meshStandardMaterial color={color} roughness={0.7} />
+      </RoundedBox>
+      <RoundedBox args={[0.58, 0.24, 0.16]} radius={0.06} smoothness={3} position={[0, 1.24, -0.29]} rotation={[-0.16, 0, 0]} castShadow>
+        <meshStandardMaterial color="#9f1239" roughness={0.6} />
+      </RoundedBox>
+      {/* Dual executive armrests with brass trim & glowing amber cupholders */}
+      {[-0.44, 0.44].map((ax) => (
+        <group key={ax}>
+          <RoundedBox args={[0.16, 0.36, 0.68]} radius={0.04} smoothness={3} position={[ax, 0.46, 0.02]} castShadow>
+            <meshStandardMaterial color="#271b20" roughness={0.42} />
+          </RoundedBox>
+          <mesh position={[ax, 0.65, 0.24]}>
+            <torusGeometry args={[0.052, 0.009, 8, 16]} />
+            <meshStandardMaterial color="#fbbf24" emissive="#fbbf24" emissiveIntensity={1.2} />
+          </mesh>
+        </group>
+      ))}
+      {hasPopcorn && (
+        <>
+          <CinemaSnackCombo position={[-0.44, 0.65, 0.02]} />
+          <mesh position={[0.44, 0.72, 0.24]}>
+            <cylinderGeometry args={[0.046, 0.038, 0.16, 12]} />
+            <meshStandardMaterial color="#0284c7" roughness={0.4} />
+          </mesh>
+        </>
+      )}
     </group>
   );
 }

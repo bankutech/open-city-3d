@@ -1,4 +1,6 @@
 import type { CityPropSpec } from '../world/cityData';
+import { CINEMA_ROWS, isPatronOccupiedSeat } from '../interiors/cinemaLayout';
+import { buildUniversitySeats, type UniversityFloorId } from '../interiors/university/universityConfig';
 
 export interface SeatSpot {
   id: string;
@@ -120,26 +122,36 @@ export function getBuildingSeats(buildingId: string, floor: number): SeatSpot[] 
       addSofaSpots(seats, 'game-sofa-s', 'LOUNGE SOFA', -4.5, 7.2, Math.PI, 2.2, 1.05);
       break;
     case 'grand-cinema': {
-      const seatX = [-5.4, -3.6, -1.8, 1.8, 3.6, 5.4];
-      for (let r = 0; r < 6; r++) {
-        const z = -2.4 + r * 1.55;
-        for (const x of seatX) {
+      for (const row of CINEMA_ROWS) {
+        row.seatXs.forEach((x, col) => {
+          if (isPatronOccupiedSeat(row.index, col)) return;
+          const seatLabel = row.vip ? `VIP RECLINER ${row.label.replace('VIP ', '')}-${col + 1}` : `CINEMA ${row.label}-${col + 1}`;
           seats.push(
-            makeTransformedSpot(`cinema-${r}-${x}`, 'CINEMA SEAT', x, z, Math.PI, 0, 0.04, 0, -0.78, 0.5),
+            makeTransformedSpot(
+              `cinema-${row.index}-${col}`,
+              seatLabel,
+              x,
+              row.seatZ,
+              Math.PI,
+              0,
+              row.vip ? 0.06 : 0.04,
+              0,
+              row.seatZ - row.standZ,
+              row.vip ? 0.44 : 0.48,
+              row.y,
+            ),
           );
-        }
+        });
       }
+      // East foyer waiting lounge sofa
+      addSofaSpots(seats, 'cinema-foyer-sofa', 'LOBBY LOUNGE SOFA', 15.4, 18.8, -Math.PI / 2, 2.6, 1.0);
       break;
     }
-    case 'open-university':
-      for (const z of [-2, 2.5, 7]) {
-        for (const x of [-6, -2, 2, 6]) {
-          seats.push(
-            makeTransformedSpot(`uni-${x}-${z}`, 'LECTURE CHAIR', x, z + 0.9, Math.PI, 0, 0, 0, -0.82, 0.5),
-          );
-        }
-      }
+    case 'open-university': {
+      const uniFloor: UniversityFloorId = floor === 1 || floor === 2 ? floor : 0;
+      seats.push(...buildUniversitySeats(uniFloor));
       break;
+    }
     case 'tech-campus':
       for (const [x, z] of [
         [-7, -3],

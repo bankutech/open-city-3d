@@ -255,3 +255,152 @@ export function artTexture(a: string, b: string, seed = 3) {
     }
   });
 }
+
+export function cinemaCarpetTexture(repeat: [number, number] = [8, 9], seed = 42) {
+  return canvasTexture(`cinema-carpet-${repeat[0]}-${repeat[1]}-${seed}`, 512, (ctx, s) => {
+    // Deep royal burgundy base
+    ctx.fillStyle = '#380912';
+    ctx.fillRect(0, 0, s, s);
+
+    // Subtle Art Deco gold diamond trellis & fan arcs
+    const step = s / 4;
+    ctx.strokeStyle = 'rgba(217, 155, 48, 0.28)';
+    ctx.lineWidth = 3;
+    for (let y = 0; y <= s; y += step) {
+      for (let x = 0; x <= s; x += step) {
+        ctx.beginPath();
+        ctx.moveTo(x + step / 2, y + 6);
+        ctx.lineTo(x + step - 6, y + step / 2);
+        ctx.lineTo(x + step / 2, y + step - 6);
+        ctx.lineTo(x + 6, y + step / 2);
+        ctx.closePath();
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255, 194, 58, 0.18)';
+        ctx.beginPath();
+        ctx.arc(x + step / 2, y + step / 2, 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Deep midnight weave bands
+    ctx.strokeStyle = 'rgba(12, 8, 18, 0.35)';
+    ctx.lineWidth = 6;
+    for (let i = 0; i < 4; i++) {
+      ctx.strokeRect(i * step + 18, i * step + 18, step - 36, step - 36);
+    }
+
+    grain(ctx, s, 26, seed);
+  }, repeat);
+}
+
+export function cinemaAcousticWallTexture(base = '#17101b', rib = '#271729', seed = 55) {
+  return canvasTexture(`cinema-acoustic-${base}-${rib}-${seed}`, 256, (ctx, s) => {
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, s, s);
+    const cols = 16;
+    const cw = s / cols;
+    for (let i = 0; i < cols; i++) {
+      ctx.fillStyle = i % 2 === 0 ? rib : base;
+      ctx.fillRect(i * cw, 0, cw * 0.72, s);
+      ctx.fillStyle = 'rgba(0,0,0,0.38)';
+      ctx.fillRect(i * cw + cw * 0.72, 0, cw * 0.28, s);
+    }
+    grain(ctx, s, 14, seed);
+  }, [2, 1]);
+}
+
+export function cinemaPosterTexture(
+  title: string,
+  subtitle: string,
+  accent: string,
+  bgTop: string,
+  bgBottom: string,
+  seed = 71,
+) {
+  const key = `poster-${title}-${accent}-${seed}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 768;
+  const ctx = c.getContext('2d')!;
+  const rnd = rng(seed);
+
+  const g = ctx.createLinearGradient(0, 0, 0, 768);
+  g.addColorStop(0, bgTop);
+  g.addColorStop(0.58, bgBottom);
+  g.addColorStop(1, '#07080d');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 768);
+
+  // Diagonal spotlight beams
+  ctx.save();
+  ctx.globalAlpha = 0.22;
+  ctx.fillStyle = accent;
+  ctx.beginPath();
+  ctx.moveTo(80, 768);
+  ctx.lineTo(290, 60);
+  ctx.lineTo(420, 60);
+  ctx.lineTo(190, 768);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Glowing moon / cinema sun disc
+  ctx.fillStyle = accent;
+  ctx.globalAlpha = 0.85;
+  ctx.beginPath();
+  ctx.arc(256, 285, 112, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+
+  // Stylized skyline silhouette
+  ctx.fillStyle = '#090b12';
+  for (let i = 0; i < 11; i++) {
+    const bw = 34 + rnd() * 26;
+    const bh = 120 + rnd() * 210;
+    const bx = 24 + i * 44;
+    ctx.fillRect(bx, 560 - bh, bw, bh);
+    ctx.fillStyle = 'rgba(255, 224, 140, 0.45)';
+    for (let wy = 560 - bh + 18; wy < 540; wy += 22) {
+      if (rnd() > 0.45) ctx.fillRect(bx + 8, wy, 7, 9);
+      if (rnd() > 0.45) ctx.fillRect(bx + bw - 16, wy, 7, 9);
+    }
+    ctx.fillStyle = '#090b12';
+  }
+  ctx.fillRect(0, 540, 512, 228);
+
+  // Art Deco gold border
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(18, 18, 476, 732);
+  ctx.strokeStyle = 'rgba(251, 191, 36, 0.4)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(30, 30, 452, 708);
+
+  // Header & Title
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#fde68a';
+  ctx.font = '700 19px "JetBrains Mono", monospace';
+  ctx.fillText('GRAND CINEMA // IMAX 70MM', 256, 78);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '800 46px "Oswald", system-ui, sans-serif';
+  ctx.fillText(title.toUpperCase(), 256, 616);
+
+  ctx.fillStyle = accent;
+  ctx.font = '600 20px system-ui, sans-serif';
+  ctx.fillText(subtitle.toUpperCase(), 256, 662);
+
+  ctx.fillStyle = 'rgba(226, 232, 240, 0.72)';
+  ctx.font = '600 14px "JetBrains Mono", monospace';
+  ctx.fillText('NOW SHOWING · DOLBY ATMOS', 256, 708);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  cache.set(key, tex);
+  return tex;
+}

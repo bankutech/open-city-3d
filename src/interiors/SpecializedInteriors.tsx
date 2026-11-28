@@ -1,17 +1,15 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Html } from '@react-three/drei';
+import { useMemo, useRef, type ReactNode } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { audioEngine } from '../audio/AudioEngine';
-import { FEATURED_CINEMA_MOVIE, type BuildingDestination } from '../config/destinations';
-import { isCityAudioMutedForVideo, useGameStore } from '../store/useGameStore';
+import type { BuildingDestination } from '../config/destinations';
 import { RoomShell, Blocker, ROOM_HALF, DOOR_WIDTH, type Opening, type WallSpec } from './architecture';
+import { GrandCinema } from './GrandCinema';
+import { OpenUniversityBuilding } from './university/OpenUniversityBuilding';
 import {
   BarCounter,
   BarStool,
   Bookshelf,
   CeilingPanel,
-  CinemaSeat,
   CoffeeTable,
   Desk,
   LedWall,
@@ -270,148 +268,6 @@ function GamingCenter({ accent }: { accent: string }) {
   );
 }
 
-function GrandCinema({ accent }: { accent: string }) {
-  const kiosk = useMemo(() => screenTexture('dashboard', accent, 13), [accent]);
-  const rug = useMemo(() => rugTexture('#3b0d13', '#a16207', 14), []);
-  const [theaterMuted, setTheaterMuted] = useState(true);
-  const websiteOverlay = useGameStore((s) => s.websiteOverlay);
-  const isPaused = useGameStore((s) => s.isPaused);
-  const isMapOpen = useGameStore((s) => s.isMapOpen);
-  const activeExhibit = useGameStore((s) => s.activeExhibit);
-  const hide3dScreen = isPaused || isMapOpen || Boolean(websiteOverlay) || Boolean(activeExhibit);
-
-  useEffect(() => {
-    audioEngine.setVideoSilenced(true);
-    return () => {
-      audioEngine.setVideoSilenced(isCityAudioMutedForVideo(useGameStore.getState()));
-    };
-  }, []);
-
-  const theaterEmbedSrc = theaterMuted
-    ? FEATURED_CINEMA_MOVIE.embedMutedLoopUrl
-    : FEATURED_CINEMA_MOVIE.embedLoopUrl;
-
-  const rows: ReactNode[] = [];
-  const seatX = [-5.4, -3.6, -1.8, 1.8, 3.6, 5.4];
-  for (let r = 0; r < 6; r++) {
-    const z = -2.4 + r * 1.55;
-    for (const x of seatX) {
-      rows.push(
-        <group key={`${r}-${x}`}>
-          <CinemaSeat position={[x, 0, z]} rotation={[0, Math.PI, 0]} color="#7f1d1d" />
-          <Blocker x={x} z={z} w={0.6} d={0.6} />
-        </group>,
-      );
-    }
-  }
-  return (
-    <RoomShell height={7.2} floor="carpet" floorTile={3} wallColor="#17131f" ceilingColor="#0c0a12" walls={{ south: SOUTH }}>
-      <Rug texture={rug} w={11} d={9.5} position={[0, 0.01, 2.2]} />
-      {/* Giant Matte-Obsidian IMAX Frame & Stage Backing (14.4m x 6.1m) */}
-      <mesh position={[0, 3.25, -13.84]}>
-        <boxGeometry args={[14.5, 6.15, 0.12]} />
-        <meshStandardMaterial color="#05070c" roughness={0.55} metalness={0.35} />
-      </mesh>
-      <mesh position={[0, 0.14, -13.2]} receiveShadow>
-        <boxGeometry args={[15.2, 0.28, 1.4]} />
-        <meshStandardMaterial color="#1f1622" roughness={0.6} />
-      </mesh>
-      <SignBoard
-        text="GRAND CINEMA · IMAX NOW SHOWING"
-        subtext="Continuous Auto-Loop · Sit in Any Seat or Press E at Kiosk"
-        width={9.2}
-        height={0.56}
-        color="#ffc23a"
-        position={[0, 6.76, -13.6]}
-      />
-      {!hide3dScreen && (
-        <Html
-          transform
-          center
-          distanceFactor={5.2}
-          position={[0, 3.25, -13.68]}
-          zIndexRange={[8, 0]}
-        >
-          <div className="pointer-events-auto flex w-[1080px] flex-col overflow-hidden rounded-[2px] border border-amber-400/50 bg-[#05070c] shadow-2xl">
-            <iframe
-              key={theaterEmbedSrc}
-              src={theaterEmbedSrc}
-              title="Grand Cinema Live 3D Theater Screen"
-              className="h-[428px] w-full"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              referrerPolicy="strict-origin-when-cross-origin"
-              allowFullScreen
-            />
-            <div className="flex items-center justify-between bg-[#090b12] px-4 py-1.5 font-mono text-[11px] text-slate-200 uppercase">
-              <span className="font-bold tracking-wider text-[#ffc23a]">
-                NOW SHOWING · CONTINUOUS LOOP ∞
-              </span>
-              <button
-                type="button"
-                onClick={() => setTheaterMuted((m) => !m)}
-                className="rounded-[2px] border border-[#ffc23a]/60 bg-[#ffc23a]/15 px-3 py-0.5 font-bold text-[#ffc23a] hover:bg-[#ffc23a]/30"
-              >
-                {theaterMuted ? 'UNMUTE THEATER AUDIO' : 'MUTE THEATER AUDIO'}
-              </button>
-            </div>
-          </div>
-        </Html>
-      )}
-      {[-6, 0, 6].map((x) => (
-        <CeilingPanel key={x} x={x} z={0} y={7.2} w={1.4} d={6} color="#fde68a" intensity={0.5} />
-      ))}
-      {[-10, 10].map((x) =>
-        [-6, 0, 6].map((z) => (
-          <mesh key={`${x}${z}`} position={[x, 0.5, z]}>
-            <cylinderGeometry args={[0.06, 0.06, 0.02, 12]} />
-            <meshStandardMaterial color="#fde68a" emissive="#fde68a" emissiveIntensity={1.4} />
-          </mesh>
-        )),
-      )}
-      {rows}
-      <TerminalKiosk position={[0, 0, -7.2]} screen={kiosk} accent={accent} />
-      <Blocker x={0} z={-7.2} w={1.2} d={0.8} />
-    </RoomShell>
-  );
-}
-
-function OpenUniversity({ accent }: { accent: string }) {
-  const screen = useMemo(() => screenTexture('chart', accent, 15), [accent]);
-  const desks: ReactNode[] = [];
-  for (const z of [-2, 2.5, 7]) {
-    for (const x of [-6, -2, 2, 6]) {
-      desks.push(
-        <group key={`${x}${z}`}>
-          <Desk position={[x, 0, z]} w={1.8} d={0.7} top="#d6c3a3" legs="#3f3f46" />
-          <Blocker x={x} z={z} w={1.9} d={0.8} />
-          <OfficeChair position={[x, 0, z + 0.9]} rotation={[0, Math.PI, 0]} color="#1e3a8a" />
-          <Monitor screen={screen} position={[x, 0.75, z - 0.2]} rotation={[0, 0, 0]} w={0.5} h={0.3} />
-        </group>,
-      );
-    }
-  }
-  return (
-    <RoomShell height={5.8} floor="oak" floorTile={4} wallColor="#e2e8f0" ceilingColor="#f8fafc" walls={{ south: SOUTH }}>
-      {[-6, 0, 6].flatMap((x) => [-6, 0, 6].map((z) => <CeilingPanel key={`${x}${z}`} x={x} z={z} y={5.8} w={1.6} d={0.6} color="#fbfbf7" intensity={2} />))}
-      <Whiteboard w={9} h={2.4} position={[0, 2.5, -13.75]} />
-
-      <Pedestal position={[0, 0, -10.5]} w={1.6} d={0.8} h={1.1} color="#334155" />
-      <Blocker x={0} z={-10.5} w={1.7} d={0.9} />
-      <TerminalKiosk position={[0, 0, -7.2]} screen={screen} accent={accent} />
-      <Blocker x={0} z={-7.2} w={1.2} d={0.8} />
-      {desks}
-      <Plant position={[12.6, 0, -12.6]} />
-      <Blocker x={12.6} z={-12.6} w={0.8} d={0.8} />
-      <Plant position={[-12.6, 0, -12.6]} />
-      <Blocker x={-12.6} z={-12.6} w={0.8} d={0.8} />
-      <Plant position={[12.6, 0, 12.4]} />
-      <Blocker x={12.6} z={12.4} w={0.8} d={0.8} />
-      <Plant position={[-12.6, 0, 12.4]} />
-      <Blocker x={-12.6} z={12.4} w={0.8} d={0.8} />
-    </RoomShell>
-  );
-}
-
 function TechCampus({ accent }: { accent: string }) {
   const screen = useMemo(() => screenTexture('code', accent, 16), [accent]);
   const kiosk = useMemo(() => screenTexture('dashboard', accent, 17), [accent]);
@@ -548,7 +404,13 @@ function DefaultRoom({ accent }: { accent: string }) {
   );
 }
 
-export function SpecializedInteriors({ dest }: { dest: BuildingDestination }) {
+export function SpecializedInteriors({
+  dest,
+  playerPos = [0, 0, 11.8],
+}: {
+  dest: BuildingDestination;
+  playerPos?: [number, number, number];
+}) {
   const accent = dest.accentColor;
   switch (dest.id) {
     case 'youtube-studio':
@@ -562,7 +424,7 @@ export function SpecializedInteriors({ dest }: { dest: BuildingDestination }) {
     case 'grand-cinema':
       return <GrandCinema accent={accent} />;
     case 'open-university':
-      return <OpenUniversity accent={accent} />;
+      return <OpenUniversityBuilding playerX={playerPos[0]} playerZ={playerPos[2]} />;
     case 'tech-campus':
       return <TechCampus accent={accent} />;
     case 'social-hub':

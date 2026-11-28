@@ -11,6 +11,21 @@ import { SignBoard } from '../world/SignBoard';
 import { PersonalHQInterior, type InteriorStation } from './PersonalHQInterior';
 import { SpecializedInteriors } from './SpecializedInteriors';
 import { CityBackdrop, resolveInteriorCollision } from './architecture';
+import { applySeatedCinemaCamera, resetCinemaCamera } from './cinemaCamera';
+import {
+  CINEMA_FOOTPRINT,
+  getCinemaFloorY,
+} from './cinemaLayout';
+import { getCinemaQualityConfig } from './cinemaQuality';
+import {
+  buildUniversityColliders,
+  getRoomAtPosition,
+  getUniversityFloorY,
+  resolveUniversityCollision,
+  UNI_BUILDING,
+  UNIVERSITY_FLOORS,
+  type UniversityFloorId,
+} from './university/universityConfig';
 import { RoomLighting } from './furniture';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import {
@@ -28,11 +43,14 @@ const cameraScratch = new THREE.Vector3();
 export function InteriorScene() {
   const activeInteriorId = useGameStore((s) => s.activeInteriorId);
   const personalHqFloor = useGameStore((s) => s.personalHqFloor);
+  const universityFloor = useGameStore((s) => s.universityFloor) as UniversityFloorId;
+  const universityOpenDoors = useGameStore((s) => s.universityOpenDoors);
   const hologramMode = useGameStore((s) => s.hologramMode);
   const skillLevelOverrides = useGameStore((s) => s.skillLevelOverrides);
   const cameraPerspective = useGameStore((s) => s.cameraPerspective);
   const quality = useGameStore((s) => s.quality);
   const { camera, gl, scene } = useThree();
+  const [uniRoomPos, setUniRoomPos] = useState<[number, number, number]>([0, 0, 11.8]);
 
   const posRef = useRef(new THREE.Vector3(0, 0, 6.4));
   const yawRef = useRef(Math.PI);
@@ -45,6 +63,7 @@ export function InteriorScene() {
   const lastPointerRef = useRef({ x: 0, y: 0 });
   const lastActionTriggerRef = useRef(useGameStore.getState().pendingActionTrigger);
   const snapCameraRef = useRef(true);
+  const cinemaRevealRef = useRef(0);
   const isCrouching = useGameStore((s) => s.isCrouching);
   const seatedSeatRef = useRef<SeatSpot | null>(null);
   const [seatedPose, setSeatedPose] = useState<{ seated: boolean; seatHeight: number }>({
@@ -57,9 +76,23 @@ export function InteriorScene() {
     [activeInteriorId],
   );
 
+  const universityColliders = useMemo(
+    () =>
+      activeInteriorId === 'open-university'
+        ? buildUniversityColliders(universityFloor, universityOpenDoors)
+        : [],
+    [activeInteriorId, universityFloor, universityOpenDoors],
+  );
+
   const buildingSeats = useMemo(
-    () => (activeInteriorId ? getBuildingSeats(activeInteriorId, personalHqFloor) : []),
-    [activeInteriorId, personalHqFloor],
+    () =>
+      activeInteriorId
+        ? getBuildingSeats(
+            activeInteriorId,
+            activeInteriorId === 'open-university' ? universityFloor : personalHqFloor,
+          )
+        : [],
+    [activeInteriorId, personalHqFloor, universityFloor],
   );
 
   const sitOnInteriorSpot = (spot: SeatSpot) => {
@@ -68,6 +101,10 @@ export function InteriorScene() {
     posRef.current.set(spot.x, spot.y, spot.z);
     speedRef.current = 0;
     yawRef.current = spot.yaw;
+    if (spot.id.startsWith('cinema-')) {
+      camYawRef.current = 0;
+      camPitchRef.current = 0;
+    }
     useGameStore.getState().setCrouching(false);
     useGameStore.getState().setSeatedLabel(spot.label);
   };
@@ -77,8 +114,18 @@ export function InteriorScene() {
     if (!spot) return;
     seatedSeatRef.current = null;
     setSeatedPose({ seated: false, seatHeight: 0.5 });
-    const [sx, sz] = resolveInteriorCollision(spot.standX, spot.standZ, PLAYER_RADIUS);
-    posRef.current.set(sx, 0, sz);
+    resetCinemaCamera(camera);
+    const [sx, sz] =
+      activeInteriorId === 'open-university'
+        ? resolveUniversityCollision(spot.standX, spot.standZ, PLAYER_RADIUS, universityColliders)
+        : resolveInteriorCollision(spot.standX, spot.standZ, PLAYER_RADIUS);
+    const standY =
+      activeInteriorId === 'grand-cinema'
+        ? getCinemaFloorY(sx, sz)
+        : activeInteriorId === 'open-university'
+          ? getUniversityFloorY(universityFloor, sx, sz)
+          : 0;
+    posRef.current.set(sx, standY, sz);
     speedRef.current = 0;
     useGameStore.getState().setSeatedLabel(null);
   };
@@ -87,30 +134,58 @@ export function InteriorScene() {
     if (!activeInteriorId) {
       seatedSeatRef.current = null;
       setSeatedPose({ seated: false, seatHeight: 0.5 });
+      resetCinemaCamera(camera);
       return;
     }
     seatedSeatRef.current = null;
     setSeatedPose({ seated: false, seatHeight: 0.5 });
+    resetCinemaCamera(camera);
     useGameStore.getState().setSeatedLabel(null);
     lastActionTriggerRef.current = useGameStore.getState().pendingActionTrigger;
     keysRef.current.clear();
     snapCameraRef.current = true;
     const isDreamHouse = activeInteriorId === 'personal-hq';
-    const spawnZ = isDreamHouse ? (personalHqFloor === 1 ? 12.2 : 11.5) : 6.4;
+    const isCinema = activeInteriorId === 'grand-cinema';
+    const isUni = activeInteriorId === 'open-university';
+    const spawnZ = isDreamHouse
+      ? personalHqFloor === 1
+        ? 12.2
+        : 11.5
+      : isCinema
+        ? 18.2
+        : isUni
+          ? 11.8
+          : 6.4;
     posRef.current.set(0, 0, spawnZ);
+    if (isUni) {
+      setUniRoomPos([0, 0, spawnZ]);
+      useGameStore.getState().setUniversityRoomLabel('Main Lobby · Ground Floor');
+    }
     yawRef.current = Math.PI;
     camYawRef.current = 0;
-    camPitchRef.current = 0.08;
+    camPitchRef.current = isCinema ? -0.04 : 0.08;
+    cinemaRevealRef.current = isCinema ? 1.15 : 0;
     // Snap camera immediately so we never see the outdoor world on interior entry
-    camera.position.set(0, 1.9, spawnZ + 3.7);
-    camera.lookAt(0, 1.6, 0);
-    scene.background = new THREE.Color('#131b2b');
+    camera.position.set(0, isCinema ? 4.2 : 1.9, isCinema ? 21.3 : spawnZ + 3.7);
+    camera.lookAt(0, isCinema ? 5.2 : 1.6, isCinema ? -6 : 0);
+    scene.background = new THREE.Color(isCinema ? '#07050c' : '#131b2b');
     scene.fog = null;
     // Clear any stale prompt and reward toast on building entry
     const st = useGameStore.getState();
     if (st.activePrompt) st.setActivePrompt(null);
     if (st.rewardToast) st.setRewardToast(null);
   }, [activeInteriorId, personalHqFloor, camera, scene]);
+
+  const cinemaLightingMode = useGameStore((s) => s.cinemaLightingMode);
+  useEffect(() => {
+    if (!activeInteriorId) return;
+    if (activeInteriorId === 'grand-cinema') {
+      scene.environmentIntensity =
+        cinemaLightingMode === 'movie' ? 0.16 : cinemaLightingMode === 'trailers' ? 0.34 : 0.65;
+    } else {
+      scene.environmentIntensity = 0.7;
+    }
+  }, [activeInteriorId, cinemaLightingMode, scene]);
 
   useEffect(() => {
     if (!activeInteriorId) return;
@@ -119,7 +194,7 @@ export function InteriorScene() {
       const pmrem = new THREE.PMREMGenerator(gl);
       env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
       scene.environment = env;
-      scene.environmentIntensity = 0.7;
+      scene.environmentIntensity = activeInteriorId === 'grand-cinema' ? 0.16 : 0.7;
       pmrem.dispose();
     } catch {
       scene.environment = null;
@@ -133,9 +208,10 @@ export function InteriorScene() {
   const stations = useMemo<InteriorStation[]>(() => {
     if (!dest) return [];
     const isDreamHouse = dest.id === 'personal-hq';
+    const isCinema = dest.id === 'grand-cinema';
     const exitStation: InteriorStation = {
       id: 'exit-door',
-      position: [0, 0, isDreamHouse ? DREAM_HOUSE_FOOTPRINT.halfD - 1.5 : 12.6],
+      position: [0, 0, isDreamHouse ? DREAM_HOUSE_FOOTPRINT.halfD - 1.5 : isCinema ? CINEMA_FOOTPRINT.halfD - 1.5 : 12.6],
       key: 'E',
       label: 'EXIT TO OPEN CITY',
       sublabel: 'Step back outside onto street plaza',
@@ -466,6 +542,159 @@ export function InteriorScene() {
       ];
     }
 
+    if (dest.id === 'grand-cinema') {
+      return [
+        exitStation,
+        {
+          id: 'cinema-concessions',
+          position: [-11.4, 0, 17.6],
+          key: 'E',
+          label: 'CONCESSIONS · POPCORN & SODA',
+          sublabel: 'Grab fresh buttered popcorn & drink before the show',
+          interactRadius: 2.9,
+          onActivate: () => {
+            audioEngine.playUiConfirm();
+            useGameStore.getState().toggleCinemaSnacks();
+          },
+        },
+        {
+          id: 'cinema-box-office',
+          position: [11.4, 0, 16.4],
+          key: 'E',
+          label: 'BOX OFFICE · SHOWREELS & PROGRAM',
+          sublabel: 'Browse feature film & cinema showreel archive',
+          interactRadius: 2.9,
+          onActivate: () =>
+            useGameStore.getState().openWebsiteOverlay({
+              title: dest.name,
+              subtitle: dest.category,
+              kind: 'cinema',
+              url: 'https://youtu.be/Wb8Tq_HD4E8?si=v9-Hn4capwZQc5re',
+            }),
+        },
+        {
+          id: 'cinema-stage-console',
+          position: [9.6, 0, -15.8],
+          key: 'E',
+          label: 'GRAND CINEMA · WATCH LOOPING MOVIE',
+          sublabel: 'Open IMAX Screening Room & Showreel Controls',
+          interactRadius: 2.9,
+          onActivate: () =>
+            useGameStore.getState().openWebsiteOverlay({
+              title: dest.name,
+              subtitle: dest.category,
+              kind: 'cinema',
+              url: 'https://youtu.be/Wb8Tq_HD4E8?si=v9-Hn4capwZQc5re',
+            }),
+        },
+      ];
+    }
+
+    if (dest.id === 'open-university') {
+      const floorCfg = UNIVERSITY_FLOORS[universityFloor];
+      const nextFloor: UniversityFloorId = universityFloor === 0 ? 1 : universityFloor === 1 ? 2 : 0;
+      const prevFloor: UniversityFloorId = universityFloor === 2 ? 1 : 0;
+      const doorStations: InteriorStation[] = floorCfg.rooms
+        .flatMap((r) => r.doors)
+        .filter((d) => d.id !== 'door-lobby-south' && d.id !== 'door-lobby-corridor')
+        .map((d) => {
+          const isOpen = Boolean(universityOpenDoors[d.id]);
+          return {
+            id: `uni-door-${d.id}`,
+            position: [d.x, 0, d.z],
+            key: 'E',
+            label: isOpen ? `CLOSE ${d.plaque ?? 'DOOR'}` : `OPEN ${d.plaque ?? 'DOOR'}`,
+            sublabel: 'Press E or walk through doorway',
+            hideFloorRing: true,
+            interactRadius: 2.35,
+            onActivate: () => {
+              audioEngine.playDoorTransition();
+              useGameStore.getState().toggleUniversityDoor(d.id);
+            },
+          };
+        });
+
+      const list: InteriorStation[] = [
+        ...(universityFloor === 0
+          ? [
+              {
+                ...exitStation,
+                position: [0, 0, 14.0] as [number, number, number],
+              },
+              {
+                id: 'uni-reception-terminal',
+                position: [-5.2, 0, 6.2] as [number, number, number],
+                key: 'E',
+                label: 'CAMPUS DIRECTORY & CREDENTIALS',
+                sublabel: 'Open degree records, courses & faculty portal',
+                onActivate: () =>
+                  useGameStore.getState().openWebsiteOverlay({
+                    title: dest.name,
+                    subtitle: 'Founders Hall · Official Academic Directory',
+                    kind: 'university',
+                    url: dest.websiteUrl,
+                  }),
+              },
+              {
+                id: 'uni-lecture-lectern',
+                position: [-20.8, 0.42, -10.5] as [number, number, number],
+                key: 'E',
+                label: 'LECTURE HALL A · ACADEMIC PORTAL',
+                sublabel: 'Inspect degree coursework & syllabus archives',
+                onActivate: () =>
+                  useGameStore.getState().openWebsiteOverlay({
+                    title: 'Lecture Hall A · Course Materials',
+                    subtitle: 'CS-304 & Academic Publications',
+                    kind: 'university',
+                    url: dest.websiteUrl,
+                  }),
+              },
+            ]
+          : universityFloor === 1
+            ? [
+                {
+                  id: 'uni-library-desk',
+                  position: [-16.6, 0, -4.4] as [number, number, number],
+                  key: 'E',
+                  label: 'LIBRARY CATALOG · PUBLICATIONS',
+                  sublabel: 'Browse digital library & verified certifications',
+                  onActivate: () =>
+                    useGameStore.getState().openWebsiteOverlay({
+                      title: 'Open University Library Catalog',
+                      subtitle: 'Research Papers & Reference Volumes',
+                      kind: 'university',
+                      url: dest.websiteUrl,
+                    }),
+                },
+              ]
+            : []),
+        {
+          id: 'uni-elevator-up',
+          position: [12.1, 0, 13.0],
+          key: 'E',
+          label: `ELEVATOR · GO TO ${nextFloor === 0 ? 'GROUND FLOOR' : `FLOOR ${nextFloor}`}`,
+          sublabel: 'Press E for campus lift transition',
+          onActivate: () => {
+            audioEngine.playElevatorChime();
+            useGameStore.getState().rideUniversityFloor(nextFloor, 'elevator');
+          },
+        },
+        {
+          id: 'uni-stairs',
+          position: [16.0, 0, 6.4],
+          key: 'E',
+          label: `STAIRS · ${universityFloor === 0 ? 'GO TO FLOOR 1' : `RETURN TO ${prevFloor === 0 ? 'GROUND' : `FLOOR ${prevFloor}`}`}`,
+          sublabel: 'Take concrete stairwell to adjacent level',
+          onActivate: () => {
+            audioEngine.playDoorTransition();
+            useGameStore.getState().rideUniversityFloor(universityFloor === 0 ? 1 : prevFloor, 'stairs');
+          },
+        },
+        ...doorStations,
+      ];
+      return list;
+    }
+
     const kindMap: Record<string, InteriorOverlayPayload['kind']> = {
       'ai-research-center': 'ai-lab',
       'gaming-center': 'gaming',
@@ -475,27 +704,24 @@ export function InteriorScene() {
       soundstage: 'soundstage',
     };
 
-    const isCinemaTerminal = dest.id === 'grand-cinema';
     return [
       exitStation,
       {
         id: `${dest.id}-terminal`,
         position: [0, 0, -7.2],
         key: 'E',
-        label: isCinemaTerminal ? 'GRAND CINEMA · WATCH LOOPING MOVIE' : `ACCESS ${dest.signText} TERMINAL`,
-        sublabel: isCinemaTerminal
-          ? 'Featured Film (Auto-Repeat ON) · Press E to watch'
-          : `Explore content or launch ${dest.websiteUrl}`,
+        label: `ACCESS ${dest.signText} TERMINAL`,
+        sublabel: `Explore content or launch ${dest.websiteUrl}`,
         onActivate: () =>
           useGameStore.getState().openWebsiteOverlay({
             title: dest.name,
             subtitle: dest.category,
             kind: kindMap[dest.id] ?? 'website',
-            url: isCinemaTerminal ? 'https://youtu.be/Wb8Tq_HD4E8?si=v9-Hn4capwZQc5re' : dest.websiteUrl,
+            url: dest.websiteUrl,
           }),
       },
     ];
-  }, [dest, personalHqFloor, hologramMode, skillLevelOverrides]);
+  }, [dest, personalHqFloor, universityFloor, universityOpenDoors, hologramMode, skillLevelOverrides]);
 
   useEffect(() => {
     if (!activeInteriorId) return;
@@ -568,6 +794,23 @@ export function InteriorScene() {
       if (e.code === 'KeyR') {
         audioEngine.playUiConfirm();
         store.cycleMusicStation();
+      }
+      if (e.code === 'KeyL' && activeInteriorId === 'grand-cinema') {
+        audioEngine.playUiConfirm();
+        const nextMode =
+          store.cinemaLightingMode === 'movie'
+            ? 'trailers'
+            : store.cinemaLightingMode === 'trailers'
+              ? 'intermission'
+              : 'movie';
+        store.setCinemaLightingMode(nextMode);
+        store.setRewardToast(
+          nextMode === 'movie'
+            ? 'HOUSE LIGHTS: MOVIE MODE (DIMMED)'
+            : nextMode === 'trailers'
+              ? 'HOUSE LIGHTS: PRE-SHOW TRAILERS'
+              : 'HOUSE LIGHTS: INTERMISSION (ON)',
+        );
       }
     };
     const onUp = (e: KeyboardEvent) => keysRef.current.delete(e.code);
@@ -649,10 +892,21 @@ export function InteriorScene() {
     if (store.interiorWaypoint && !store.elevatorMoving) {
       const wp = store.interiorWaypoint;
       if (seatedSeatRef.current) standUpInterior();
-      posRef.current.set(wp.pos[0], wp.pos[1], wp.pos[2]);
-      yawRef.current = wp.yaw;
-      camYawRef.current = wp.yaw + Math.PI;
-      camPitchRef.current = 0.08;
+      if (wp.seatId) {
+        const targetSeat = buildingSeats.find((s) => s.id === wp.seatId);
+        if (targetSeat) {
+          sitOnInteriorSpot(targetSeat);
+        } else {
+          posRef.current.set(wp.pos[0], wp.pos[1], wp.pos[2]);
+          yawRef.current = wp.yaw;
+          camYawRef.current = wp.yaw + Math.PI;
+        }
+      } else {
+        posRef.current.set(wp.pos[0], wp.pos[1], wp.pos[2]);
+        yawRef.current = wp.yaw;
+        camYawRef.current = wp.yaw + Math.PI;
+        camPitchRef.current = activeInteriorId === 'grand-cinema' ? -0.06 : 0.08;
+      }
       speedRef.current = 0;
       store.clearInteriorWaypoint();
     }
@@ -683,6 +937,10 @@ export function InteriorScene() {
       }
     }
 
+    const isDreamHouse = activeInteriorId === 'personal-hq';
+    const isCinema = activeInteriorId === 'grand-cinema';
+    const isUni = activeInteriorId === 'open-university';
+
     if (!seatedSeatRef.current) {
       if (sprinting && len > 0.05 && store.isCrouching) {
         store.setCrouching(false);
@@ -691,16 +949,63 @@ export function InteriorScene() {
       const spd = len > 0.05 ? (sprinting ? 6.5 : crouchingNow ? 2.2 : 3.8) : 0;
       speedRef.current = spd;
 
-      const isDreamHouse = activeInteriorId === 'personal-hq';
-      const boundX = isDreamHouse ? DREAM_HOUSE_FOOTPRINT.halfW - 1.1 : 12.8;
-      const boundZMin = isDreamHouse ? -(DREAM_HOUSE_FOOTPRINT.halfD - 1.1) : -12.8;
-      const boundZMax = isDreamHouse ? DREAM_HOUSE_FOOTPRINT.halfD - 0.8 : 13.2;
+      const boundX = isDreamHouse
+        ? DREAM_HOUSE_FOOTPRINT.halfW - 1.1
+        : isCinema
+          ? CINEMA_FOOTPRINT.halfW - 1.1
+          : isUni
+            ? UNI_BUILDING.halfW - 0.65
+            : 12.8;
+      const boundZMin = isDreamHouse
+        ? -(DREAM_HOUSE_FOOTPRINT.halfD - 1.1)
+        : isCinema
+          ? -17.8
+          : isUni
+            ? -UNI_BUILDING.halfD + 0.65
+            : -12.8;
+      const boundZMax = isDreamHouse
+        ? DREAM_HOUSE_FOOTPRINT.halfD - 0.8
+        : isCinema
+          ? CINEMA_FOOTPRINT.halfD - 0.8
+          : isUni
+            ? UNI_BUILDING.halfD - 0.65
+            : 13.2;
 
       const wantX = Math.max(-boundX, Math.min(boundX, posRef.current.x + dx * spd * dt));
       const wantZ = Math.max(boundZMin, Math.min(boundZMax, posRef.current.z + dz * spd * dt));
 
-      const [nx, nz] = resolveInteriorCollision(wantX, wantZ, PLAYER_RADIUS);
-      posRef.current.set(nx, 0, nz);
+      if (isUni && spd > 0.5) {
+        const floorDoors = UNIVERSITY_FLOORS[universityFloor].rooms.flatMap((r) => r.doors);
+        for (const door of floorDoors) {
+          if (door.id === 'door-lobby-south' || door.id === 'door-lobby-corridor') continue;
+          if (!universityOpenDoors[door.id] && Math.hypot(wantX - door.x, wantZ - door.z) < 0.95) {
+            audioEngine.playDoorTransition();
+            store.setUniversityDoorOpen(door.id, true);
+          }
+        }
+      }
+
+      const [nx, nz] = isUni
+        ? resolveUniversityCollision(wantX, wantZ, PLAYER_RADIUS, universityColliders)
+        : resolveInteriorCollision(wantX, wantZ, PLAYER_RADIUS);
+      const targetFloorY = isCinema
+        ? getCinemaFloorY(nx, nz)
+        : isUni
+          ? getUniversityFloorY(universityFloor, nx, nz)
+          : 0;
+      const nextY =
+        isCinema || isUni
+          ? posRef.current.y + (targetFloorY - posRef.current.y) * Math.min(1, dt * 16)
+          : 0;
+      posRef.current.set(nx, nextY, nz);
+
+      if (isUni) {
+        const { hudLabel } = getRoomAtPosition(universityFloor, nx, nz);
+        if (hudLabel !== store.universityRoomLabel) {
+          store.setUniversityRoomLabel(hudLabel);
+          setUniRoomPos([nx, 0, nz]);
+        }
+      }
 
       if (spd > 0.4) {
         audioEngine.playFootstep(spd > 5, true);
@@ -713,13 +1018,24 @@ export function InteriorScene() {
     }
 
     const activeSeat = seatedSeatRef.current;
-    const eyeHeight = activeSeat
+    const baseY = posRef.current.y;
+    const eyeHeight = baseY + (activeSeat
       ? activeSeat.seatHeight + 0.78
       : useGameStore.getState().isCrouching
         ? 1.22
-        : 1.65;
+        : 1.65);
 
-    if (store.cameraPerspective === 'first-person') {
+    if (isCinema && activeSeat) {
+      applySeatedCinemaCamera({
+        camera,
+        seat: activeSeat,
+        perspective: store.cameraPerspective,
+        yawOffset: camYawRef.current,
+        pitchOffset: camPitchRef.current,
+      });
+      snapCameraRef.current = false;
+    } else if (store.cameraPerspective === 'first-person') {
+      resetCinemaCamera(camera);
       camera.position.set(posRef.current.x, eyeHeight, posRef.current.z);
       camera.lookAt(
         posRef.current.x - Math.sin(camYawRef.current) * 8,
@@ -728,22 +1044,36 @@ export function InteriorScene() {
       );
       snapCameraRef.current = false;
     } else {
+      resetCinemaCamera(camera);
       const dist = 3.8;
-      const maxCy = personalHqFloor === 30 ? 7.5 : 5.2;
-      const baseCamY = activeSeat || useGameStore.getState().isCrouching ? 1.18 : 1.55;
-      const isDreamHouse = activeInteriorId === 'personal-hq';
-      const camLimX = isDreamHouse ? DREAM_HOUSE_FOOTPRINT.halfW - 1.3 : 12.6;
-      const camLimZ = isDreamHouse ? DREAM_HOUSE_FOOTPRINT.halfD - 1.3 : 12.6;
+      const maxCy = isCinema ? CINEMA_FOOTPRINT.height - 1.2 : personalHqFloor === 30 ? 7.5 : 5.2;
+      const baseCamY = baseY + (activeSeat || useGameStore.getState().isCrouching ? 1.18 : 1.55);
+      const camLimX = isDreamHouse
+        ? DREAM_HOUSE_FOOTPRINT.halfW - 1.3
+        : isCinema
+          ? CINEMA_FOOTPRINT.halfW - 1.2
+          : 12.6;
+      const camLimZ = isDreamHouse
+        ? DREAM_HOUSE_FOOTPRINT.halfD - 1.3
+        : isCinema
+          ? CINEMA_FOOTPRINT.halfD - 1.2
+          : 12.6;
       const cx = Math.max(-camLimX, Math.min(camLimX, posRef.current.x + Math.sin(camYawRef.current) * Math.cos(camPitchRef.current) * dist));
-      const cy = Math.max(1.1, Math.min(maxCy, baseCamY + Math.sin(camPitchRef.current) * dist));
+      const cy = Math.max(baseY + 0.85, Math.min(maxCy, baseCamY + Math.sin(camPitchRef.current) * dist));
       const cz = Math.max(-camLimZ, Math.min(camLimZ, posRef.current.z + Math.cos(camYawRef.current) * Math.cos(camPitchRef.current) * dist));
       if (snapCameraRef.current) {
-        camera.position.set(cx, cy, cz);
+        if (!(isCinema && cinemaRevealRef.current > 0)) {
+          camera.position.set(cx, cy, cz);
+        }
         snapCameraRef.current = false;
       } else {
-        camera.position.lerp(cameraScratch.set(cx, cy, cz), Math.min(1, dt * 12));
+        if (cinemaRevealRef.current > 0) {
+          cinemaRevealRef.current = Math.max(0, cinemaRevealRef.current - dt);
+        }
+        const lerpRate = isCinema && cinemaRevealRef.current > 0 && !draggingRef.current && len < 0.05 ? 2.6 : 12;
+        camera.position.lerp(cameraScratch.set(cx, cy, cz), Math.min(1, dt * lerpRate));
       }
-      const lookY = activeSeat ? activeSeat.seatHeight + 0.75 : useGameStore.getState().isCrouching ? 1.25 : 1.7;
+      const lookY = baseY + (activeSeat ? activeSeat.seatHeight + 0.75 : useGameStore.getState().isCrouching ? 1.25 : 1.7);
       camera.lookAt(
         posRef.current.x - Math.sin(camYawRef.current) * 1.4,
         lookY,
@@ -775,7 +1105,11 @@ export function InteriorScene() {
       }
     }
 
-    const nearSeat = findNearestSeat(posRef.current.x, posRef.current.z, buildingSeats, 2.25);
+    const eligibleSeats =
+      activeInteriorId === 'grand-cinema'
+        ? buildingSeats.filter((s) => Math.abs(s.y - posRef.current.y) < 0.55)
+        : buildingSeats;
+    const nearSeat = findNearestSeat(posRef.current.x, posRef.current.z, eligibleSeats, 2.05);
     const dSeat = nearSeat ? Math.hypot(posRef.current.x - nearSeat.x, posRef.current.z - nearSeat.z) : Infinity;
 
     if (nearest && (!nearSeat || bestD <= dSeat + 0.35)) {
@@ -812,38 +1146,57 @@ export function InteriorScene() {
   if (!activeInteriorId || !dest) return null;
 
   const isDreamHouse = dest.id === 'personal-hq';
-  const doorZ = isDreamHouse ? DREAM_HOUSE_FOOTPRINT.halfD - 0.1 : 13.9;
+  const isCinema = dest.id === 'grand-cinema';
+  const isUni = dest.id === 'open-university';
+  const doorZ = isDreamHouse
+    ? DREAM_HOUSE_FOOTPRINT.halfD - 0.1
+    : isCinema
+      ? CINEMA_FOOTPRINT.halfD - 0.1
+      : isUni
+        ? UNI_BUILDING.halfD - 0.1
+        : 13.9;
+  const cinemaAmbient = cinemaLightingMode === 'movie' ? 0.1 : cinemaLightingMode === 'trailers' ? 0.22 : 0.44;
+  const cinemaDir = cinemaLightingMode === 'movie' ? 0.12 : cinemaLightingMode === 'trailers' ? 0.3 : 0.85;
+  const cinemaPoint = cinemaLightingMode === 'movie' ? 0.9 : cinemaLightingMode === 'trailers' ? 3.2 : 9.2;
+
+  const cinemaQuality = getCinemaQualityConfig(quality);
 
   return (
     <group>
-      <CityBackdrop />
-      <RoomLighting
-        shadowMapSize={quality === 'LOW' ? 512 : quality === 'MEDIUM' ? 1024 : 2048}
-        accent={dest.accentColor}
-        ambient={isDreamHouse && personalHqFloor === 30 ? 0.65 : 0.42}
-        ceilingHeight={isDreamHouse ? (personalHqFloor === 25 ? 5.0 : 5.8) : 6}
-        halfSpan={isDreamHouse ? 24 : 15}
-      />
-
-      <group position={[0, 0, doorZ]}>
-        <mesh position={[0, 1.85, 0]}>
-          <boxGeometry args={[4.6, 3.7, 0.08]} />
-          <meshPhysicalMaterial color="#93c5fd" transparent opacity={0.3} roughness={0.05} depthWrite={false} />
-        </mesh>
-        <SignBoard
-          text="EXIT TO OPEN CITY"
-          position={[0, 4.3, -0.2]}
-          rotation={[0, Math.PI, 0]}
-          width={4.6}
-          height={0.9}
-          color="#ffc23a"
+      {!isCinema && <CityBackdrop />}
+      {!isUni && (
+        <RoomLighting
+          shadowMapSize={isCinema ? cinemaQuality.shadowMapSize : quality === 'LOW' ? 512 : quality === 'MEDIUM' ? 1024 : 2048}
+          accent={isCinema ? '#fbbf24' : dest.accentColor}
+          ambient={isCinema ? cinemaAmbient : isDreamHouse && personalHqFloor === 30 ? 0.65 : 0.42}
+          ceilingHeight={isCinema ? CINEMA_FOOTPRINT.height : isDreamHouse ? (personalHqFloor === 25 ? 5.0 : 5.8) : 6}
+          halfSpan={isDreamHouse ? 24 : isCinema ? 18 : 15}
+          dirIntensity={isCinema ? cinemaDir : 1.1}
+          pointIntensity={isCinema ? cinemaPoint : undefined}
         />
-      </group>
+      )}
+
+      {(!isUni || universityFloor === 0) && (
+        <group position={[0, 0, doorZ]}>
+          <mesh position={[0, 1.85, 0]}>
+            <boxGeometry args={[isUni ? 2.6 : 4.6, isUni ? 2.5 : 3.7, 0.08]} />
+            <meshPhysicalMaterial color="#93c5fd" transparent opacity={0.3} roughness={0.05} depthWrite={false} />
+          </mesh>
+          <SignBoard
+            text="EXIT TO OPEN CITY"
+            position={[0, isUni ? 3.2 : 4.3, -0.2]}
+            rotation={[0, Math.PI, 0]}
+            width={4.6}
+            height={0.9}
+            color="#ffc23a"
+          />
+        </group>
+      )}
 
       {stations
         .filter((st) => !st.hideFloorRing)
         .map((st) => (
-          <mesh key={st.id} position={[st.position[0], 0.03, st.position[2]]} rotation={[-Math.PI / 2, 0, 0]}>
+          <mesh key={st.id} position={[st.position[0], st.position[1] + 0.03, st.position[2]]} rotation={[-Math.PI / 2, 0, 0]}>
             <ringGeometry args={[1.05, 1.32, 24]} />
             <meshBasicMaterial
               color={st.id === 'exit-door' ? '#94a3b8' : dest.accentColor}
@@ -857,7 +1210,7 @@ export function InteriorScene() {
       {dest.id === 'personal-hq' ? (
         <PersonalHQInterior floor={personalHqFloor} hologramMode={hologramMode} />
       ) : (
-        <SpecializedInteriors dest={dest} />
+        <SpecializedInteriors dest={dest} playerPos={uniRoomPos} />
       )}
 
       <PlayerAvatar

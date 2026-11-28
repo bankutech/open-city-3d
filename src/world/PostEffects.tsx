@@ -9,6 +9,9 @@ export function PostEffects() {
   const antiAliasing = useGameStore((s) => s.antiAliasing);
   const motionBlur = useGameStore((s) => s.motionBlur);
   const quality = useGameStore((s) => s.quality);
+  const activeInteriorId = useGameStore((s) => s.activeInteriorId);
+  const cinemaScreenMode = useGameStore((s) => s.cinemaScreenMode);
+  const cinemaCurtainsOpen = useGameStore((s) => s.cinemaCurtainsOpen);
   const setFps = useGameStore((s) => s.setFps);
 
   const framesRef = useRef(0);
@@ -24,8 +27,10 @@ export function PostEffects() {
     }
   });
 
-  // Skip full-screen post-processing passes during the intro flyover so laptops render smoothly
-  if (introPlaying || !reflectionsEnabled || quality === 'LOW') return null;
+  // Skip full-screen post-processing during intro flyover or while Grand Cinema renders its live alpha-cutout video screen
+  const cinemaVideoCutoutActive =
+    activeInteriorId === 'grand-cinema' && cinemaScreenMode === 'feature' && cinemaCurtainsOpen;
+  if (introPlaying || !reflectionsEnabled || quality === 'LOW' || cinemaVideoCutoutActive) return null;
 
   return (
     <EffectComposer multisampling={antiAliasing ? 2 : 0}>

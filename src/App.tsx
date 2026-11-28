@@ -31,6 +31,7 @@ import { IntroCameraRig, IntroCinematicOverlay } from './ui/IntroCinematic';
 import { HUD } from './ui/HUD';
 import { TouchControls } from './ui/TouchControls';
 import { InteriorScene } from './interiors/InteriorScene';
+import { CinemaVideoOverlay } from './interiors/CinemaVideoOverlay';
 
 const FullMapModal = lazy(() =>
   import('./ui/FullMapModal').then((m) => ({ default: m.FullMapModal })),
@@ -59,7 +60,7 @@ class WebGLErrorBoundary extends Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="flex h-screen w-screen flex-col items-center justify-center bg-[#0b1018] p-6 text-center text-white">
+        <div className="fixed inset-0 flex h-dvh w-screen flex-col items-center justify-center overflow-hidden bg-[#0b1018] p-6 text-center text-white">
           <h1 className="font-display text-2xl font-bold tracking-wider text-[#ffc23a] uppercase">
             WebGL Renderer Unavailable
           </h1>
@@ -172,11 +173,34 @@ function AdaptiveQuality() {
   return null;
 }
 
+function ViewportSync() {
+  const { gl, camera } = useThree();
+
+  useEffect(() => {
+    const syncViewport = () => {
+      const w = Math.max(1, window.innerWidth);
+      const h = Math.max(1, window.innerHeight);
+      gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      gl.setSize(w, h, false);
+      if (camera instanceof THREE.PerspectiveCamera) {
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+    };
+    syncViewport();
+    window.addEventListener('resize', syncViewport);
+    return () => window.removeEventListener('resize', syncViewport);
+  }, [gl, camera]);
+
+  return null;
+}
+
 function CityWorldScene() {
   const activeInteriorId = useGameStore((s) => s.activeInteriorId);
 
   return (
     <>
+      <ViewportSync />
       <AdaptiveQuality />
       <FramePacer />
       <IntroCameraRig />
@@ -211,10 +235,7 @@ function CityWorldScene() {
 export function App() {
   const shadowsEnabled = useGameStore((s) => s.shadowsEnabled);
   const antiAliasing = useGameStore((s) => s.antiAliasing);
-  const renderScale = useGameStore((s) => s.renderScale);
-  const quality = useGameStore((s) => s.quality);
-
-  const maxDpr = quality === 'ULTRA' ? 1.5 : quality === 'LOW' ? 0.85 : 1.25;
+  const pixelRatio = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1;
 
   useEffect(() => {
     void hydrateResidentMemory();
@@ -230,22 +251,31 @@ export function App() {
 
   return (
     <WebGLErrorBoundary>
-      <div className="relative h-screen w-screen overflow-hidden bg-[#0b1018]">
-        <Canvas
-          shadows={shadowsEnabled ? 'percentage' : false}
-          dpr={Math.min(maxDpr, window.devicePixelRatio * renderScale)}
-          camera={{ fov: 60, near: 2.0, far: 2800, position: [60, 170, -150] }}
-          gl={{
-            antialias: antiAliasing,
-            powerPreference: 'high-performance',
-            toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.04,
-          }}
-        >
-          <Suspense fallback={null}>
-            <CityWorldScene />
-          </Suspense>
-        </Canvas>
+      <div className="fixed inset-0 h-dvh w-screen overflow-hidden bg-[#0b1018]">
+        <div className="relative z-[1] h-full w-full isolate overflow-hidden">
+          <div id="cinema-video-layer" className="pointer-events-none fixed inset-0 z-[1] overflow-hidden">
+            <CinemaVideoOverlay />
+          </div>
+          <div className="relative z-[2] h-full w-full">
+            <Canvas
+              shadows={shadowsEnabled ? 'percentage' : false}
+              dpr={pixelRatio}
+              style={{ width: '100%', height: '100%', display: 'block' }}
+              camera={{ fov: 60, near: 2.0, far: 2800, position: [60, 170, -150] }}
+              gl={{
+                antialias: antiAliasing,
+                alpha: true,
+                powerPreference: 'high-performance',
+                toneMapping: THREE.ACESFilmicToneMapping,
+                toneMappingExposure: 1.04,
+              }}
+            >
+              <Suspense fallback={null}>
+                <CityWorldScene />
+              </Suspense>
+            </Canvas>
+          </div>
+        </div>
 
         <IntroCinematicOverlay />
         <SpeechBubblesOverlay />

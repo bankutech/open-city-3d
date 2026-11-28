@@ -355,6 +355,28 @@ function LandmarkModel({ dest, introPlaying }: { dest: BuildingDestination; intr
           emissiveIntensity={0.95}
         />
 
+        {dest.exteriorStyle === 'art-deco-cinema' && (
+          <group>
+            {/* Illuminated Art Deco Marquee Bulb Strips & Red Carpet Plaza Runner */}
+            {[-5.6, -4.2, -2.8, -1.4, 0, 1.4, 2.8, 4.2, 5.6].map((bx) => (
+              <mesh key={`bulb-${bx}`} position={[bx, 5.38, 4.75]}>
+                <sphereGeometry args={[0.14, 8, 8]} />
+                <meshBasicMaterial color="#fde68a" />
+              </mesh>
+            ))}
+            <mesh position={[0, 0.21, 2.6]} receiveShadow>
+              <boxGeometry args={[3.4, 0.03, 5.2]} />
+              <meshStandardMaterial color="#881337" roughness={0.88} />
+            </mesh>
+            {[-1.72, 1.72].map((rx) => (
+              <mesh key={`rc-${rx}`} position={[rx, 0.22, 2.6]}>
+                <boxGeometry args={[0.08, 0.04, 5.2]} />
+                <meshStandardMaterial color="#d4af37" metalness={0.85} roughness={0.25} />
+              </mesh>
+            ))}
+          </group>
+        )}
+
         {!introPlaying && (
           <mesh ref={ringRef} position={[0, 0.16, 4.4]} rotation={[-Math.PI / 2, 0, 0]}>
             <ringGeometry args={[2.1, 2.45, 32]} />
