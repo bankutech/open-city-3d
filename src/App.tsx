@@ -36,6 +36,7 @@ import { CinemaVideoOverlay } from './interiors/CinemaVideoOverlay';
 const FullMapModal = lazy(() =>
   import('./ui/FullMapModal').then((m) => ({ default: m.FullMapModal })),
 );
+import { GroceryPanel } from './ui/GroceryPanel';
 const SettingsMenu = lazy(() =>
   import('./ui/SettingsMenu').then((m) => ({ default: m.SettingsMenu })),
 );
@@ -284,6 +285,7 @@ export function App() {
         <Suspense fallback={null}>
           <FullMapModal />
           <SettingsMenu />
+          <GroceryPanel />
           <WebsiteBrowserModal />
           <DreamHouseInspector />
         </Suspense>

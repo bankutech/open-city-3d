@@ -1,0 +1,140 @@
+import { useEffect } from 'react';
+import { GROCERY_CATALOG, GROCERY_TAX_RATE, formatCents } from '../economy/groceryCatalog';
+import { buildReceipt } from '../economy/groceryCart';
+import { useGroceryStore } from '../store/useGroceryStore';
+
+const AISLE_LABELS: Record<string, string> = {
+  staples: 'Staples',
+  dairy: 'Dairy & Eggs',
+  produce: 'Produce',
+  drinks: 'Drinks',
+  snacks: 'Snacks',
+  household: 'Household',
+};
+
+/** Shop panel for the City Grocery. Toggled with G, closed with Esc. */
+export function GroceryPanel() {
+  const panelOpen = useGroceryStore((s) => s.panelOpen);
+  const setPanelOpen = useGroceryStore((s) => s.setPanelOpen);
+  const basket = useGroceryStore((s) => s.basket);
+  const cashCents = useGroceryStore((s) => s.cashCents);
+  const inventory = useGroceryStore((s) => s.inventory);
+  const lastError = useGroceryStore((s) => s.lastError);
+  const receipts = useGroceryStore((s) => s.receipts);
+  const addItem = useGroceryStore((s) => s.addItem);
+  const setItemQuantity = useGroceryStore((s) => s.setItemQuantity);
+  const checkoutBasket = useGroceryStore((s) => s.checkoutBasket);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
+      if (e.code === 'KeyG' && !e.repeat) {
+        setPanelOpen(!useGroceryStore.getState().panelOpen);
+      } else if (e.code === 'Escape' && useGroceryStore.getState().panelOpen) {
+        setPanelOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [setPanelOpen]);
+
+  if (!panelOpen) return null;
+
+  const receipt = buildReceipt(basket, 0, 'preview');
+  const lastReceipt = receipts[0];
+
+  return (
+    <div
+      role="dialog"
+      aria-label="City Grocery"
+      className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col gap-3 overflow-y-auto border-l border-white/10 bg-[#0b1018]/95 p-5 text-[#eef2f8] shadow-2xl backdrop-blur"
+    >
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="font-semibold tracking-wide">City Grocery</h2>
+          <p className="text-xs text-white/60">Cash {formatCents(cashCents)} · Press G or Esc to close</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setPanelOpen(false)}
+          className="rounded border border-white/15 px-2 py-1 text-sm hover:bg-white/10"
+        >
+          Close
+        </button>
+      </div>
+
+      {Object.keys(AISLE_LABELS).map((aisle) => (
+        <section key={aisle} className="flex flex-col gap-1">
+          <h3 className="text-xs uppercase tracking-widest text-amber-300/80">{AISLE_LABELS[aisle]}</h3>
+          {GROCERY_CATALOG.filter((p) => p.aisle === aisle).map((p) => (
+            <div key={p.id} className="flex items-center justify-between rounded border border-white/10 px-3 py-2">
+              <div>
+                <div className="text-sm">{p.name}</div>
+                <div className="text-xs text-white/50">
+                  {p.unit} · {formatCents(p.priceCents)} · owned {inventory[p.id] ?? 0}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => addItem(p.id)}
+                className="rounded border border-white/15 px-3 py-1 text-sm hover:bg-white/10"
+              >
+                Add
+              </button>
+            </div>
+          ))}
+        </section>
+      ))}
+
+      <section className="flex flex-col gap-2 border-t border-white/10 pt-3">
+        <h3 className="text-xs uppercase tracking-widest text-amber-300/80">Basket</h3>
+        {Object.keys(basket).length === 0 && <p className="text-sm text-white/50">Basket is empty.</p>}
+        {Object.entries(basket).map(([id, qty]) => {
+          const product = GROCERY_CATALOG.find((p) => p.id === id);
+          if (!product) return null;
+          return (
+            <div key={id} className="flex items-center justify-between text-sm">
+              <span>{product.name}</span>
+              <span className="flex items-center gap-2">
+                <button type="button" aria-label={`Remove one ${product.name}`} onClick={() => setItemQuantity(id, qty - 1)} className="rounded border border-white/15 px-2">-</button>
+                <span>{qty}</span>
+                <button type="button" aria-label={`Add one ${product.name}`} onClick={() => setItemQuantity(id, qty + 1)} className="rounded border border-white/15 px-2">+</button>
+                <span className="w-20 text-right">{formatCents(product.priceCents * qty)}</span>
+              </span>
+            </div>
+          );
+        })}
+        {receipt && (
+          <div className="flex flex-col gap-1 text-sm text-white/80">
+            <div className="flex justify-between"><span>Subtotal</span><span>{formatCents(receipt.subtotalCents)}</span></div>
+            <div className="flex justify-between"><span>Tax ({Math.round(GROCERY_TAX_RATE * 100)}%)</span><span>{formatCents(receipt.taxCents)}</span></div>
+            <div className="flex justify-between font-semibold"><span>Total</span><span>{formatCents(receipt.subtotalCents + receipt.taxCents)}</span></div>
+          </div>
+        )}
+        {lastError && <p role="alert" className="text-sm text-rose-300">{lastError}</p>}
+        <button
+          type="button"
+          onClick={() => checkoutBasket()}
+          disabled={Object.keys(basket).length === 0}
+          className="rounded border border-amber-300/60 bg-amber-300/10 px-3 py-2 text-sm font-semibold text-amber-200 hover:bg-amber-300/20 disabled:opacity-40"
+        >
+          Pay and take items
+        </button>
+      </section>
+
+      {lastReceipt && (
+        <section className="flex flex-col gap-1 border-t border-white/10 pt-3 text-xs text-white/70">
+          <h3 className="uppercase tracking-widest text-amber-300/80">Last receipt · {lastReceipt.id}</h3>
+          {lastReceipt.lines.map((l) => (
+            <div key={l.productId} className="flex justify-between">
+              <span>{l.quantity} × {l.name}</span>
+              <span>{formatCents(l.lineCents)}</span>
+            </div>
+          ))}
+          <div className="flex justify-between font-semibold"><span>Paid</span><span>{formatCents(lastReceipt.totalCents)}</span></div>
+        </section>
+      )}
+    </div>
+  );
+}
