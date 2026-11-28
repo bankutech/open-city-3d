@@ -139,13 +139,9 @@ function GroceryStoreShell({ lot }: { lot: CivicLot }) {
   );
 }
 
-function InteractiveLotScene({ lot }: { lot: CivicLot }) {
-  useShopProximity(lot);
-  return <GroceryStoreShell lot={lot} />;
-}
-
 function CivicLotScene({ lot }: { lot: CivicLot }) {
-  if (lot.interactive) return <InteractiveLotScene lot={lot} />;
+  useShopProximity(lot);
+  if (lot.kind === 'supermarket') return <GroceryStoreShell lot={lot} />;
   return <CivicKindShell lot={lot} />;
 }
 

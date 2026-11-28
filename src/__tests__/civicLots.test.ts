@@ -107,3 +107,27 @@ describe('shop proximity state', () => {
     expect(useGroceryStore.getState().nearShop).toBeNull();
   });
 });
+
+import { CIVIC_KIND_INFO, getCivicKindInfo } from '../config/civicLots';
+
+describe('door information for every civic building', () => {
+  it('has hours and at least one service for every kind', () => {
+    for (const lot of CIVIC_LOTS) {
+      const info = getCivicKindInfo(lot.kind);
+      expect(info.label.length, lot.id).toBeGreaterThan(0);
+      expect(info.hours.length, lot.id).toBeGreaterThan(0);
+      expect(info.services.length, lot.id).toBeGreaterThan(0);
+    }
+  });
+
+  it('covers every kind in the data table', () => {
+    for (const lot of CIVIC_LOTS) expect(CIVIC_KIND_INFO[lot.kind], lot.kind).toBeDefined();
+  });
+
+  it('opens and closes the info card through the store', () => {
+    useGroceryStore.getState().setInfoFor('hospital-480-480');
+    expect(useGroceryStore.getState().infoFor).toBe('hospital-480-480');
+    useGroceryStore.getState().setInfoFor(null);
+    expect(useGroceryStore.getState().infoFor).toBeNull();
+  });
+});

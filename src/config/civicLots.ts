@@ -285,3 +285,36 @@ export function hasCivicLotOnBlock(bx: number, bz: number): boolean {
 export function civicLotDoorPoint(lot: CivicLot): [number, number] {
   return [lot.blockX, lot.blockZ + lot.doorOffsetZ - 1.5];
 }
+
+export interface CivicKindInfo {
+  label: string;
+  hours: string;
+  services: readonly string[];
+}
+
+/** Public-facing details shown on the door info card. Fictional names and hours. */
+export const CIVIC_KIND_INFO: Record<CivicKind, CivicKindInfo> = {
+  supermarket: { label: 'Supermarket', hours: '07:00 – 22:00', services: ['Groceries', 'Fresh produce', 'Household goods', 'Checkout'] },
+  hospital: { label: 'General Hospital', hours: '24 hours', services: ['Emergency department', 'Outpatient clinic', 'Pharmacy', 'Maternity ward'] },
+  'police-station': { label: 'Police Station', hours: '24 hours', services: ['Report a crime', 'Lost property', 'Traffic enquiries'] },
+  'fire-station': { label: 'Fire Station', hours: '24 hours', services: ['Emergency response', 'Fire safety checks'] },
+  restaurant: { label: 'Restaurant', hours: '11:30 – 23:00', services: ['Dine-in', 'Takeaway', 'Private dining'] },
+  cafe: { label: 'Coffee House', hours: '06:30 – 20:00', services: ['Coffee and tea', 'Pastries', 'Free Wi-Fi'] },
+  'shopping-mall': { label: 'Shopping Mall', hours: '10:00 – 21:30', services: ['Fashion', 'Electronics', 'Food court', 'Cinema'] },
+  school: { label: 'Primary School', hours: '08:00 – 15:30 (weekdays)', services: ['Classrooms', 'Playground', 'Library'] },
+  apartments: { label: 'Apartment Complex', hours: 'Residents only', services: ['Residential units', 'Shared garden'] },
+  hotel: { label: 'Hotel', hours: '24 hours', services: ['Check-in', 'Rooms', 'Restaurant', 'Concierge'] },
+  office: { label: 'Office Tower', hours: '08:30 – 18:00 (weekdays)', services: ['Corporate offices', 'Coworking'] },
+  bank: { label: 'Bank', hours: '10:00 – 16:00 (weekdays)', services: ['Accounts', 'ATM', 'Loans'] },
+  'petrol-station': { label: 'Petrol Station', hours: '05:00 – 00:00', services: ['Fuel', 'Air and water', 'Convenience store'] },
+  park: { label: 'Public Park', hours: '06:00 – 21:00', services: ['Walking paths', 'Benches', 'Pond'] },
+  'bus-stop': { label: 'Bus Stop', hours: '05:30 – 23:30', services: ['City bus routes', 'Timetable'] },
+  'railway-station': { label: 'Railway Station', hours: '04:30 – 01:00', services: ['Ticket counter', 'Platforms', 'Waiting area'] },
+  'airport-terminal': { label: 'Airport Terminal', hours: '24 hours', services: ['Check-in', 'Departures', 'Arrivals', 'Lounges'] },
+  'parking-garage': { label: 'Parking Garage', hours: '24 hours', services: ['Short-stay parking', 'Monthly passes'] },
+  industrial: { label: 'Industrial Works', hours: '06:00 – 18:00 (weekdays)', services: ['Manufacturing', 'Warehousing', 'Staff only'] },
+};
+
+export function getCivicKindInfo(kind: CivicKind): CivicKindInfo {
+  return CIVIC_KIND_INFO[kind];
+}

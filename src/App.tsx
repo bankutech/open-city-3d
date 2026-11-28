@@ -37,6 +37,7 @@ const FullMapModal = lazy(() =>
   import('./ui/FullMapModal').then((m) => ({ default: m.FullMapModal })),
 );
 import { GroceryPanel, ShopEntrancePrompt } from './ui/GroceryPanel';
+import { CivicInfoCard } from './ui/CivicInfoCard';
 import { CivicBuildings } from './world/CivicBuildings';
 const SettingsMenu = lazy(() =>
   import('./ui/SettingsMenu').then((m) => ({ default: m.SettingsMenu })),
@@ -289,6 +290,7 @@ export function App() {
           <SettingsMenu />
           <GroceryPanel />
           <ShopEntrancePrompt />
+          <CivicInfoCard />
           <WebsiteBrowserModal />
           <DreamHouseInspector />
         </Suspense>

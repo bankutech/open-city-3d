@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { GROCERY_CATALOG, GROCERY_TAX_RATE, formatCents } from '../economy/groceryCatalog';
 import { buildReceipt } from '../economy/groceryCart';
 import { useGroceryStore } from '../store/useGroceryStore';
+import { getCivicLot } from '../config/civicLots';
 
 const AISLE_LABELS: Record<string, string> = {
   staples: 'Staples',
@@ -143,22 +144,28 @@ export function GroceryPanel() {
 export function ShopEntrancePrompt() {
   const nearShop = useGroceryStore((s) => s.nearShop);
   const panelOpen = useGroceryStore((s) => s.panelOpen);
+  const infoFor = useGroceryStore((s) => s.infoFor);
   const setPanelOpen = useGroceryStore((s) => s.setPanelOpen);
+  const setInfoFor = useGroceryStore((s) => s.setInfoFor);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== 'KeyE' || e.repeat) return;
       const s = useGroceryStore.getState();
-      if (s.nearShop && !s.panelOpen) setPanelOpen(true);
+      if (!s.nearShop || s.panelOpen || s.infoFor) return;
+      if (s.nearShop === 'city-grocery') setPanelOpen(true);
+      else setInfoFor(s.nearShop);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [setPanelOpen]);
+  }, [setPanelOpen, setInfoFor]);
 
-  if (!nearShop || panelOpen) return null;
+  if (!nearShop || panelOpen || infoFor) return null;
+  const lot = getCivicLot(nearShop);
+  const label = nearShop === 'city-grocery' ? 'Enter City Grocery' : `View ${lot?.name ?? 'building'}`;
   return (
     <div className="pointer-events-none fixed bottom-28 left-1/2 z-40 -translate-x-1/2 rounded border border-amber-300/50 bg-[#0b1018]/85 px-4 py-2 text-sm text-amber-200 shadow-lg">
-      <span className="font-semibold">E</span> · Enter City Grocery
+      <span className="font-semibold">E</span> · {label}
     </div>
   );
 }
