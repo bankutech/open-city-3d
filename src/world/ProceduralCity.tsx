@@ -936,7 +936,7 @@ export function ProceduralCity() {
       )}
 
       {rooftops.length > 0 && (
-        <instancedMesh ref={rooftopRef} args={[undefined, undefined, rooftops.length]} castShadow={shadowsEnabled && !introPlaying} frustumCulled={false}>
+        <instancedMesh ref={rooftopRef} args={[undefined, undefined, rooftops.length]} frustumCulled={false}>
           <boxGeometry args={[1, 1, 1]} />
           <meshStandardMaterial color="#4b5563" roughness={0.7} metalness={0.35} />
         </instancedMesh>
@@ -993,7 +993,7 @@ export function ProceduralCity() {
       )}
 
       {mergedFenceGeo && (
-        <mesh geometry={mergedFenceGeo} castShadow={shadowsEnabled && !introPlaying} receiveShadow>
+        <mesh geometry={mergedFenceGeo} receiveShadow>
           <meshStandardMaterial vertexColors roughness={0.72} />
         </mesh>
       )}
@@ -1007,7 +1007,7 @@ export function ProceduralCity() {
       )}
 
       {mergedHedgeGeo && (
-        <mesh geometry={mergedHedgeGeo} castShadow={shadowsEnabled && !introPlaying} receiveShadow>
+        <mesh geometry={mergedHedgeGeo} receiveShadow>
           <meshStandardMaterial vertexColors roughness={0.9} />
         </mesh>
       )}
@@ -1075,11 +1075,11 @@ export function ProceduralCity() {
 
       {palms.length > 0 && (
         <>
-          <instancedMesh ref={palmTrunkRef} args={[undefined, undefined, palms.length]} castShadow={shadowsEnabled && !introPlaying} frustumCulled={false}>
+          <instancedMesh ref={palmTrunkRef} args={[undefined, undefined, palms.length]} frustumCulled={false}>
             <cylinderGeometry args={[0.19, 0.4, 7.6, 7]} />
             <meshStandardMaterial color="#6b5642" roughness={0.9} />
           </instancedMesh>
-          <instancedMesh ref={palmCrownRef} args={[palmCanopyGeo, undefined, palms.length]} castShadow={shadowsEnabled && !introPlaying} frustumCulled={false}>
+          <instancedMesh ref={palmCrownRef} args={[palmCanopyGeo, undefined, palms.length]} frustumCulled={false}>
             <meshStandardMaterial color="#3c7340" roughness={0.76} side={THREE.DoubleSide} />
           </instancedMesh>
         </>
@@ -1105,7 +1105,7 @@ export function ProceduralCity() {
       )}
 
       {containers.length > 0 && (
-        <instancedMesh ref={containerRef} args={[undefined, undefined, containers.length]} castShadow={shadowsEnabled && !introPlaying} receiveShadow frustumCulled={false}>
+        <instancedMesh ref={containerRef} args={[undefined, undefined, containers.length]} receiveShadow frustumCulled={false}>
           <boxGeometry args={[1, 1, 1]} />
           <meshStandardMaterial map={textures.industrialMap} roughness={0.62} metalness={0.35} />
         </instancedMesh>

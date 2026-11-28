@@ -50,21 +50,17 @@ canvas {
 /* Sharp GTA VI / Mirror's Edge architectural HUD containers (zero bubbly pills) */
 .hud-panel,
 .hud-arch {
-  background: var(--hud-bg);
+  background: rgba(7, 11, 18, 0.90);
   border: 1px solid var(--hud-border);
   border-radius: 2px;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.48);
 }
 
 .hud-pill,
 .hud-arch-strip {
-  background: rgba(7, 11, 18, 0.8);
+  background: rgba(7, 11, 18, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 2px;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.42);
 }
 

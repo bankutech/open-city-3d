@@ -73,10 +73,10 @@ describe('Airport passenger lifecycle, PA announcer & big jet spacing', () => {
     }
   });
 
-  it('detects player proximity near Mega-Airport, Coastal Airport exterior, and airport interior', () => {
+  it('detects player proximity near Mega-Airport and airport interior only', () => {
     expect(isPlayerNearAirport(-650, -60, null)).toBe(true);
-    expect(isPlayerNearAirport(240, -240, null)).toBe(true);
-    expect(isPlayerNearAirport(0, 0, 'airport-terminal-240--240')).toBe(true);
+    expect(isPlayerNearAirport(240, -240, null)).toBe(false);
+    expect(isPlayerNearAirport(0, 0, 'fac-freecity-intl-airport')).toBe(true);
     expect(isPlayerNearAirport(0, 56, null)).toBe(false);
   });
 

@@ -6,6 +6,8 @@ import { getSurfaceHeight } from '../config/cityLayout';
 import { resolveWorldMovement } from '../physics/cityCollision';
 import { useGameStore } from '../store/useGameStore';
 import { clampDelta } from '../utils/frameDelta';
+import { liveEmergencySirens } from './liveMotion';
+import { choosePursuitHeading } from './policeSteering';
 import { VehicleBodyMesh, type VehicleLiveAnim } from './VehicleModels';
 
 interface CruiserState {
@@ -96,6 +98,7 @@ export function PolicePursuitSystem() {
     if (!policePursuitActive) {
       arrestChargeRef.current = 0;
       resistEscalatedRef.current = false;
+      liveEmergencySirens.length = 0;
       return;
     }
     const { playerPos } = useGameStore.getState();
@@ -121,6 +124,9 @@ export function PolicePursuitSystem() {
     sirenTimerRef.current = 0;
     resistEscalatedRef.current = false;
     audioEngine.playSirenPulse();
+    return () => {
+      liveEmergencySirens.length = 0;
+    };
   }, [policePursuitActive]);
 
   useFrame((_, rawDelta) => {
@@ -141,6 +147,7 @@ export function PolicePursuitSystem() {
     }
 
     let nearestDist = Infinity;
+    liveEmergencySirens.length = 0;
 
     cruisers.current.forEach((c, i) => {
       const dx = px - c.x;
@@ -148,16 +155,24 @@ export function PolicePursuitSystem() {
       const dist = Math.hypot(dx, dz);
       nearestDist = Math.min(nearestDist, dist);
 
-      const targetYaw = Math.atan2(dx, dz);
+      const cy = getSurfaceHeight(c.x, c.z, py);
+      const targetYaw = choosePursuitHeading(
+        c.x,
+        c.z,
+        px,
+        pz,
+        cy,
+        c.yaw,
+        (nx, nz, probeY) => resolveWorldMovement(nx, nz, 1.85, probeY)[2],
+      );
       let yawDiff = targetYaw - c.yaw;
       while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
       while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
-      c.yaw += yawDiff * Math.min(1, dt * 4.5);
+      c.yaw += yawDiff * Math.min(1, dt * 5.2);
 
       const desiredSpeed = dist > 9.5 ? cruiserMaxSpeed : dist > 5.0 ? cruiserMaxSpeed * 0.45 : 0;
       c.speed += (desiredSpeed - c.speed) * Math.min(1, dt * 4.2);
 
-      const cy = getSurfaceHeight(c.x, c.z, py);
       const step = c.speed * dt;
       const [rx, rz, blocked] = resolveWorldMovement(
         c.x + Math.sin(c.yaw) * step,
@@ -166,11 +181,12 @@ export function PolicePursuitSystem() {
         cy,
       );
       if (blocked && dist > 12) {
-        c.yaw += 0.9 * dt * 4;
+        c.yaw += (i % 2 === 0 ? 1 : -1) * 1.15 * dt * 4;
       }
       c.x = rx;
       c.z = rz;
       const ny = getSurfaceHeight(rx, rz, cy);
+      liveEmergencySirens.push({ x: rx, y: ny, z: rz });
 
       const anim = cruiserAnims.current[i];
       if (anim) {

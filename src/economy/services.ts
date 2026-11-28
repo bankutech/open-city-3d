@@ -23,7 +23,6 @@ const SERVICES: Record<string, ServiceDef[]> = {
   'railway-station': [{ id: 'rail-ticket', label: 'Rail ticket', kind: 'ticket', priceDollars: 12, detail: 'Intercity seat' }],
   'bus-terminal': [{ id: 'bus-ticket', label: 'Intercity bus ticket', kind: 'ticket', priceDollars: 9, detail: 'Coach seat' }],
   airport: [{ id: 'flight-booking', label: 'Flight booking', kind: 'booking', priceDollars: 180, detail: 'Domestic one-way flight' }],
-  'airport-terminal': [{ id: 'flight-booking', label: 'Flight booking', kind: 'booking', priceDollars: 180, detail: 'Domestic one-way flight' }],
   // Hotels and stays
   hotel: [
     { id: 'room-1n', label: 'Room · 1 night', kind: 'booking', priceDollars: 120, detail: 'Standard room' },
@@ -114,7 +113,7 @@ export const NETWORK_SUBTYPES: Record<'metro' | 'rail' | 'bus' | 'air', readonly
   metro: ['metro-station'],
   rail: ['railway-station'],
   bus: ['bus-terminal'],
-  air: ['airport', 'airport-terminal'],
+  air: ['airport'],
 };
 
 /** Reward for admission to a venue, paid to the recreation wellbeing score. */

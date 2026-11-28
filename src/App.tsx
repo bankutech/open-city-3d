@@ -8,6 +8,7 @@ import {
 } from './store/useGameStore';
 import { audioEngine } from './audio/AudioEngine';
 import { clampDelta } from './utils/frameDelta';
+import { detectSoftwareGl } from './utils/glCaps';
 import { AtmosphereSystem } from './world/AtmosphereSystem';
 import { WeatherSystem } from './world/WeatherSystem';
 import { TerrainAndRoads } from './world/TerrainAndRoads';
@@ -83,17 +84,25 @@ class WebGLErrorBoundary extends Component<
   }
 }
 
-function FramePacer() {
+function FramePacer({ isSoftGl }: { isSoftGl: boolean }) {
   const fpsLimit = useGameStore((s) => s.fpsLimit);
   const sceneInactive = useGameStore((s) => Boolean(s.websiteOverlay || s.isMapOpen || s.isPaused));
   const clock = useThree((s) => s.clock);
+  const gl = useThree((s) => s.gl);
   const setFrameloop = useThree((s) => s.setFrameloop);
   const advance = useThree((s) => s.advance);
   const simTimeRef = useRef(0);
 
   useEffect(() => {
-    const target = sceneInactive ? Math.min(fpsLimit, 20) : fpsLimit;
-    if (target >= 120) {
+    const target = isSoftGl
+      ? sceneInactive
+        ? 10
+        : Math.min(fpsLimit, 18)
+      : sceneInactive
+        ? Math.min(fpsLimit, 20)
+        : fpsLimit;
+
+    if (!isSoftGl && target >= 120) {
       setFrameloop('always');
       clock.elapsedTime = simTimeRef.current;
       return;
@@ -104,10 +113,23 @@ function FramePacer() {
     clock.elapsedTime = simTimeRef.current;
     let raf = 0;
     let lastTime = performance.now();
+    let pendingSync: WebGLSync | null = null;
+    const rawCtx = isSoftGl ? gl.getContext() : null;
+    const gl2 = rawCtx && 'fenceSync' in rawCtx ? (rawCtx as WebGL2RenderingContext) : null;
 
-    const minInterval = 1000 / target - 2.5;
+    const minInterval = 1000 / Math.max(1, target) - 2.5;
 
     const tick = (now: number) => {
+      if (pendingSync && gl2) {
+        const status = gl2.clientWaitSync(pendingSync, 0, 0);
+        if (status === gl2.TIMEOUT_EXPIRED) {
+          raf = requestAnimationFrame(tick);
+          return;
+        }
+        gl2.deleteSync(pendingSync);
+        pendingSync = null;
+      }
+
       const stepMs = now - lastTime;
       if (stepMs < 0) {
         lastTime = now;
@@ -115,14 +137,21 @@ function FramePacer() {
         lastTime = now;
         simTimeRef.current += Math.min(0.1, Math.max(0.001, stepMs * 0.001));
         advance(simTimeRef.current);
+        if (gl2) {
+          pendingSync = gl2.fenceSync(gl2.SYNC_GPU_COMMANDS_COMPLETE, 0);
+          gl2.flush();
+        }
       }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(raf);
+      if (pendingSync && gl2) {
+        gl2.deleteSync(pendingSync);
+      }
     };
-  }, [fpsLimit, sceneInactive, clock, setFrameloop, advance]);
+  }, [fpsLimit, sceneInactive, isSoftGl, clock, gl, setFrameloop, advance]);
 
   return null;
 }
@@ -180,14 +209,16 @@ function AdaptiveQuality() {
   return null;
 }
 
-function ViewportSync() {
+function ViewportSync({ isSoftGl }: { isSoftGl: boolean }) {
   const { gl, camera } = useThree();
+  const renderScale = useGameStore((s) => s.renderScale);
 
   useEffect(() => {
     const syncViewport = () => {
       const w = Math.max(1, window.innerWidth);
       const h = Math.max(1, window.innerHeight);
-      gl.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      const dpr = isSoftGl ? 1 : Math.min(window.devicePixelRatio || 1, 2) * renderScale;
+      gl.setPixelRatio(Math.max(0.5, dpr));
       gl.setSize(w, h, false);
       if (camera instanceof THREE.PerspectiveCamera) {
         camera.aspect = w / h;
@@ -197,19 +228,19 @@ function ViewportSync() {
     syncViewport();
     window.addEventListener('resize', syncViewport);
     return () => window.removeEventListener('resize', syncViewport);
-  }, [gl, camera]);
+  }, [gl, camera, renderScale, isSoftGl]);
 
   return null;
 }
 
-function CityWorldScene() {
+function CityWorldScene({ isSoftGl }: { isSoftGl: boolean }) {
   const activeInteriorId = useGameStore((s) => s.activeInteriorId);
 
   return (
     <>
-      <ViewportSync />
+      <ViewportSync isSoftGl={isSoftGl} />
       <AdaptiveQuality />
-      <FramePacer />
+      <FramePacer isSoftGl={isSoftGl} />
       <IntroCameraRig />
       {!activeInteriorId ? (
         <>
@@ -247,7 +278,13 @@ function CityWorldScene() {
 export function App() {
   const shadowsEnabled = useGameStore((s) => s.shadowsEnabled);
   const antiAliasing = useGameStore((s) => s.antiAliasing);
-  const pixelRatio = typeof window !== 'undefined' ? Math.min(window.devicePixelRatio || 1, 2) : 1;
+  const renderScale = useGameStore((s) => s.renderScale);
+  const introPlaying = useGameStore((s) => s.introPlaying);
+  const isSoftGl = detectSoftwareGl();
+  const pixelRatio =
+    isSoftGl || typeof window === 'undefined'
+      ? 1
+      : Math.max(0.5, Math.min(window.devicePixelRatio || 1, 2) * renderScale);
 
   useEffect(() => {
     void hydrateResidentMemory();
@@ -263,27 +300,32 @@ export function App() {
 
   return (
     <WebGLErrorBoundary>
-      <div className="fixed inset-0 h-dvh w-screen overflow-hidden bg-[#0b1018]">
+      <div
+        data-testid="city-app-root"
+        data-state={introPlaying ? 'intro' : 'playing'}
+        className="fixed inset-0 h-dvh w-screen overflow-hidden bg-[#0b1018]"
+      >
         <div className="relative z-[1] h-full w-full isolate overflow-hidden">
           <div id="cinema-video-layer" className="pointer-events-none fixed inset-0 z-[1] overflow-hidden">
             <CinemaVideoOverlay />
           </div>
           <div className="relative z-[2] h-full w-full">
             <Canvas
-              shadows={shadowsEnabled ? 'percentage' : false}
+              shadows={shadowsEnabled && !isSoftGl}
               dpr={pixelRatio}
               style={{ width: '100%', height: '100%', display: 'block' }}
               camera={{ fov: 60, near: 2.0, far: 2800, position: [60, 170, -150] }}
               gl={{
-                antialias: antiAliasing,
-                alpha: true,
+                antialias: antiAliasing && !isSoftGl,
+                alpha: false,
+                stencil: false,
                 powerPreference: 'high-performance',
                 toneMapping: THREE.ACESFilmicToneMapping,
-                toneMappingExposure: 1.04,
+                toneMappingExposure: 1.06,
               }}
             >
               <Suspense fallback={null}>
-                <CityWorldScene />
+                <CityWorldScene isSoftGl={isSoftGl} />
               </Suspense>
             </Canvas>
           </div>

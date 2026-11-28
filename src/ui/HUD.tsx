@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
+  Briefcase,
   Camera,
   Cloud,
   CloudLightning,
@@ -17,7 +18,7 @@ import {
   Volume2,
   X,
 } from 'lucide-react';
-import { BUILDING_DESTINATIONS } from '../config/destinations';
+import { BUILDING_DESTINATIONS, DESTINATIONS_URLS } from '../config/destinations';
 import { ALL_CITY_PLACES, getCityPlaceById } from '../config/cityPlaces';
 import { DREAM_HOUSE_ROOMS } from '../config/dreamHouseData';
 import { CINEMA_QUICK_SPOTS } from '../interiors/cinemaLayout';
@@ -213,6 +214,7 @@ export function HUD() {
 
   const setMapOpen = useGameStore((s) => s.setMapOpen);
   const setPaused = useGameStore((s) => s.setPaused);
+  const openWebsiteOverlay = useGameStore((s) => s.openWebsiteOverlay);
   const setCameraPerspective = useGameStore((s) => s.setCameraPerspective);
   const exitBuilding = useGameStore((s) => s.exitBuilding);
   const cycleMusicStation = useGameStore((s) => s.cycleMusicStation);
@@ -355,7 +357,7 @@ export function HUD() {
         <button
           type="button"
           onClick={() => togglePhotoMode()}
-          className="font-mono-hud pointer-events-auto inline-flex items-center gap-2 rounded-[2px] border border-[#ffc23a]/50 bg-black/75 px-3.5 py-2 text-[11px] font-bold tracking-wider text-white uppercase backdrop-blur-sm hover:border-[#ffc23a]"
+          className="font-mono-hud pointer-events-auto inline-flex items-center gap-2 rounded-[2px] border border-[#ffc23a]/50 bg-black/90 px-3.5 py-2 text-[11px] font-bold tracking-wider text-white uppercase hover:border-[#ffc23a]"
         >
           <Camera className="h-3.5 w-3.5 text-[#ffc23a]" />
           PHOTO MODE · [P] RESTORE HUD
@@ -392,7 +394,7 @@ export function HUD() {
       )}
 
       {transitionLabel && (
-        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-[#05080e]/90 backdrop-blur-md">
+        <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-[#05080e]/95">
           <div className="border-l-2 border-[#ffc23a] pl-5 text-left">
             <div className="font-mono-hud text-[11px] font-medium tracking-[0.26em] text-[#ffc23a] uppercase">
               FREECITY // TRANSIT
@@ -748,6 +750,27 @@ export function HUD() {
                 </button>
               </>
             )}
+
+            <button
+              type="button"
+              onClick={() => {
+                audioEngine.resume();
+                audioEngine.playUiConfirm();
+                openWebsiteOverlay({
+                  title: 'Sagnik Mitra — Portfolio & Resume',
+                  subtitle: 'AI & Full-Stack Engineering Portfolio',
+                  url: DESTINATIONS_URLS.personalWebsite,
+                  kind: 'portfolio-section',
+                  section: 'about',
+                });
+              }}
+              title="Open Portfolio, Projects, Resume & Contact"
+              aria-label="Open portfolio and resume"
+              className="font-mono-hud game-btn !px-2 text-[11px] font-medium tracking-[0.1em] uppercase sm:!px-3"
+            >
+              <Briefcase className="h-4 w-4 text-[#ffc23a] sm:h-3.5 sm:w-3.5" />
+              <span className="hidden sm:inline">Portfolio</span>
+            </button>
 
             <button
               type="button"

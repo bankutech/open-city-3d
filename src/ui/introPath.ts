@@ -26,7 +26,7 @@ const CINEMATIC_WAYPOINTS: ReadonlyArray<{
   { pos: [610, 52, 230], look: [695, 5, 35] },
   // 6: Banking past Drift Raceway Pit Zone & Grandstand straightaway
   { pos: [648, 56, -125], look: [695, 6, 30] },
-  // 7: Gliding past Coastal Airport Terminal & circling widebody sky airliner
+  // 7: Gliding past Eclipse Night Club & East Downtown skyline
   { pos: [295, 86, -295], look: [240, 18, -220] },
   // 8: High panoramic sweep across North Downtown skyline
   { pos: [-110, 138, -375], look: [10, 38, -20] },
@@ -39,7 +39,7 @@ export const INTRO_SHOT_CUES: readonly IntroShotCue[] = [
   { code: 'REEL 02/05', label: 'TIMES SQUARE · CORNER WRAPS & AIRSHIP', startNorm: 0.2, endNorm: 0.4 },
   { code: 'REEL 03/05', label: 'HARBOR MARINA · YACHTS & COASTAL FLOCKS', startNorm: 0.4, endNorm: 0.56 },
   { code: 'REEL 04/05', label: 'EAST DRIFT RACEWAY · PRO CIRCUIT', startNorm: 0.56, endNorm: 0.76 },
-  { code: 'REEL 05/05', label: 'COASTAL TERMINAL · SKYLINE APPROACH', startNorm: 0.76, endNorm: 1.0 },
+  { code: 'REEL 05/05', label: 'ECLIPSE NIGHT CLUB · SKYLINE APPROACH', startNorm: 0.76, endNorm: 1.0 },
 ];
 
 export function getIntroShotCue(norm: number): IntroShotCue {

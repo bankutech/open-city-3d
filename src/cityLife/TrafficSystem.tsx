@@ -6,7 +6,14 @@ import { resolveWorldMovement } from '../physics/cityCollision';
 import { useGameStore } from '../store/useGameStore';
 import { clampDelta } from '../utils/frameDelta';
 import { getTrafficSignalPhase } from './trafficSignals';
-import { liveTrafficPoses, livePedestrians, livePlayer } from '../vehicles/liveMotion';
+import {
+  computeSafeFollowDist,
+  evaluateEmergencyYield,
+  isIntersectionOccupied,
+  isTrafficHeadlightsActive,
+  shouldStopForSignal,
+} from './trafficRules';
+import { liveEmergencySirens, liveTrafficPoses, livePedestrians, livePlayer } from '../vehicles/liveMotion';
 import { VehicleBodyMesh, type VehicleLiveAnim } from '../vehicles/VehicleModels';
 
 interface TrafficCarAgent {
@@ -51,6 +58,7 @@ export function TrafficSystem() {
   const activeInteriorId = useGameStore((s) => s.activeInteriorId);
   const introPlaying = useGameStore((s) => s.introPlaying);
   const quality = useGameStore((s) => s.quality);
+  const trafficHeadlightsOn = useGameStore((s) => isTrafficHeadlightsActive(s.timeOfDay, s.weather));
   const groupRefs = useRef<(THREE.Group | null)[]>([]);
 
   const baseCount = quality === 'LOW' ? 18 : quality === 'MEDIUM' ? 28 : 36;
@@ -161,15 +169,27 @@ export function TrafficSystem() {
       let mustStop = tr ? tr.bumpTimer > 0.1 : false;
       const nextInter = ROAD_COORDS.find((r) => {
         const d = (r - a.pos) * a.dir;
-        return d > 11 && d < 23;
+        return d > 8.8 && d < 24.0;
       });
-      const turnInter = ROAD_COORDS.find((r) => Math.abs(a.pos - r) < 2.4 && r >= -420 && r <= 420);
+      const turnInter = ROAD_COORDS.find((r) => Math.abs(a.pos - r) < 2.2 && r >= -420 && r <= 420);
 
       const onExpressway = Boolean(a.expressway);
       if (!onExpressway && nextInter !== undefined && nextInter <= 420 && nextInter >= -420) {
+        const distToInter = (nextInter - a.pos) * a.dir;
         const sig = getTrafficSignalPhase(timeSec, a.axis);
-        if (sig !== 'green') {
+        if (shouldStopForSignal(distToInter, sig, a.speed)) {
           mustStop = true;
+        } else if (sig === 'green') {
+          const interX = a.axis === 'x' ? nextInter : a.roadCoord;
+          const interZ = a.axis === 'x' ? a.roadCoord : nextInter;
+          for (let j = 0; j < activeCount; j++) {
+            if (i === j) continue;
+            const b = agents[j];
+            if (isIntersectionOccupied(interX, interZ, b.x, b.z, b.y, a.y, b.axis, a.axis)) {
+              mustStop = true;
+              break;
+            }
+          }
         }
       }
       if (
@@ -191,13 +211,14 @@ export function TrafficSystem() {
 
       const fwdX = a.axis === 'x' ? a.dir : 0;
       const fwdZ = a.axis === 'z' ? a.dir : 0;
+      const followDist = computeSafeFollowDist(a.speed, a.vehicleClass);
 
       if (Math.abs(playerY - a.y) < 3.2) {
         const dPlayerX = px - a.x;
         const dPlayerZ = pz - a.z;
         const fwdPlayer = dPlayerX * fwdX + dPlayerZ * fwdZ;
         const latPlayer = Math.abs(dPlayerX * fwdZ - dPlayerZ * fwdX);
-        if (fwdPlayer > 1.5 && fwdPlayer < 17 && latPlayer < 3.6) {
+        if (fwdPlayer > 1.5 && fwdPlayer < followDist + 2.5 && latPlayer < 3.5) {
           mustStop = true;
         }
       }
@@ -210,7 +231,7 @@ export function TrafficSystem() {
         const dz = b.z - a.z;
         const fwd = dx * fwdX + dz * fwdZ;
         const lat = Math.abs(dx * fwdZ - dz * fwdX);
-        if (fwd > 0 && fwd < 15 && lat < 3.2) {
+        if (fwd > 0 && fwd < followDist && lat < 3.1) {
           mustStop = true;
           break;
         }
@@ -224,7 +245,7 @@ export function TrafficSystem() {
           const dz = v.position[2] - a.z;
           const fwd = dx * fwdX + dz * fwdZ;
           const lat = Math.abs(dx * fwdZ - dz * fwdX);
-          if (fwd > 0.5 && fwd < 14.5 && lat < 2.55) {
+          if (fwd > 0.5 && fwd < followDist && lat < 2.55) {
             mustStop = true;
             break;
           }
@@ -238,14 +259,19 @@ export function TrafficSystem() {
           const dz = livePedestrians.z[p] - a.z;
           const fwd = dx * fwdX + dz * fwdZ;
           const lat = Math.abs(dx * fwdZ - dz * fwdX);
-          if (fwd > 1.2 && fwd < 12.5 && lat < 2.6) {
+          if (fwd > 1.2 && fwd < 11.5 && lat < 2.6) {
             mustStop = true;
             break;
           }
         }
       }
 
-      const targetSpeed = mustStop ? 0 : a.maxSpeed;
+      const emergencyYield =
+        a.vehicleClass !== 'police' && liveEmergencySirens.length > 0
+          ? evaluateEmergencyYield(a.x, a.z, a.y, liveEmergencySirens)
+          : { yielding: false, extraRightOffset: 0, speedCap: Infinity };
+
+      const targetSpeed = mustStop ? 0 : Math.min(a.maxSpeed, emergencyYield.speedCap);
       a.speed += (targetSpeed - a.speed) * (1 - Math.exp(-(mustStop ? 7.5 : 3.2) * dt));
       a.pos += a.speed * a.dir * dt;
 
@@ -259,7 +285,8 @@ export function TrafficSystem() {
         a.dir = 1;
       }
 
-      const laneOffset = a.dir > 0 ? 2.7 : -2.7;
+      const laneBase = a.dir > 0 ? 2.7 : -2.7;
+      const laneOffset = laneBase + (a.dir > 0 ? emergencyYield.extraRightOffset : -emergencyYield.extraRightOffset);
       let targetX = a.x;
       let targetZ = a.z;
       let targetYaw = a.yaw;
@@ -323,7 +350,7 @@ export function TrafficSystem() {
           <VehicleBodyMesh
             vehicleClass={a.vehicleClass}
             color={a.color}
-            headlightsOn
+            headlightsOn={trafficHeadlightsOn || a.vehicleClass === 'police'}
             aiTraffic
             animRef={animRefs[idx]}
           />

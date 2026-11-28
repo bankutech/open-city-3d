@@ -35,7 +35,7 @@ export function DreamHouseInspector() {
 
     return (
       <div
-        className="fixed inset-0 z-40 flex items-center justify-center bg-black/65 p-3 sm:p-5 backdrop-blur-sm"
+        className="fixed inset-0 z-40 flex items-center justify-center bg-black/85 p-3 sm:p-5"
         role="dialog"
         aria-modal="true"
         aria-label={`Inspect ${skill.name} Trophy`}
@@ -140,7 +140,7 @@ export function DreamHouseInspector() {
 
     return (
       <div
-        className="fixed inset-0 z-40 flex items-center justify-center bg-black/65 p-3 sm:p-5 backdrop-blur-sm"
+        className="fixed inset-0 z-40 flex items-center justify-center bg-black/85 p-3 sm:p-5"
         role="dialog"
         aria-modal="true"
         aria-label={`Inspect ${project.title}`}
@@ -211,7 +211,7 @@ export function DreamHouseInspector() {
 
     return (
       <div
-        className="fixed inset-0 z-40 flex items-center justify-center bg-black/65 p-3 sm:p-5 backdrop-blur-sm"
+        className="fixed inset-0 z-40 flex items-center justify-center bg-black/85 p-3 sm:p-5"
         role="dialog"
         aria-modal="true"
         aria-label={`Inspect ${award.title}`}
@@ -253,7 +253,7 @@ export function DreamHouseInspector() {
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/65 p-3 sm:p-5 backdrop-blur-sm"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/85 p-3 sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-label={`Inspect ${cert.title}`}

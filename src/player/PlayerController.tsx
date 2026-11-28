@@ -638,10 +638,18 @@ export function PlayerController() {
       introWasPlayingRef.current = true;
     } else if (introWasPlayingRef.current) {
       introWasPlayingRef.current = false;
-      introHandoffRef.current = INTRO_HANDOFF_SECONDS;
-      camSmoothPos.current.copy(camera.position);
-      camera.getWorldDirection(tmpVec);
-      camLookSmooth.current.copy(camera.position).addScaledVector(tmpVec, 12);
+      const farAway = camera.position.distanceTo(posRef.current) > 45;
+      introHandoffRef.current = farAway ? 0.35 : INTRO_HANDOFF_SECONDS;
+      if (farAway) {
+        camSmoothPos.current.set(posRef.current.x, posRef.current.y + 4.2, posRef.current.z + 11.5);
+        camLookSmooth.current.set(posRef.current.x, posRef.current.y + 1.8, posRef.current.z);
+        camera.position.copy(camSmoothPos.current);
+        camera.lookAt(camLookSmooth.current);
+      } else {
+        camSmoothPos.current.copy(camera.position);
+        camera.getWorldDirection(tmpVec);
+        camLookSmooth.current.copy(camera.position).addScaledVector(tmpVec, 12);
+      }
     }
     introHandoffRef.current = Math.max(0, introHandoffRef.current - dt);
 

@@ -43,7 +43,7 @@ export function CivicInfoCard() {
     <div
       role="dialog"
       aria-label={lot.name}
-      className="fixed left-1/2 top-1/2 z-50 w-full max-w-sm -translate-x-1/2 -translate-y-1/2 rounded border border-white/15 bg-[#0b1018]/95 p-5 text-[#eef2f8] shadow-2xl backdrop-blur"
+      className="fixed left-1/2 top-1/2 z-50 w-full max-w-sm -translate-x-1/2 -translate-y-1/2 rounded border border-white/15 bg-[#0b1018]/96 p-5 text-[#eef2f8] shadow-2xl"
     >
       <div className="flex items-start justify-between gap-3">
         <div>

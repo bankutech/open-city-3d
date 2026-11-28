@@ -15,7 +15,7 @@ export type CivicKind =
   | 'park'
   | 'bus-stop'
   | 'railway-station'
-  | 'airport-terminal'
+  | 'nightclub'
   | 'parking-garage'
   | 'industrial';
 
@@ -226,9 +226,9 @@ export const CIVIC_LOTS: readonly CivicLot[] = [
     promptRadius: 3.2,
   },
   {
-    id: 'airport-terminal-240--240',
-    name: 'Coastal Airport Terminal',
-    kind: 'airport-terminal',
+    id: 'nightclub-240--240',
+    name: 'Eclipse Night Club',
+    kind: 'nightclub',
     interactive: false,
     blockX: 240,
     blockZ: -240,
@@ -298,7 +298,7 @@ export const CIVIC_KIND_INFO: Record<CivicKind, CivicKindInfo> = {
   park: { label: 'Public Park', hours: '06:00 – 21:00', services: ['Walking paths', 'Benches', 'Pond'] },
   'bus-stop': { label: 'Bus Stop', hours: '05:30 – 23:30', services: ['City bus routes', 'Timetable'] },
   'railway-station': { label: 'Railway Station', hours: '04:30 – 01:00', services: ['Ticket counter', 'Platforms', 'Waiting area'] },
-  'airport-terminal': { label: 'Airport Terminal', hours: '24 hours', services: ['Check-in', 'Departures', 'Arrivals', 'Lounges'] },
+  nightclub: { label: 'Night Club', hours: '20:00 – 04:00', services: ['Live DJ & dance floor', 'VIP bottle service', 'Rooftop sky lounge', 'Craft cocktails'] },
   'parking-garage': { label: 'Parking Garage', hours: '24 hours', services: ['Short-stay parking', 'Monthly passes'] },
   industrial: { label: 'Industrial Works', hours: '06:00 – 18:00 (weekdays)', services: ['Manufacturing', 'Warehousing', 'Staff only'] },
 };

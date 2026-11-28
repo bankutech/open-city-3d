@@ -1011,11 +1011,11 @@ export function TimesSquareDistrict() {
     const t = state.clock.elapsedTime;
     const night = liveAtmosphere.nightFactor;
     const distSq = (livePlayer.position.x - 45) ** 2 + (livePlayer.position.z - 165) ** 2;
-    const nearDistrict = distSq < 420 * 420;
+    const nearDistrict = distSq < 260 * 260;
 
     if (nearDistrict) {
       adTickRef.current += dt;
-      if (adTickRef.current >= 0.22) {
+      if (adTickRef.current >= 0.36) {
         adTickRef.current = 0;
         const idx = adCycleIndexRef.current % ads.length;
         ads[idx].draw(t);
@@ -1041,7 +1041,7 @@ export function TimesSquareDistrict() {
     const hair = crowdHairRef.current;
     if (legL && legR && armL && armR && torso && head && hair) {
       const viewDist = Math.hypot(state.camera.position.x - 45, state.camera.position.z - 165);
-      const showCrowd = viewDist < 320;
+      const showCrowd = viewDist < 180;
       legL.visible = showCrowd;
       legR.visible = showCrowd;
       armL.visible = showCrowd;

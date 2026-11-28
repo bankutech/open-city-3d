@@ -263,7 +263,7 @@ export function PlaceDetailsPanel() {
     <aside
       role="dialog"
       aria-label={`${place.name} location details`}
-      className="hud-arch pointer-events-auto fixed right-3 bottom-16 z-40 max-h-[calc(100dvh-108px)] w-[calc(100vw-24px)] max-w-sm overflow-y-auto border border-white/15 bg-[#070a10]/95 p-4 text-slate-100 shadow-2xl backdrop-blur-md sm:top-20 sm:right-5 sm:bottom-auto"
+      className="hud-arch pointer-events-auto fixed right-3 bottom-16 z-40 max-h-[calc(100dvh-108px)] w-[calc(100vw-24px)] max-w-sm overflow-y-auto border border-white/15 bg-[#070a10]/96 p-4 text-slate-100 shadow-2xl sm:top-20 sm:right-5 sm:bottom-auto"
     >
       <div className="flex items-start justify-between gap-2 border-b border-white/10 pb-2.5">
         <div className="min-w-0">

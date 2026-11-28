@@ -123,7 +123,7 @@ export function TerrainAndRoads() {
         varying vec3 vWorldPos;
         float islandCoastDist(vec2 p) {
           float cove = sin(p.x * 0.011) * 7.5 + cos(p.x * 0.029) * 3.5;
-          float dx = max(abs(p.x) - 590.0, 0.0);
+          float dx = max(max(-550.0 - p.x, p.x - 590.0), 0.0);
           float dzNorth = max(-598.0 - p.y, 0.0);
           float dzSouth = max(p.y - (${WATER_START_Z.toFixed(1)} + cove), 0.0);
           float mainDist = length(vec2(dx, max(dzNorth, dzSouth)));
@@ -153,7 +153,7 @@ export function TerrainAndRoads() {
 
         float islandCoastDist(vec2 p) {
           float cove = sin(p.x * 0.011) * 7.5 + cos(p.x * 0.029) * 3.5;
-          float dx = max(abs(p.x) - 590.0, 0.0);
+          float dx = max(max(-550.0 - p.x, p.x - 590.0), 0.0);
           float dzNorth = max(-598.0 - p.y, 0.0);
           float dzSouth = max(p.y - (${WATER_START_Z.toFixed(1)} + cove), 0.0);
           float mainDist = length(vec2(dx, max(dzNorth, dzSouth)));
@@ -162,9 +162,9 @@ export function TerrainAndRoads() {
         }
 
         void main() {
-          vec3 shallow = mix(vec3(0.09, 0.58, 0.65), vec3(0.03, 0.14, 0.22), uNight);
-          vec3 midWater = mix(vec3(0.05, 0.34, 0.48), vec3(0.02, 0.09, 0.16), uNight);
-          vec3 deep = mix(vec3(0.03, 0.18, 0.31), vec3(0.015, 0.05, 0.10), uNight);
+          vec3 shallow = mix(vec3(0.06, 0.44, 0.52), vec3(0.025, 0.11, 0.18), uNight);
+          vec3 midWater = mix(vec3(0.035, 0.26, 0.40), vec3(0.015, 0.07, 0.13), uNight);
+          vec3 deep = mix(vec3(0.02, 0.14, 0.26), vec3(0.01, 0.04, 0.08), uNight);
           float cDist = islandCoastDist(vWorldPos.xz);
           float shoreDist = clamp(cDist / 200.0, 0.0, 1.0);
           vec3 waterCol = shoreDist < 0.42
@@ -181,7 +181,7 @@ export function TerrainAndRoads() {
 
           vec3 viewDir = normalize(cameraPosition - vWorldPos);
           float fresnel = pow(1.0 - max(dot(viewDir, normal), 0.0), 3.4);
-          waterCol = mix(waterCol, uSkyHorizon * 0.85, clamp(fresnel * 0.72, 0.0, 0.85));
+          waterCol = mix(waterCol, uSkyHorizon * 0.78, clamp(fresnel * 0.72, 0.0, 0.85));
 
           vec3 sunDir = normalize(uSunDir);
           vec3 halfVec = normalize(sunDir + viewDir);
@@ -191,12 +191,14 @@ export function TerrainAndRoads() {
 
           float foamBand = 1.0 - smoothstep(0.0, 16.0, cDist);
           float foamPulse = 0.5 + 0.5 * sin(vWorldPos.x * 0.08 + vWorldPos.z * 0.05 + uTime * 2.4);
-          waterCol = mix(waterCol, vec3(0.86, 0.94, 0.96) * (1.0 - uNight * 0.65), foamBand * foamPulse * 0.55);
+          waterCol = mix(waterCol, vec3(0.84, 0.92, 0.95) * (1.0 - uNight * 0.65), foamBand * foamPulse * 0.52);
 
           float fogFactor = 1.0 - exp(-(uFogDensity * dist) * (uFogDensity * dist));
           waterCol = mix(waterCol, uFogColor, clamp(fogFactor, 0.0, 1.0));
 
           gl_FragColor = vec4(waterCol, 0.96);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
         }
       `,
     }),
@@ -1179,8 +1181,8 @@ function FreeCityRaceway() {
       const nx = nxList[i];
       const nz = nzList[i];
       trackPos.push(
-        px - nx * halfW, 0.055, pz - nz * halfW,
-        px + nx * halfW, 0.055, pz + nz * halfW,
+        px - nx * halfW, 0.068, pz - nz * halfW,
+        px + nx * halfW, 0.068, pz + nz * halfW,
       );
       trackNorm.push(0, 1, 0, 0, 1, 0);
     }
@@ -1205,10 +1207,10 @@ function FreeCityRaceway() {
       for (const sign of [-1, 1]) {
         const base = curbPos.length / 3;
         curbPos.push(
-          p0[0] + sign * n0x * halfW, 0.068, p0[1] + sign * n0z * halfW,
-          p0[0] + sign * n0x * curbOuterW, 0.068, p0[1] + sign * n0z * curbOuterW,
-          p1[0] + sign * n1x * halfW, 0.068, p1[1] + sign * n1z * halfW,
-          p1[0] + sign * n1x * curbOuterW, 0.068, p1[1] + sign * n1z * curbOuterW,
+          p0[0] + sign * n0x * halfW, 0.084, p0[1] + sign * n0z * halfW,
+          p0[0] + sign * n0x * curbOuterW, 0.084, p0[1] + sign * n0z * curbOuterW,
+          p1[0] + sign * n1x * halfW, 0.084, p1[1] + sign * n1z * halfW,
+          p1[0] + sign * n1x * curbOuterW, 0.084, p1[1] + sign * n1z * curbOuterW,
         );
         for (let k = 0; k < 4; k++) {
           curbNorm.push(0, 1, 0);
@@ -1243,9 +1245,9 @@ function FreeCityRaceway() {
         <boxGeometry args={[76, 0.45, 18]} />
         <meshStandardMaterial color="#2a313c" roughness={0.86} />
       </mesh>
-      <mesh position={[578, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+      <mesh position={[578, 0.254, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[76, 15]} />
-        <meshStandardMaterial color="#1f252e" roughness={0.92} />
+        <meshStandardMaterial color="#1f252e" roughness={0.92} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
       </mesh>
       {[-8.2, 8.2].map((rz) => (
         <mesh key={rz} position={[578, 0.65, rz]} castShadow>
@@ -1253,24 +1255,38 @@ function FreeCityRaceway() {
           <meshStandardMaterial color="#94a3b8" roughness={0.6} />
         </mesh>
       ))}
-      <mesh position={[pcx, -0.35, pcz]} receiveShadow>
+      <mesh position={[pcx, -0.39, pcz]} receiveShadow>
         <boxGeometry args={[pw + 14, 0.72, pd + 14]} />
         <meshStandardMaterial color="#d8c38e" roughness={0.95} />
       </mesh>
-      <mesh position={[pcx, 0.02, pcz]} receiveShadow>
+      <mesh position={[pcx, -0.02, pcz]} receiveShadow>
         <boxGeometry args={[pw, 0.08, pd]} />
         <meshStandardMaterial color="#2d5a34" roughness={0.94} />
       </mesh>
 
       <mesh geometry={trackGeo} receiveShadow>
-        <meshStandardMaterial color="#1c212b" roughness={0.84} side={THREE.DoubleSide} />
+        <meshStandardMaterial
+          color="#1e2430"
+          roughness={0.84}
+          side={THREE.DoubleSide}
+          polygonOffset
+          polygonOffsetFactor={-2}
+          polygonOffsetUnits={-2}
+        />
       </mesh>
       <mesh geometry={curbGeo} receiveShadow>
-        <meshStandardMaterial vertexColors roughness={0.78} side={THREE.DoubleSide} />
+        <meshStandardMaterial
+          vertexColors
+          roughness={0.78}
+          side={THREE.DoubleSide}
+          polygonOffset
+          polygonOffsetFactor={-3}
+          polygonOffsetUnits={-3}
+        />
       </mesh>
 
       {Array.from({ length: 8 }, (_, idx) => (
-        <mesh key={idx} position={[628.5 + idx * 2.7, 0.072, -10]} rotation={[-Math.PI / 2, 0, 0]}>
+        <mesh key={idx} position={[628.5 + idx * 2.7, 0.092, -10]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[1.35, 3.2]} />
           <meshStandardMaterial color={idx % 2 === 0 ? '#f8fafc' : '#0f172a'} roughness={0.7} />
         </mesh>
@@ -1378,28 +1394,28 @@ function FreeCityMegaAirport() {
     const t = state.clock.elapsedTime;
     const g = takeoffJetRef.current;
     if (g) {
-      const cycle = (t * 0.072) % 1;
-      const z = 310 - cycle * 760;
-      const liftT = Math.max(0, (cycle - 0.54) / 0.46);
-      const y = liftT * liftT * 56;
-      const pitch = liftT > 0 ? Math.min(0.25, liftT * 0.34) : 0;
+      const cycle = (t * 0.062) % 1;
+      const z = 340 - cycle * 920;
+      const liftT = Math.max(0, (cycle - 0.5) / 0.5);
+      const y = 0.072 + liftT * liftT * 105;
+      const pitch = liftT > 0 ? Math.min(0.24, liftT * 0.32) : 0;
       g.position.set(-1060, y, z);
       g.rotation.set(0, Math.PI * 0.5, pitch);
     }
 
     const lg = landingJetRef.current;
     if (lg) {
-      const cycle = (t * 0.064 + 0.42) % 1;
-      const z = -440 + cycle * 800;
-      let y = 0.08;
+      const cycle = (t * 0.056 + 0.42) % 1;
+      const z = -580 + cycle * 1080;
+      let y = 0.072;
       let pitch = 0;
-      if (cycle < 0.34) {
-        const approachT = 1 - cycle / 0.34;
-        y = 0.08 + approachT * approachT * 54;
+      if (cycle < 0.36) {
+        const approachT = 1 - cycle / 0.36;
+        y = 0.072 + approachT * approachT * 115;
         pitch = 0.07 * approachT;
-      } else if (cycle > 0.78) {
-        const climbT = (cycle - 0.78) / 0.22;
-        y = 0.08 + climbT * climbT * 46;
+      } else if (cycle > 0.72) {
+        const climbT = (cycle - 0.72) / 0.28;
+        y = 0.072 + climbT * climbT * 110;
         pitch = Math.min(0.22, climbT * 0.28);
       }
       lg.position.set(-930, y, z);
@@ -1429,9 +1445,9 @@ function FreeCityMegaAirport() {
             <boxGeometry args={[48, 0.44, 18]} />
             <meshStandardMaterial color="#2a313c" roughness={0.86} />
           </mesh>
-          <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <mesh position={[0, 0.248, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
             <planeGeometry args={[48, 15]} />
-            <meshStandardMaterial color="#1f252e" roughness={0.92} />
+            <meshStandardMaterial color="#1f252e" roughness={0.92} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
           </mesh>
           {[-8.2, 8.2].map((rz) => (
             <mesh key={rz} position={[0, 0.6, rz]} castShadow>
@@ -1442,36 +1458,36 @@ function FreeCityMegaAirport() {
         </group>
       ))}
 
-      <mesh position={[acx, -0.36, acz]} receiveShadow>
-        <boxGeometry args={[aw + 18, 0.74, ad + 18]} />
+      <mesh position={[acx, -0.38, acz]} receiveShadow>
+        <boxGeometry args={[aw + 18, 0.72, ad + 18]} />
         <meshStandardMaterial color="#d8c38e" roughness={0.95} />
       </mesh>
-      <mesh position={[acx, 0.02, acz]} receiveShadow>
-        <boxGeometry args={[aw, 0.08, ad]} />
+      <mesh position={[acx, -0.01, acz]} receiveShadow>
+        <boxGeometry args={[aw, 0.06, ad]} />
         <meshStandardMaterial color="#334155" roughness={0.92} />
       </mesh>
-      <mesh position={[-632, 0.04, -60]} receiveShadow>
-        <boxGeometry args={[96, 0.05, 840]} />
+      <mesh position={[-636, 0.025, -60]} receiveShadow>
+        <boxGeometry args={[80, 0.04, 840]} />
         <meshStandardMaterial color="#2b333f" roughness={0.88} />
       </mesh>
 
       {[-1060, -930].map((rwx, rIdx) => (
-        <group key={rIdx} position={[rwx, 0.05, -60]}>
+        <group key={rIdx} position={[rwx, 0.068, -60]}>
           <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
             <planeGeometry args={[38, 780]} />
-            <meshStandardMaterial color="#141923" roughness={0.85} />
+            <meshStandardMaterial color="#141923" roughness={0.85} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
           </mesh>
           {Array.from({ length: 24 }, (_, di) => (
-            <mesh key={di} position={[0, 0.015, -356 + di * 31]} rotation={[-Math.PI / 2, 0, 0]}>
+            <mesh key={di} position={[0, 0.018, -356 + di * 31]} rotation={[-Math.PI / 2, 0, 0]}>
               <planeGeometry args={[1.4, 14]} />
-              <meshStandardMaterial color="#f8fafc" roughness={0.7} />
+              <meshStandardMaterial color="#f8fafc" roughness={0.7} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
             </mesh>
           ))}
           {[-376, 376].map((thz) =>
             [-12, -7.5, -3, 3, 7.5, 12].map((thx, bi) => (
-              <mesh key={`${thz}-${bi}`} position={[thx, 0.018, thz]} rotation={[-Math.PI / 2, 0, 0]}>
+              <mesh key={`${thz}-${bi}`} position={[thx, 0.022, thz]} rotation={[-Math.PI / 2, 0, 0]}>
                 <planeGeometry args={[2.2, 16]} />
-                <meshStandardMaterial color="#f8fafc" roughness={0.7} />
+                <meshStandardMaterial color="#f8fafc" roughness={0.7} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
               </mesh>
             )),
           )}
@@ -1479,7 +1495,7 @@ function FreeCityMegaAirport() {
       ))}
 
       {[-340, -180, -20, 140, 290].map((tz) => (
-        <mesh key={tz} position={[-890, 0.045, tz]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <mesh key={tz} position={[-890, 0.052, tz]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
           <planeGeometry args={[340, 18]} />
           <meshStandardMaterial color="#232a36" roughness={0.88} />
         </mesh>
@@ -1488,20 +1504,20 @@ function FreeCityMegaAirport() {
       {/* Main Terminal Complex: Solid North & South Wings + Walkable Glass Atrium Concourse */}
       <group>
         {/* Solid North Wing (-195 .. -145) */}
-        <mesh position={[-711, 8.04, -170]} castShadow receiveShadow>
-          <boxGeometry args={[70, 16, 50]} />
+        <mesh position={[-711, 7.9, -170]} castShadow receiveShadow>
+          <boxGeometry args={[69.2, 15.6, 49.6]} />
           <meshStandardMaterial color="#e2e8f0" roughness={0.6} />
         </mesh>
         {/* Solid South Wing (+38 .. +75) */}
-        <mesh position={[-711, 8.04, 56.5]} castShadow receiveShadow>
-          <boxGeometry args={[70, 16, 37]} />
+        <mesh position={[-711, 7.9, 56.5]} castShadow receiveShadow>
+          <boxGeometry args={[69.2, 15.6, 36.6]} />
           <meshStandardMaterial color="#e2e8f0" roughness={0.6} />
         </mesh>
 
         {/* Central Concourse Terrazzo Floor (-145 .. +38) */}
-        <mesh position={[-711, 0.06, -53.5]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[70, 183]} />
-          <meshStandardMaterial color="#cbd5e1" roughness={0.35} metalness={0.1} />
+        <mesh position={[-711, 0.09, -53.5]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <planeGeometry args={[69.4, 182.4]} />
+          <meshStandardMaterial color="#cbd5e1" roughness={0.35} metalness={0.1} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
         </mesh>
 
         {/* Walkable Main Concourse Canopy & Terminal Roof */}
@@ -1509,8 +1525,8 @@ function FreeCityMegaAirport() {
           <boxGeometry args={[76, 1.4, 274]} />
           <meshStandardMaterial color="#334155" roughness={0.45} metalness={0.35} />
         </mesh>
-        <mesh position={[-670, 4.6, -60]} castShadow>
-          <boxGeometry args={[12, 0.45, 182]} />
+        <mesh position={[-670.5, 4.35, -60]} castShadow>
+          <boxGeometry args={[10.5, 0.36, 182]} />
           <meshStandardMaterial color="#0f172a" roughness={0.35} metalness={0.5} />
         </mesh>
 
@@ -1521,25 +1537,25 @@ function FreeCityMegaAirport() {
           [-50, -24],
           [-8, 38],
         ].map(([z0, z1], idx) => (
-          <mesh key={`e-glass-${idx}`} position={[-676, 8.0, (z0 + z1) * 0.5]}>
-            <boxGeometry args={[0.45, 15.8, z1 - z0]} />
-            <meshPhysicalMaterial color="#38bdf8" transparent opacity={0.28} roughness={0.12} metalness={0.3} />
+          <mesh key={`e-glass-${idx}`} position={[-676, 7.95, (z0 + z1) * 0.5]} renderOrder={4}>
+            <boxGeometry args={[0.24, 15.4, Math.max(0.4, z1 - z0 - 0.3)]} />
+            <meshPhysicalMaterial color="#38bdf8" transparent opacity={0.26} depthWrite={false} roughness={0.12} metalness={0.3} />
           </mesh>
         ))}
 
         {/* Illuminated Cyan Door Frames at Open Concourse Entrances */}
         {[-100, -60, -16].map((dz, idx) => (
-          <group key={`e-door-${idx}`} position={[-676, 0.08, dz]}>
-            <mesh position={[0, 4.1, -8.2]}>
-              <boxGeometry args={[0.7, 8.2, 0.7]} />
+          <group key={`e-door-${idx}`} position={[-676, 0.09, dz]}>
+            <mesh position={[0, 2.2, -8.2]}>
+              <boxGeometry args={[0.7, 4.4, 0.7]} />
               <meshStandardMaterial color="#0f172a" roughness={0.4} />
             </mesh>
-            <mesh position={[0, 4.1, 8.2]}>
-              <boxGeometry args={[0.7, 8.2, 0.7]} />
+            <mesh position={[0, 2.2, 8.2]}>
+              <boxGeometry args={[0.7, 4.4, 0.7]} />
               <meshStandardMaterial color="#0f172a" roughness={0.4} />
             </mesh>
-            <mesh position={[0.25, 5.2, 0]}>
-              <boxGeometry args={[0.35, 0.4, 17.2]} />
+            <mesh position={[0.25, 4.18, 0]}>
+              <boxGeometry args={[0.35, 0.32, 17.2]} />
               <meshStandardMaterial color="#22d3ee" emissive="#22d3ee" emissiveIntensity={0.8} />
             </mesh>
           </group>
@@ -1553,15 +1569,15 @@ function FreeCityMegaAirport() {
           [-27, 12],
           [18, 38],
         ].map(([z0, z1], idx) => (
-          <mesh key={`w-glass-${idx}`} position={[-746, 8.0, (z0 + z1) * 0.5]}>
-            <boxGeometry args={[0.45, 15.8, z1 - z0]} />
-            <meshPhysicalMaterial color="#38bdf8" transparent opacity={0.24} roughness={0.12} metalness={0.3} />
+          <mesh key={`w-glass-${idx}`} position={[-746, 7.95, (z0 + z1) * 0.5]} renderOrder={2}>
+            <boxGeometry args={[0.24, 15.4, Math.max(0.4, z1 - z0 - 0.3)]} />
+            <meshPhysicalMaterial color="#38bdf8" transparent opacity={0.22} depthWrite={false} roughness={0.12} metalness={0.3} />
           </mesh>
         ))}
 
         {/* 3 Check-In & Ticket Desks inside Concourse (x = -695) */}
         {[-95, -60, -25].map((cz, ci) => (
-          <group key={`desk-${ci}`} position={[-695.4, 0.08, cz]}>
+          <group key={`desk-${ci}`} position={[-695.4, 0.09, cz]}>
             <mesh position={[0, 0.65, 0]} castShadow receiveShadow>
               <boxGeometry args={[3.2, 1.3, 9.6]} />
               <meshStandardMaterial color="#1e293b" roughness={0.5} metalness={0.2} />
@@ -1585,7 +1601,7 @@ function FreeCityMegaAirport() {
 
         {/* Gate Waiting Lounges (Benches facing West toward Jumbo Jets) */}
         {[-120, -75, -30].map((gz, gi) => (
-          <group key={`lounge-${gi}`} position={[-725, 0.08, gz]}>
+          <group key={`lounge-${gi}`} position={[-725, 0.09, gz]}>
             {[-7.2, 0, 7.2].map((bz, bi) => (
               <group key={`bench-${bi}`} position={[0, 0, bz]}>
                 <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
@@ -1621,10 +1637,10 @@ function FreeCityMegaAirport() {
         <SignBoard
           text="FREECITY INTERNATIONAL AIRPORT"
           subtext="TERMINALS 1 – 6 · TICKETS · CHECK-IN · GLOBAL DEPARTURES"
-          position={[-675.2, 13.5, -60]}
+          position={[-672.6, 13.4, -60]}
           rotation={[0, Math.PI / 2, 0]}
-          width={64}
-          height={4.6}
+          width={62}
+          height={4.2}
           color="#ffc23a"
           bgColor="#090f1a"
           emissiveIntensity={0.65}
@@ -1632,10 +1648,10 @@ function FreeCityMegaAirport() {
         <SignBoard
           text="TICKETS & CHECK-IN"
           subtext="BUY FLIGHT TICKETS · PROCEED TO GATES 2–4"
-          position={[-674.8, 6.2, -60]}
+          position={[-675.2, 6.95, -60]}
           rotation={[0, Math.PI / 2, 0]}
           width={22}
-          height={2.2}
+          height={2.1}
           color="#38bdf8"
           bgColor="#081424"
           emissiveIntensity={0.75}
@@ -1671,13 +1687,13 @@ function FreeCityMegaAirport() {
                     <boxGeometry args={[26.0, 0.28, 3.8]} />
                     <meshStandardMaterial color="#334155" roughness={0.55} />
                   </mesh>
-                  <mesh position={[0, 1.5, -1.8]}>
-                    <boxGeometry args={[26.0, 2.8, 0.12]} />
-                    <meshPhysicalMaterial color="#38bdf8" transparent opacity={0.28} roughness={0.15} />
+                  <mesh position={[0, 1.5, -1.8]} renderOrder={3}>
+                    <boxGeometry args={[25.6, 2.55, 0.12]} />
+                    <meshPhysicalMaterial color="#38bdf8" transparent opacity={0.28} depthWrite={false} roughness={0.15} />
                   </mesh>
-                  <mesh position={[0, 1.5, 1.8]}>
-                    <boxGeometry args={[26.0, 2.8, 0.12]} />
-                    <meshPhysicalMaterial color="#38bdf8" transparent opacity={0.28} roughness={0.15} />
+                  <mesh position={[0, 1.5, 1.8]} renderOrder={3}>
+                    <boxGeometry args={[25.6, 2.55, 0.12]} />
+                    <meshPhysicalMaterial color="#38bdf8" transparent opacity={0.28} depthWrite={false} roughness={0.15} />
                   </mesh>
                   <mesh position={[0, 2.9, 0]}>
                     <boxGeometry args={[26.0, 0.18, 3.8]} />
@@ -1695,13 +1711,13 @@ function FreeCityMegaAirport() {
                     <boxGeometry args={[26.0, 0.28, 3.4]} />
                     <meshStandardMaterial color="#475569" roughness={0.55} />
                   </mesh>
-                  <mesh position={[0, 1.45, -1.6]}>
-                    <boxGeometry args={[26.0, 2.65, 0.12]} />
-                    <meshPhysicalMaterial color="#7dd3fc" transparent opacity={0.26} roughness={0.12} />
+                  <mesh position={[0, 1.45, -1.6]} renderOrder={3}>
+                    <boxGeometry args={[25.6, 2.45, 0.12]} />
+                    <meshPhysicalMaterial color="#7dd3fc" transparent opacity={0.26} depthWrite={false} roughness={0.12} />
                   </mesh>
-                  <mesh position={[0, 1.45, 1.6]}>
-                    <boxGeometry args={[26.0, 2.65, 0.12]} />
-                    <meshPhysicalMaterial color="#7dd3fc" transparent opacity={0.26} roughness={0.12} />
+                  <mesh position={[0, 1.45, 1.6]} renderOrder={3}>
+                    <boxGeometry args={[25.6, 2.45, 0.12]} />
+                    <meshPhysicalMaterial color="#7dd3fc" transparent opacity={0.26} depthWrite={false} roughness={0.12} />
                   </mesh>
                   <mesh position={[0, 2.75, 0]}>
                     <boxGeometry args={[26.0, 0.18, 3.5]} />

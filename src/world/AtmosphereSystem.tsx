@@ -38,8 +38,8 @@ const SKY_KEYFRAMES: readonly SkyKeyframe[] = [
   { hour: 7.5, zenith: '#22589c', midSky: '#6397c9', horizon: '#ffd2a3', sunColor: '#ffe9c4', sunIntensity: 2.05, nightFactor: 0.0, warmthFactor: 0.55 },
   { hour: 10.5, zenith: '#1c5ea3', midSky: '#4e91cc', horizon: '#a4d4eb', sunColor: '#fff6e3', sunIntensity: 2.45, nightFactor: 0.0, warmthFactor: 0.05 },
   { hour: 14.5, zenith: '#1d5da1', midSky: '#5290c9', horizon: '#aad2e6', sunColor: '#fff5e0', sunIntensity: 2.42, nightFactor: 0.0, warmthFactor: 0.08 },
-  { hour: 16.8, zenith: '#244b87', midSky: '#737ba6', horizon: '#f7ba81', sunColor: '#ffd082', sunIntensity: 2.05, nightFactor: 0.04, warmthFactor: 0.65 },
-  { hour: 18.05, zenith: '#172759', midSky: '#8a396a', horizon: '#ff6a45', sunColor: '#ffbe55', sunIntensity: 1.48, nightFactor: 0.22, warmthFactor: 1.0 },
+  { hour: 16.8, zenith: '#1d569b', midSky: '#5d92c4', horizon: '#f3cb97', sunColor: '#ffe3ab', sunIntensity: 2.25, nightFactor: 0.02, warmthFactor: 0.45 },
+  { hour: 18.05, zenith: '#193166', midSky: '#7d4a75', horizon: '#f28a56', sunColor: '#ffc86b', sunIntensity: 1.65, nightFactor: 0.16, warmthFactor: 1.0 },
   { hour: 19.05, zenith: '#0c1538', midSky: '#3b285c', horizon: '#b84963', sunColor: '#ff7354', sunIntensity: 0.68, nightFactor: 0.62, warmthFactor: 0.78 },
   { hour: 20.2, zenith: '#050a18', midSky: '#0d1730', horizon: '#1b2847', sunColor: '#7b97cf', sunIntensity: 0.28, nightFactor: 0.94, warmthFactor: 0.12 },
   { hour: 24.0, zenith: '#030712', midSky: '#081226', horizon: '#12203b', sunColor: '#6f8ec9', sunIntensity: 0.24, nightFactor: 1.0, warmthFactor: 0.0 },
@@ -101,14 +101,14 @@ export function getAtmospherePalette(hour: number, weather: WeatherType): TimePa
   }
 
   const fog = horizon.clone().lerp(midSky, 0.16);
-  const hemiSky = horizon.clone().lerp(new THREE.Color('#ffffff'), nightFactor > 0.5 ? 0.12 : 0.32);
+  const hemiSky = horizon.clone().lerp(new THREE.Color('#ffffff'), nightFactor > 0.5 ? 0.14 : 0.36);
   const hemiGround =
     nightFactor > 0.5
-      ? new THREE.Color('#1a2232')
+      ? new THREE.Color('#1c2536')
       : warmthFactor > 0.4
-        ? new THREE.Color('#69584d')
-        : new THREE.Color('#5a625e');
-  const hemiIntensity = nightFactor > 0.5 ? 0.56 : 1.15;
+        ? new THREE.Color('#736358')
+        : new THREE.Color('#5f6864');
+  const hemiIntensity = nightFactor > 0.5 ? 0.62 : 1.25;
 
   return {
     zenith,
@@ -160,6 +160,7 @@ export function AtmosphereSystem() {
   const timeAccRef = useRef(0);
   const nextLightningRef = useRef(6);
   const paletteCacheRef = useRef<{ hour: number; weather: WeatherType; palette: TimePalette } | null>(null);
+  const lastSnapRef = useRef({ px: Number.NaN, pz: Number.NaN });
   const fogScratch = useRef(new THREE.Color());
   const backgroundColor = useRef(new THREE.Color());
 
@@ -266,6 +267,8 @@ export function AtmosphereSystem() {
           }
 
           gl_FragColor = vec4(sky, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
         }
       `,
     }),
@@ -275,7 +278,7 @@ export function AtmosphereSystem() {
   const hourNow = ((timeOfDay % 24) + 24) % 24;
   const dayPhase = hourNow < 5.5 || hourNow > 19.5 ? 'night' : hourNow < 8 || hourNow > 17.5 ? 'dusk' : 'day';
   const envKey = `${dayPhase}-${weather === 'storm' || weather === 'heavy-rain' ? 'storm' : 'clear'}`;
-  const shadowMapSize = quality === 'ULTRA' ? 2048 : quality === 'HIGH' ? 1024 : 512;
+  const shadowMapSize = quality === 'ULTRA' ? 1536 : quality === 'HIGH' ? 1024 : 512;
 
   useFrame((state, rawDelta) => {
     const dt = clampDelta(rawDelta);
@@ -312,7 +315,7 @@ export function AtmosphereSystem() {
               ? 0.18
               : 0.05;
     const nextWet = store.wetness + (targetWetness - store.wetness) * Math.min(1, dt * 0.35);
-    if (Math.abs(nextWet - store.wetness) > 0.002) {
+    if (Math.abs(nextWet - store.wetness) > 0.01) {
       setWetness(nextWet);
     }
 
@@ -361,8 +364,12 @@ export function AtmosphereSystem() {
     const pz = Math.round(focusZ / texel) * texel;
     if (sunRef.current) {
       sunRef.current.position.set(px + LIGHT_DIR.x * 260, LIGHT_DIR.y * 260, pz + LIGHT_DIR.z * 260);
-      sunRef.current.target.position.set(px, 0, pz);
-      sunRef.current.target.updateMatrixWorld();
+      if (lastSnapRef.current.px !== px || lastSnapRef.current.pz !== pz) {
+        lastSnapRef.current.px = px;
+        lastSnapRef.current.pz = pz;
+        sunRef.current.target.position.set(px, 0, pz);
+        sunRef.current.target.updateMatrixWorld();
+      }
       sunRef.current.color.copy(p.sunColor);
       sunRef.current.intensity = p.sunIntensity + lightningFlashRef.current * 4.5;
     }
@@ -433,7 +440,7 @@ export function AtmosphereSystem() {
         shadow-normalBias={0.04}
       />
 
-      <ambientLight intensity={palette.nightFactor > 0.5 ? 0.08 : 0.1} color={palette.hemiSky} />
+      <ambientLight intensity={palette.nightFactor > 0.5 ? 0.14 : 0.22} color={palette.hemiSky} />
 
       <hemisphereLight
         ref={hemiRef}

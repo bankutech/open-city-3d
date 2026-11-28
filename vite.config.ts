@@ -1,6 +1,41 @@
+import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+
+function openCityDevApi(): Plugin {
+  return {
+    name: 'open-city-dev-api',
+    apply: 'serve',
+    async configureServer(server) {
+      const [{ createOpenCityApp }, { OpenCityDatabase }, { loadOrCreateSessionSecret }] =
+        await Promise.all([
+          import('./server/app.ts'),
+          import('./server/db.ts'),
+          import('./server/security.ts'),
+        ]);
+      const cwd = process.cwd();
+      const dbPath = process.env.OPENCITY_DB_PATH?.trim() || resolve(cwd, 'data', 'opencity.sqlite');
+      const secretPath = resolve(cwd, 'data', '.session-secret');
+      const db = new OpenCityDatabase(dbPath);
+      const sessionSecret = loadOrCreateSessionSecret(secretPath);
+      const apiServer = createOpenCityApp({ db, sessionSecret });
+
+      server.httpServer?.once('close', () => {
+        apiServer.close();
+        db.close();
+      });
+
+      server.middlewares.use((req, res, next) => {
+        if (req.url && (req.url === '/api' || req.url.startsWith('/api/'))) {
+          apiServer.emit('request', req, res);
+          return;
+        }
+        next();
+      });
+    },
+  };
+}
 
 function injectBuildCsp(): Plugin {
   const csp = [
@@ -28,10 +63,11 @@ function injectBuildCsp(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), injectBuildCsp()],
+  plugins: [react(), tailwindcss(), openCityDevApi(), injectBuildCsp()],
   server: {
-    port: 5173,
-    host: true,
+    port: 3000,
+    host: '0.0.0.0',
+    allowedHosts: true,
     proxy: {
       '/api': {
         target: `http://127.0.0.1:${process.env.API_PORT || '3001'}`,

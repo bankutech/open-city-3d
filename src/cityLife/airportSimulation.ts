@@ -148,17 +148,13 @@ export function isPlayerNearAirport(
   pz: number,
   activeInteriorId?: string | null,
 ): boolean {
-  if (activeInteriorId === 'airport-terminal-240--240') return true;
-  if (
+  if (activeInteriorId === 'fac-freecity-intl-airport') return true;
+  return (
     px >= WEST_AIRPORT_BOUNDS.minX - 20 &&
     px <= WEST_AIRPORT_BOUNDS.maxX + 60 &&
     pz >= WEST_AIRPORT_BOUNDS.minZ - 20 &&
     pz <= WEST_AIRPORT_BOUNDS.maxZ + 20
-  ) {
-    return true;
-  }
-  // Coastal Airport Terminal & Runway east zone (240, -240)
-  return Math.hypot(px - 240, pz + 225) <= 95;
+  );
 }
 
 export function createInitialAirportDirector(): AirportDirectorState {

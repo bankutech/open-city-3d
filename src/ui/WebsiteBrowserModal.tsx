@@ -21,6 +21,7 @@ import {
 import {
   AI_EXPERIMENTS,
   CINEMA_SHOWREELS,
+  DESTINATIONS_URLS,
   GAMING_LIBRARY,
   GITHUB_PROJECTS,
   PORTFOLIO_PROFILE,
@@ -119,7 +120,7 @@ export function WebsiteBrowserModal() {
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/70 p-3 sm:p-6 backdrop-blur-md"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/88 p-3 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label={overlay.title}
@@ -725,23 +726,32 @@ export function WebsiteBrowserModal() {
                     <div className="text-xs text-violet-300">{g.genre}</div>
                     <p className="mt-2 text-xs text-slate-300">{g.status}</p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (g.action === 'spawn-sportscar') {
-                        spawnOrWarpVehicleNearPlayer('sports');
-                      } else if (g.action === 'cinematic-mode') {
-                        openWebsiteOverlay(null);
-                        exitBuilding();
-                        setCameraPerspective('cinematic');
-                      } else if (overlay.url) {
-                        window.open(safeExternalHref(overlay.url), '_blank', 'noopener,noreferrer');
-                      }
-                    }}
-                    className="mt-4 rounded-[2px] bg-violet-500 px-3 py-2 text-xs font-bold text-white hover:bg-violet-400"
-                  >
-                    Launch Experience
-                  </button>
+                  {g.action === 'open-url' ? (
+                    <a
+                      href={safeExternalHref(overlay.url ?? DESTINATIONS_URLS.gaming)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-4 inline-flex items-center justify-center rounded-[2px] bg-violet-500 px-3 py-2 text-xs font-bold text-white hover:bg-violet-400"
+                    >
+                      Launch Experience
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (g.action === 'spawn-sportscar') {
+                          spawnOrWarpVehicleNearPlayer('sports');
+                        } else if (g.action === 'cinematic-mode') {
+                          openWebsiteOverlay(null);
+                          exitBuilding();
+                          setCameraPerspective('cinematic');
+                        }
+                      }}
+                      className="mt-4 rounded-[2px] bg-violet-500 px-3 py-2 text-xs font-bold text-white hover:bg-violet-400"
+                    >
+                      Launch Experience
+                    </button>
+                  )}
                 </div>
               ))}
               </div>

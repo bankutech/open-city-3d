@@ -115,8 +115,6 @@ export function IntroCinematicOverlay() {
   useEffect(() => {
     if (!introPlaying) return;
 
-    audioEngine.resume();
-
     const unlockOnGesture = () => {
       audioEngine.resume();
     };
@@ -198,7 +196,7 @@ export function IntroCinematicOverlay() {
       <header className="relative z-10 flex items-start justify-between gap-2 p-4 sm:p-8 lg:p-12">
 
         <div className="min-w-0">
-          <div className="border-l-2 border-[#ffc23a] bg-[#05080e]/45 py-1 pl-3 pr-2 backdrop-blur-[2px] sm:bg-transparent sm:p-0 sm:pl-3 sm:backdrop-blur-none">
+          <div className="border-l-2 border-[#ffc23a] bg-[#05080e]/75 py-1 pl-3 pr-2 sm:bg-transparent sm:p-0 sm:pl-3">
             <div className="font-mono-hud text-[10px] font-medium tracking-[0.14em] text-slate-100 uppercase drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] sm:text-[11px] sm:tracking-[0.16em]">
               25.7617° N · 80.1918° W
             </div>
@@ -213,7 +211,7 @@ export function IntroCinematicOverlay() {
         </div>
 
         <div className="flex shrink-0 flex-col items-end gap-2 sm:flex-row sm:items-center sm:gap-3">
-          <div className="pointer-events-auto flex items-center divide-x divide-white/15 rounded-[2px] border border-white/15 bg-[#05080e]/75 backdrop-blur-sm">
+          <div className="pointer-events-auto flex items-center divide-x divide-white/15 rounded-[2px] border border-white/15 bg-[#05080e]/90">
             <button
               type="button"
               onClick={toggleLandingAudio}
@@ -254,7 +252,7 @@ export function IntroCinematicOverlay() {
           <button
             type="button"
             onClick={enterCity}
-            className="font-mono-hud pointer-events-auto group relative whitespace-nowrap rounded-[2px] border border-white/15 bg-[#05080e]/75 px-2.5 py-1.5 text-[10px] font-medium tracking-[0.14em] text-slate-200 uppercase backdrop-blur-sm transition-colors hover:border-[#ffc23a] hover:text-[#ffc23a] sm:text-[11px] sm:tracking-[0.18em]"
+            className="font-mono-hud pointer-events-auto group relative whitespace-nowrap rounded-[2px] border border-white/15 bg-[#05080e]/90 px-2.5 py-1.5 text-[10px] font-medium tracking-[0.14em] text-slate-200 uppercase transition-colors hover:border-[#ffc23a] hover:text-[#ffc23a] sm:text-[11px] sm:tracking-[0.18em]"
           >
             <span>[ ESC / SKIP ]</span>
           </button>
@@ -295,7 +293,7 @@ export function IntroCinematicOverlay() {
             </span>
           </button>
 
-          <div className="font-mono-hud flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[2px] border border-white/10 bg-[#05080e]/75 px-3 py-2 text-[11px] tracking-[0.1em] text-slate-200 backdrop-blur-sm">
+          <div className="font-mono-hud flex flex-wrap items-center gap-x-4 gap-y-2 rounded-[2px] border border-white/10 bg-[#05080e]/90 px-3 py-2 text-[11px] tracking-[0.1em] text-slate-200">
             <span className="inline-flex items-center gap-1">
               {['W', 'A', 'S', 'D'].map((k) => (
                 <kbd

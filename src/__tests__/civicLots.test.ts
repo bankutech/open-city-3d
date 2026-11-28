@@ -8,7 +8,7 @@ import { useGroceryStore } from '../store/useGroceryStore';
 const REQUIRED_KINDS: CivicKind[] = [
   'supermarket', 'hospital', 'police-station', 'fire-station', 'restaurant', 'cafe',
   'shopping-mall', 'school', 'apartments', 'hotel', 'office', 'bank', 'petrol-station',
-  'park', 'bus-stop', 'railway-station', 'airport-terminal', 'parking-garage', 'industrial',
+  'park', 'bus-stop', 'railway-station', 'nightclub', 'parking-garage', 'industrial',
 ];
 
 describe('civic lot set', () => {

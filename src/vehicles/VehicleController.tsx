@@ -229,6 +229,7 @@ function DrivableVehicleEntity({ spec, simplified }: { spec: VehicleRuntimeState
         }
       }
 
+      let hitTrafficHard = false;
       for (let tIdx = 0; tIdx < liveTrafficPoses.length; tIdx++) {
         const tr = liveTrafficPoses[tIdx];
         if (!tr.active) continue;
@@ -247,7 +248,14 @@ function DrivableVehicleEntity({ spec, simplified }: { spec: VehicleRuntimeState
           tr.bumpVz = -nz * Math.max(4, Math.abs(speed) * 0.45);
           tr.bumpTimer = 0.6;
           collided = true;
+          if (Math.abs(speed) > 15 && spec.vehicleClass !== 'police' && spec.vehicleClass !== 'ambulance') {
+            hitTrafficHard = true;
+          }
         }
+      }
+
+      if (hitTrafficHard && crashCooldownRef.current <= 0) {
+        store.reportCrime('RECKLESS COLLISION', 1);
       }
 
       if (Math.abs(speed) > 3 && crashCooldownRef.current <= 0) {
@@ -256,6 +264,9 @@ function DrivableVehicleEntity({ spec, simplified }: { spec: VehicleRuntimeState
           audioEngine.playCrash(Math.min(1, 0.45 + hits * 0.2));
           crashCooldownRef.current = 0.35;
           speed *= 0.82;
+          if (Math.abs(speed) > 4.2 && spec.vehicleClass !== 'ambulance') {
+            store.reportCrime('PEDESTRIAN HIT-AND-RUN', hits > 1 ? 2 : 1);
+          }
         }
       }
 

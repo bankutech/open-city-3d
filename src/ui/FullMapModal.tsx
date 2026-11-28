@@ -464,7 +464,7 @@ export function FullMapModal() {
 
   return (
     <div
-      className="fixed inset-0 z-40 flex items-center justify-center bg-black/85 p-3 sm:p-5 backdrop-blur-md"
+      className="fixed inset-0 z-40 flex items-center justify-center bg-black/92 p-3 sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-label="FreeCity Tactical Map"

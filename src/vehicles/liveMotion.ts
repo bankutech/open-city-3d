@@ -119,6 +119,14 @@ export interface LiveTrafficAgentPose {
 
 export const liveTrafficPoses: LiveTrafficAgentPose[] = [];
 
+export interface LiveEmergencySiren {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export const liveEmergencySirens: LiveEmergencySiren[] = [];
+
 export const MAX_LIVE_PEDESTRIANS = 224;
 
 export const PED_KNOCK_TIME = 3.2;

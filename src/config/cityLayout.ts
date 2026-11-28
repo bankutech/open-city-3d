@@ -121,7 +121,9 @@ export function getDistrictAt(x: number, z: number): DistrictId {
 }
 
 export function getStreetLabelAt(x: number, z: number): string {
-
+  if (x <= -575) {
+    return x < -746 ? 'Mega-Airport Runways' : 'Mega-Airport Terminal Dr';
+  }
   if (z > 550 && Math.abs(x - BAYVIEW_ISLAND_CENTER[0]) < 140) {
     return z > 720 ? 'Bayview Key Overlook' : 'Bayview Causeway Bridge';
   }
@@ -187,7 +189,7 @@ export function getSurfaceHeight(x: number, z: number, currentY = 0): number {
   }
 
   if (x >= -584 && x <= -540 && WEST_AIRPORT_BRIDGES.some((bz) => Math.abs(z - bz) <= 9.2)) {
-    return 0.04;
+    return 0.27;
   }
 
   if (
@@ -196,7 +198,13 @@ export function getSurfaceHeight(x: number, z: number, currentY = 0): number {
     z >= WEST_AIRPORT_BOUNDS.minZ &&
     z <= WEST_AIRPORT_BOUNDS.maxZ
   ) {
-    return 0.04;
+    if (x >= -746 && x <= -676 && z >= -145 && z <= 38) {
+      return 0.095;
+    }
+    if (Math.abs(x + 1060) <= 20 || Math.abs(x + 930) <= 20) {
+      return 0.072;
+    }
+    return 0.055;
   }
 
   if (Math.abs(z - HIGHWAY_Z) <= 8.2) {
@@ -485,8 +493,8 @@ export function getRacewayLoopPoints(subdivisions = 12): [number, number][] {
 }
 
 export const OPEN_CITY_COAST_CTRL: readonly [number, number][] = [
-  [-595, -420],
-  [-570, -565],
+  [-550, -420],
+  [-545, -565],
   [-420, -610],
   [-180, -622],
   [80, -618],
@@ -503,10 +511,10 @@ export const OPEN_CITY_COAST_CTRL: readonly [number, number][] = [
   [-120, 560],
   [-320, 565],
   [-505, 545],
-  [-598, 420],
-  [-614, 180],
-  [-598, -80],
-  [-612, -260],
+  [-552, 420],
+  [-554, 180],
+  [-550, -80],
+  [-554, -260],
 ];
 
 export function sampleSmoothCoastline(

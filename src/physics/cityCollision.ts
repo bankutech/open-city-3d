@@ -278,6 +278,56 @@ export function ensureCollisionGrid() {
     });
   }
 
+  // Gate waiting lounge seating blocks & active jetbridge rotunda pylons
+  for (const [li, gz] of [-120, -75, -30].entries()) {
+    for (const [bi, bz] of [-7.2, 0, 7.2].entries()) {
+      insertCollider({
+        id: `west-airport-lounge-bench-${li}-${bi}`,
+        minX: -725.9,
+        maxX: -724.1,
+        minZ: gz + bz - 2.5,
+        maxZ: gz + bz + 2.5,
+        maxY: 1.4,
+        blocksCamera: false,
+        stamp: 0,
+      });
+    }
+    insertCollider({
+      id: `west-airport-rotunda-pylon-${li}`,
+      minX: -771.7,
+      maxX: -770.3,
+      minZ: gz - 6.3,
+      maxZ: gz - 4.9,
+      maxY: 3.0,
+      blocksCamera: false,
+      stamp: 0,
+    });
+  }
+
+  // 6 parked widebody aircraft at gates G1..G6 (fuselage + swept wings)
+  for (const [ji, gz] of [-165, -120, -75, -30, 15, 60].entries()) {
+    insertCollider({
+      id: `west-airport-jet-fuselage-${ji}`,
+      minX: -836,
+      maxX: -778,
+      minZ: gz - 4.2,
+      maxZ: gz + 4.2,
+      maxY: 9.5,
+      blocksCamera: true,
+      stamp: 0,
+    });
+    insertCollider({
+      id: `west-airport-jet-wings-${ji}`,
+      minX: -822,
+      maxX: -804,
+      minZ: gz - 18.5,
+      maxZ: gz + 18.5,
+      maxY: 6.2,
+      blocksCamera: false,
+      stamp: 0,
+    });
+  }
+
   for (const [ki, [kx, kz]] of [
     [-38, 165.5],
     [38, 165.5],

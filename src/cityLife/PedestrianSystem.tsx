@@ -11,7 +11,16 @@ import {
 import { useGameStore } from '../store/useGameStore';
 import { clampDelta } from '../utils/frameDelta';
 import { getTrafficSignalPhase } from './trafficSignals';
-import { livePedestrians, livePlayer, MAX_LIVE_PEDESTRIANS, PED_KNOCK_TIME } from '../vehicles/liveMotion';
+import { computePedestrianHazardOffset, isIntersectionOccupied } from './trafficRules';
+import {
+  liveActiveVehicle,
+  liveEmergencySirens,
+  livePedestrians,
+  livePlayer,
+  liveTrafficPoses,
+  MAX_LIVE_PEDESTRIANS,
+  PED_KNOCK_TIME,
+} from '../vehicles/liveMotion';
 import { updateConversations } from '../social/conversationDirector';
 import { updateResident } from '../social/resident';
 
@@ -240,6 +249,53 @@ export function PedestrianSystem() {
         relocateTimer: 6 + rnd() * 14,
       });
     }
+
+    // Place 16 lively social conversation pairs along Downtown Plaza, Midtown Park,
+    // Neon Mile, Tech Corridor, University Quad, Waterfront Boardwalk & Palmwood
+    const socialHubs: { roadAxis: 'x' | 'z'; roadCoord: number; roadPos: number; roadSide: 1 | -1 }[] = [
+      { roadAxis: 'x', roadCoord: 60, roadPos: -9.5, roadSide: -1 },   // Dream House / Plaza Grand West
+      { roadAxis: 'x', roadCoord: 60, roadPos: 15.5, roadSide: -1 },   // Plaza Grand Cafe Corner East
+      { roadAxis: 'x', roadCoord: 60, roadPos: -4.0, roadSide: 1 },    // South Sidewalk near spawn
+      { roadAxis: 'z', roadCoord: -60, roadPos: 32, roadSide: 1 },     // West Meridian Ave
+      { roadAxis: 'z', roadCoord: 60, roadPos: 36, roadSide: -1 },     // East Meridian Ave
+      { roadAxis: 'x', roadCoord: 180, roadPos: 22, roadSide: -1 },    // Neon Mile Marquee Blvd
+      { roadAxis: 'x', roadCoord: 180, roadPos: 112, roadSide: 1 },    // Neon Mile East
+      { roadAxis: 'x', roadCoord: -60, roadPos: 18, roadSide: 1 },     // North Central St
+      { roadAxis: 'z', roadCoord: 300, roadPos: 20, roadSide: -1 },    // Tech Corridor
+      { roadAxis: 'z', roadCoord: 300, roadPos: -24, roadSide: 1 },    // AI Research Plaza
+      { roadAxis: 'x', roadCoord: 300, roadPos: 256, roadSide: 1 },    // Open University Quad
+      { roadAxis: 'x', roadCoord: 420, roadPos: -42, roadSide: -1 },   // Waterfront Ocean Drive
+      { roadAxis: 'x', roadCoord: 420, roadPos: 95, roadSide: -1 },    // Waterfront Marina Access
+      { roadAxis: 'x', roadCoord: 60, roadPos: -128, roadSide: -1 },   // Midtown Park North Sidewalk
+      { roadAxis: 'x', roadCoord: -300, roadPos: -338, roadSide: 1 },  // Palmwood Suburbs
+      { roadAxis: 'z', roadCoord: -180, roadPos: 120, roadSide: 1 },   // Midtown Promenade
+    ];
+    socialHubs.forEach((hub, hIdx) => {
+      const aIdx = 1 + hIdx * 2;
+      const bIdx = aIdx + 1;
+      if (bIdx >= out.length) return;
+      for (const [offset, idx, dir] of [
+        [-0.95, aIdx, 1],
+        [0.95, bIdx, -1],
+      ] as const) {
+        const ped = out[idx];
+        ped.mode = 'sidewalk';
+        ped.roadAxis = hub.roadAxis;
+        ped.roadCoord = hub.roadCoord;
+        ped.roadPos = hub.roadPos + offset;
+        ped.roadSide = hub.roadSide;
+        ped.dir = dir;
+        ped.pauseTimer = 0;
+        if (hub.roadAxis === 'x') {
+          ped.x = ped.roadPos;
+          ped.z = ped.roadCoord + ped.roadSide * SIDEWALK_CURB_LANE + dir * 0.45;
+        } else {
+          ped.x = ped.roadCoord + ped.roadSide * SIDEWALK_CURB_LANE + dir * 0.45;
+          ped.z = ped.roadPos;
+        }
+      }
+    });
+
     return out;
   }, []);
 
@@ -327,6 +383,7 @@ export function PedestrianSystem() {
 
     const { base, local, out, pos, scale, localPos, qYaw, qSwing, qFall } = scratch;
     let visibleCount = 0;
+    let faceCount = 0;
 
     const writePart = (
       mesh: THREE.InstancedMesh | null,
@@ -441,7 +498,18 @@ export function PedestrianSystem() {
           const sig = getTrafficSignalPhase(tSec, trafficAxis);
           const onCurb = Math.abs(p.crossPos) >= ROAD_WIDTH * 0.5 + 0.35;
           const headingIntoRoad = p.crossPos * p.dir < 0;
-          if (onCurb && headingIntoRoad && sig !== 'red') {
+          let carInBox = false;
+          if (onCurb && headingIntoRoad && sig === 'red') {
+            for (let tIdx = 0; tIdx < liveTrafficPoses.length; tIdx++) {
+              const tr = liveTrafficPoses[tIdx];
+              if (!tr.active) continue;
+              if (isIntersectionOccupied(p.crossCenter[0], p.crossCenter[1], tr.x, tr.z, tr.y, 0.04)) {
+                carInBox = true;
+                break;
+              }
+            }
+          }
+          if (onCurb && headingIntoRoad && (sig !== 'red' || carInBox)) {
             waitingAtLight = true;
           } else {
             p.crossPos += p.speed * 1.15 * p.dir * dt;
@@ -534,6 +602,41 @@ export function PedestrianSystem() {
 
       if (talking) p.yaw = livePedestrians.faceYaw[i];
 
+      if (!isIntro && knockT <= 0 && !talking && i > 0) {
+        const activeVehSpeed = liveActiveVehicle.activeId ? liveActiveVehicle.speed : 0;
+        let nearestSiren = Infinity;
+        for (let sIdx = 0; sIdx < liveEmergencySirens.length; sIdx++) {
+          const s = liveEmergencySirens[sIdx];
+          nearestSiren = Math.min(nearestSiren, Math.hypot(p.x - s.x, p.z - s.z));
+        }
+        const hazard = liveActiveVehicle.activeId
+          ? computePedestrianHazardOffset(
+              p.x,
+              p.z,
+              liveActiveVehicle.position.x,
+              liveActiveVehicle.position.z,
+              activeVehSpeed,
+              store.policePursuitActive,
+              nearestSiren,
+            )
+          : store.policePursuitActive && liveEmergencySirens.length > 0
+            ? computePedestrianHazardOffset(
+                p.x,
+                p.z,
+                liveEmergencySirens[0].x,
+                liveEmergencySirens[0].z,
+                14,
+                true,
+                nearestSiren,
+              )
+            : null;
+        if (hazard) {
+          livePedestrians.offsetX[i] = Math.max(-2.6, Math.min(2.6, livePedestrians.offsetX[i] + hazard.dodgeVx * dt));
+          livePedestrians.offsetZ[i] = Math.max(-2.6, Math.min(2.6, livePedestrians.offsetZ[i] + hazard.dodgeVz * dt));
+          p.phase += dt * 5.0;
+        }
+      }
+
       const wx = p.x + livePedestrians.offsetX[i];
       const wz = p.z + livePedestrians.offsetZ[i];
       livePedestrians.x[i] = wx;
@@ -571,9 +674,12 @@ export function PedestrianSystem() {
       writePart(torsoRef.current, slot, base, TORSO, 0);
       writePart(headRef.current, slot, base, HEAD, headNod);
       writePart(hairRef.current, slot, base, HAIR, headNod);
-      writeFace(eyeLRef.current, slot, base, EYE_L_REL, headNod);
-      writeFace(eyeRRef.current, slot, base, EYE_R_REL, headNod);
-      writeFace(mouthRef.current, slot, base, MOUTH_REL, headNod);
+      if (dist < 28) {
+        const fSlot = faceCount++;
+        writeFace(eyeLRef.current, fSlot, base, EYE_L_REL, headNod);
+        writeFace(eyeRRef.current, fSlot, base, EYE_R_REL, headNod);
+        writeFace(mouthRef.current, fSlot, base, MOUTH_REL, headNod);
+      }
       if (prevSlots[slot] !== i) {
         prevSlots[slot] = i;
         colorsDirty = true;
@@ -597,12 +703,14 @@ export function PedestrianSystem() {
       torsoRef.current,
       headRef.current,
       hairRef.current,
-      eyeLRef.current,
-      eyeRRef.current,
-      mouthRef.current,
     ]) {
       if (!m) continue;
       m.count = visibleCount;
+      m.instanceMatrix.needsUpdate = true;
+    }
+    for (const m of [eyeLRef.current, eyeRRef.current, mouthRef.current]) {
+      if (!m) continue;
+      m.count = faceCount;
       m.instanceMatrix.needsUpdate = true;
     }
     if (colorsDirty || prevCountRef.current !== visibleCount) {
@@ -623,12 +731,12 @@ export function PedestrianSystem() {
 
   if (activeInteriorId) return null;
 
-  const pedShadows = shadowsEnabled && !introPlaying && (quality === 'HIGH' || quality === 'ULTRA');
+  const pedShadows = shadowsEnabled && !introPlaying && quality === 'ULTRA';
 
   return (
     <group>
-      <instancedMesh ref={legLRef} args={[geo.leg, mats.pants, MAX_PEDS]} castShadow={pedShadows} frustumCulled={false} />
-      <instancedMesh ref={legRRef} args={[geo.leg, mats.pants, MAX_PEDS]} castShadow={pedShadows} frustumCulled={false} />
+      <instancedMesh ref={legLRef} args={[geo.leg, mats.pants, MAX_PEDS]} frustumCulled={false} />
+      <instancedMesh ref={legRRef} args={[geo.leg, mats.pants, MAX_PEDS]} frustumCulled={false} />
       <instancedMesh ref={armLRef} args={[geo.arm, mats.shirt, MAX_PEDS]} frustumCulled={false} />
       <instancedMesh ref={armRRef} args={[geo.arm, mats.shirt, MAX_PEDS]} frustumCulled={false} />
       <instancedMesh ref={torsoRef} args={[geo.torso, mats.shirt, MAX_PEDS]} castShadow={pedShadows} frustumCulled={false} />

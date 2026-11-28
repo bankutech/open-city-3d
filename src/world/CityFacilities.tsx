@@ -430,6 +430,47 @@ function FacilityArchitecture({ fac }: { fac: CityFacilitySpec }) {
     );
   }
 
+  if (fac.id === 'fac-eclipse-vip-plaza') {
+    return (
+      <group position={[fac.x, groundY, fac.z]} rotation={[0, yaw, 0]}>
+        <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]} material={ASPHALT} receiveShadow>
+          <planeGeometry args={[localW, localD]} />
+        </mesh>
+        <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mat('#831843', 0.82)}>
+          <planeGeometry args={[8, localD - 2]} />
+        </mesh>
+        {[-16, 16].map((lx) => (
+          <group key={lx} position={[lx, 0, 0]}>
+            <mesh position={[0, 0.45, 0]} material={SLATE} castShadow>
+              <boxGeometry args={[12, 0.9, 6]} />
+            </mesh>
+            <mesh position={[0, 3.4, 0]} material={mat('#18181b', 0.4, 0.3)} castShadow>
+              <boxGeometry args={[13, 0.35, 7]} />
+            </mesh>
+            <mesh position={[0, 3.25, 3.55]} material={mat('#ec4899', 0.25, 0.3, '#ec4899')}>
+              <boxGeometry args={[13, 0.14, 0.14]} />
+            </mesh>
+            {[-5.5, 5.5].map((px) => (
+              <mesh key={px} position={[px, 1.7, 2.8]} material={GOLD} castShadow>
+                <cylinderGeometry args={[0.16, 0.18, 3.4, 8]} />
+              </mesh>
+            ))}
+          </group>
+        ))}
+        <mesh position={[-5.2, 2.4, frontZ - 1.5]} material={GOLD} castShadow>
+          <boxGeometry args={[0.35, 4.8, 0.35]} />
+        </mesh>
+        <mesh position={[5.2, 2.4, frontZ - 1.5]} material={GOLD} castShadow>
+          <boxGeometry args={[0.35, 4.8, 0.35]} />
+        </mesh>
+        <mesh position={[0, 4.8, frontZ - 1.5]} material={mat('#141824', 0.35, 0.4)} castShadow>
+          <boxGeometry args={[11.6, 0.45, 1.2]} />
+        </mesh>
+        <FacilitySign text="ECLIPSE VIP LOUNGE" bg="#090b12" fg="#f472b6" w={10.8} h={1.55} y={4.0} z={frontZ - 0.85} />
+      </group>
+    );
+  }
+
   if (fac.id === 'fac-freecity-drift-circuit' || fac.id === 'fac-freecity-intl-airport') {
     return <group />;
   }
@@ -492,32 +533,10 @@ function FacilityArchitecture({ fac }: { fac: CityFacilitySpec }) {
     case 'airport-hub':
       body = (
         <group>
-          
           <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]} material={ASPHALT} receiveShadow>
             <planeGeometry args={[localW, localD]} />
           </mesh>
-          {[-26, -13, 0, 13, 26].map((rx) => (
-            <mesh key={rx} position={[rx, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]} material={WHITE}>
-              <planeGeometry args={[6.5, 0.55]} />
-            </mesh>
-          ))}
-          
-          <group position={[-12, 0.08, -0.5]}>
-            <AirplaneModel scale={1.12} livery="#0284c7" withGear cabinDoorOpen />
-          </group>
-          
-          <mesh position={[-1.8, 1.35, 3.8]} material={mat('#f59e0b', 0.45, 0.3)} castShadow>
-            <boxGeometry args={[2.6, 2.7, 2.6]} />
-          </mesh>
-          
-          <group position={[21, 0.08, 0.6]} rotation={[0, Math.PI, 0]}>
-            <AirplaneModel scale={0.9} livery="#e11d48" withGear={true} widebody={false} />
-          </group>
-          
-          <mesh position={[-30, 2.0, frontZ - 0.5]} material={TRIM} castShadow>
-            <cylinderGeometry args={[0.16, 0.2, 4.0, 8]} />
-          </mesh>
-          <FacilitySign text="AIRPORT RUNWAY" bg="#0f172a" fg="#22d3ee" w={12} h={1.6} y={3.4} z={frontZ - 0.3} />
+          <FacilitySign text={fac.name} bg="#0f172a" fg="#22d3ee" w={signW} h={signH} y={3.4} z={frontZ - 0.3} />
         </group>
       );
       break;

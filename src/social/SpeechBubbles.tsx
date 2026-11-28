@@ -10,8 +10,8 @@ import {
 } from './conversationDirector';
 
 const BUBBLE_HEIGHT = 2.75;
-const COMPACT_DISTANCE = 45;
-const HIDE_DISTANCE = 120;
+const COMPACT_DISTANCE = 68;
+const HIDE_DISTANCE = 135;
 
 interface BubbleRefs {
   root: HTMLDivElement | null;
@@ -119,7 +119,9 @@ export function SpeechBubblesOverlay() {
               }}
               className="npc-bubble"
             >
-              <div className="npc-bubble-name">{persona.name}</div>
+              <div className="npc-bubble-name">
+                {view.partnerName ? `${persona.name} → ${view.partnerName}` : persona.name}
+              </div>
               <div className="npc-bubble-text">{view.text}</div>
             </div>
             <div

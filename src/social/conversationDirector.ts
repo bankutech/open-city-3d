@@ -42,16 +42,17 @@ export interface BubbleView {
   key: string;
   speaker: number;
   text: string;
+  partnerName?: string;
 }
 
 const STAGE_TURNS = [2, 3, 2];
-const PAIR_RADIUS = 3.2;
-const PAIR_INTERVAL = 1.2;
-const PAIR_CHANCE = 0.45;
+const PAIR_RADIUS = 5.0;
+const PAIR_INTERVAL = 0.75;
+const PAIR_CHANCE = 0.78;
 const COOLDOWN = 25;
-const MAX_CONVERSATIONS = 8;
-const MAX_BUBBLES = 8;
-const PAIR_ZONE = 110;
+const MAX_CONVERSATIONS = 14;
+const MAX_BUBBLES = 12;
+const PAIR_ZONE = 140;
 
 let playerX = 0;
 let playerZ = 0;
@@ -124,7 +125,12 @@ function buildSnapshot(): BubbleView[] {
     .sort((p, q) => distanceToPlayer(p) - distanceToPlayer(q))
     .map((c) => {
       const u = c.lines[c.lines.length - 1];
-      return { key: `${c.id}-${u.id}`, speaker: u.speaker, text: u.text };
+      return {
+        key: `${c.id}-${u.id}`,
+        speaker: u.speaker,
+        text: u.text,
+        partnerName: personaFor(u.listener).name,
+      };
     });
   return [...lines, ...convs].slice(0, MAX_BUBBLES);
 }
@@ -228,16 +234,27 @@ function tryPairing(count: number, random: () => number) {
     busy[c.a] = 1;
     busy[c.b] = 1;
   }
+  const candidates: number[] = [];
   for (let i = 0; i < count; i++) {
     if (busy[i] || cooldown[i] > 0 || livePedestrians.knockTimer[i] > 0) continue;
-    for (let j = i + 1; j < count; j++) {
-      if (busy[j] || cooldown[j] > 0 || livePedestrians.knockTimer[j] > 0) continue;
+    const distP = Math.hypot(livePedestrians.x[i] - playerX, livePedestrians.z[i] - playerZ);
+    if (!Number.isFinite(distP) || distP >= PAIR_ZONE) continue;
+    candidates.push(i);
+  }
+  candidates.sort(
+    (a, b) =>
+      Math.hypot(livePedestrians.x[a] - playerX, livePedestrians.z[a] - playerZ) -
+      Math.hypot(livePedestrians.x[b] - playerX, livePedestrians.z[b] - playerZ),
+  );
+
+  for (let ci = 0; ci < candidates.length; ci++) {
+    const i = candidates[ci];
+    if (busy[i]) continue;
+    for (let cj = ci + 1; cj < candidates.length; cj++) {
+      const j = candidates[cj];
+      if (busy[j]) continue;
       const d = Math.hypot(livePedestrians.x[i] - livePedestrians.x[j], livePedestrians.z[i] - livePedestrians.z[j]);
       if (d > PAIR_RADIUS || random() >= PAIR_CHANCE) continue;
-      const near =
-        Math.hypot(livePedestrians.x[i] - playerX, livePedestrians.z[i] - playerZ) < PAIR_ZONE ||
-        Math.hypot(livePedestrians.x[j] - playerX, livePedestrians.z[j] - playerZ) < PAIR_ZONE;
-      if (!near) continue;
       startConversation(i, j, random);
       busy[i] = 1;
       busy[j] = 1;

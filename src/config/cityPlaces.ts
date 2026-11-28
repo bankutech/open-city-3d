@@ -68,7 +68,7 @@ const CIVIC_SUBTYPE_MAP: Record<CivicKind, PlaceSubType> = {
   park: 'park',
   'bus-stop': 'bus-stop',
   'railway-station': 'railway-station',
-  'airport-terminal': 'airport',
+  nightclub: 'club',
   'parking-garage': 'parking-building',
   industrial: 'industrial-estate',
 };

@@ -1,8 +1,6 @@
-import { useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useMemo } from 'react';
 import * as THREE from 'three';
 import type { CivicKind, CivicLot } from '../config/civicLots';
-import { AirplaneModel } from './CityFacilities';
 
 const matCache = new Map<string, THREE.MeshStandardMaterial>();
 function mat(color: string, roughness = 0.8, metalness = 0, emissive?: string, opacity?: number): THREE.MeshStandardMaterial {
@@ -325,18 +323,50 @@ function ShellFor({ lot }: { lot: CivicLot }) {
           <Sign x={x} y={6.2} z={frontZ - 0.25} w={26} h={2.6} text="UNION RAIL" bg="#1f2a36" fg="#f6c343" />
         </group>
       );
-    case 'airport-terminal':
+    case 'nightclub': {
+      const neonMagenta = mat('#ec4899', 0.22, 0.25, '#ec4899');
+      const neonCyan = mat('#22d3ee', 0.22, 0.25, '#22d3ee');
+      const goldTrim = mat('#eab308', 0.3, 0.72);
+      const redCarpet = mat('#991b1b', 0.85, 0.05);
+      const clubWall = mat('#141824', 0.42, 0.32);
+      const roofDeck = mat('#1e2436', 0.52, 0.24);
       return (
         <group>
           <Apron lot={lot} />
-          <Body lot={lot} h={10} color="#dde3ea" roof="parapet" />
+          <Body lot={lot} h={11.5} color="#141824" roof="parapet" />
           <Storefront lot={lot} y={2.8} h={4.4} />
-          <Boxes items={[{ x: x - 20, y: 14, z, w: 6, h: 12, d: 6, m: mat('#e4e8ee') }]} />
-          <Cylinders items={[{ x: x + 22, y: 20, z: z + 2, r: 2.4, h: 40, m: mat('#e8ecf1', 0.6), seg: 20 }, { x: x + 22, y: 41, z: z + 2, r: 4, h: 3, m: GLASS, seg: 20 }]} />
-          <Sign x={x} y={9} z={frontZ - 0.25} w={30} h={2.8} text="DEPARTURES" bg="#0d1b2a" fg="#f6c343" />
-          <AirportAirplanes x={x} z={z} />
+          {/* VIP red-carpet walkway & gold stanchions */}
+          <Boxes items={[
+            { x, y: 0.05, z: frontZ - 7, w: 6.2, h: 0.06, d: 14, m: redCarpet },
+            { x, y: 4.5, z: frontZ - 2.6, w: 24, h: 0.55, d: 5.2, m: clubWall },
+            { x, y: 4.28, z: frontZ - 5.15, w: 24.4, h: 0.16, d: 0.2, m: neonMagenta },
+            { x: x - 11.2, y: 2.25, z: frontZ - 4.8, w: 0.5, h: 4.5, d: 0.5, m: goldTrim },
+            { x: x + 11.2, y: 2.25, z: frontZ - 4.8, w: 0.5, h: 4.5, d: 0.5, m: goldTrim },
+            // Architectural vertical neon light fins
+            { x: x - 20, y: 6.0, z: frontZ - 0.15, w: 0.42, h: 10.6, d: 0.3, m: neonCyan },
+            { x: x - 14, y: 6.0, z: frontZ - 0.15, w: 0.42, h: 10.6, d: 0.3, m: neonMagenta },
+            { x: x + 14, y: 6.0, z: frontZ - 0.15, w: 0.42, h: 10.6, d: 0.3, m: neonMagenta },
+            { x: x + 20, y: 6.0, z: frontZ - 0.15, w: 0.42, h: 10.6, d: 0.3, m: neonCyan },
+            // Horizontal neon cornice strip
+            { x, y: 11.6, z: frontZ - 0.2, w: lot.width + 0.6, h: 0.34, d: 0.34, m: neonMagenta },
+            // Rooftop sky lounge pavilion & DJ pergola
+            { x, y: 13.75, z: z + 2, w: 38, h: 4.2, d: 22, m: roofDeck },
+            { x, y: 15.95, z: z + 2, w: 38.6, h: 0.28, d: 22.6, m: neonCyan },
+            { x, y: 12.9, z: z - 8.8, w: 38, h: 1.5, d: 0.25, m: GLASS },
+            { x: x - 16, y: 13.7, z: z - 9.2, w: 0.7, h: 4.4, d: 0.7, m: goldTrim },
+            { x: x + 16, y: 13.7, z: z - 9.2, w: 0.7, h: 4.4, d: 0.7, m: goldTrim },
+          ]} />
+          <Cylinders items={[
+            { x: x - 3.3, y: 0.55, z: frontZ - 3.5, r: 0.08, h: 1.1, m: goldTrim, seg: 10 },
+            { x: x + 3.3, y: 0.55, z: frontZ - 3.5, r: 0.08, h: 1.1, m: goldTrim, seg: 10 },
+            { x: x - 3.3, y: 0.55, z: frontZ - 8.5, r: 0.08, h: 1.1, m: goldTrim, seg: 10 },
+            { x: x + 3.3, y: 0.55, z: frontZ - 8.5, r: 0.08, h: 1.1, m: goldTrim, seg: 10 },
+          ]} />
+          <Sign x={x} y={9.0} z={frontZ - 0.28} w={34} h={3.2} text="ECLIPSE NIGHT CLUB" bg="#090b12" fg="#f472b6" />
+          <Sign x={x} y={5.6} z={frontZ - 5.25} w={16} h={1.8} text="VIP ENTRANCE" bg="#0f172a" fg="#22d3ee" />
         </group>
       );
+    }
     case 'parking-garage': {
       const levels = 5;
       return (
@@ -385,47 +415,6 @@ function ShellFor({ lot }: { lot: CivicLot }) {
     default:
       return null;
   }
-}
-
-function AirportAirplanes({ x, z }: { x: number; z: number }) {
-  const skyPlaneRef = useRef<THREE.Group>(null);
-
-  useFrame((state) => {
-    const g = skyPlaneRef.current;
-    if (!g) return;
-    const t = state.clock.elapsedTime * 0.2;
-    const radius = 84;
-    const px = x + Math.cos(t) * radius;
-    const pz = z + 8 + Math.sin(t) * radius;
-    const py = 46 + Math.sin(t * 2) * 2.8;
-    g.position.set(px, py, pz);
-    g.rotation.y = -t - Math.PI / 2;
-  });
-
-  return (
-    <group>
-      
-      <group position={[x - 39, 0.16, z + 2]} rotation={[0, -Math.PI / 2, 0]}>
-        <AirplaneModel scale={0.86} livery="#0284c7" withGear cabinDoorOpen />
-      </group>
-      <mesh position={[x - 33.4, 3.6, z - 0.5]} material={mat('#dbeafe', 0.35, 0.4)} castShadow>
-        <boxGeometry args={[9.2, 2.2, 2.4]} />
-      </mesh>
-      
-      <group position={[x + 39, 0.16, z + 2]} rotation={[0, Math.PI / 2, 0]}>
-        <AirplaneModel scale={0.84} livery="#e11d48" withGear cabinDoorOpen />
-      </group>
-      <mesh position={[x + 33.4, 3.6, z - 0.5]} material={mat('#dbeafe', 0.35, 0.4)} castShadow>
-        <boxGeometry args={[9.2, 2.2, 2.4]} />
-      </mesh>
-      
-      <group ref={skyPlaneRef} position={[x + 84, 46, z + 8]}>
-        <group rotation={[0.2, 0, 0.04]}>
-          <AirplaneModel scale={1.85} livery="#0284c7" withGear={false} widebody />
-        </group>
-      </group>
-    </group>
-  );
 }
 
 export function CivicKindShell({ lot }: { lot: CivicLot }) {

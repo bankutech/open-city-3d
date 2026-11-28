@@ -78,4 +78,20 @@ describe('conversation director', () => {
     updateConversations(0.05, 1, 0, 0, fixed);
     expect(activeConversationCount()).toBe(0);
   });
+
+  it('pairs multiple nearby NPC duos simultaneously and tags bubbles with the partner name', () => {
+    livePedestrians.x[2] = 10;
+    livePedestrians.z[2] = 0;
+    livePedestrians.x[3] = 13.5;
+    livePedestrians.z[3] = 0;
+    livePedestrians.knockTimer[2] = 0;
+    livePedestrians.knockTimer[3] = 0;
+
+    updateConversations(0.8, 4, 0, 0, fixed);
+    expect(activeConversationCount()).toBe(2);
+
+    const bubbles = getConversationSnapshot();
+    expect(bubbles.length).toBe(2);
+    expect(bubbles.every((b) => typeof b.partnerName === 'string' && b.partnerName.length > 0)).toBe(true);
+  });
 });

@@ -502,17 +502,17 @@ export function AirportLivingSystem() {
     <group>
       {/* 3 Uniformed Check-In Ticket Counter Agents behind airport desks */}
       <TicketCounterAgent
-        position={[-697.8, 0.08, -95]}
+        position={[-697.8, 0.095, -95]}
         label="Tickets · Gate 2"
         phaseOffset={0}
       />
       <TicketCounterAgent
-        position={[-697.8, 0.08, -60]}
+        position={[-697.8, 0.095, -60]}
         label="Buy Tickets Here! Gates 2–4"
         phaseOffset={1.4}
       />
       <TicketCounterAgent
-        position={[-697.8, 0.08, -25]}
+        position={[-697.8, 0.095, -25]}
         label="Tickets · Gate 4"
         phaseOffset={2.7}
       />
@@ -521,7 +521,7 @@ export function AirportLivingSystem() {
       {AIRPORT_GATES.map((gate, gi) => (
         <TicketCounterAgent
           key={`attendant-${gate.id}`}
-          position={[-743.2, 0.08, gate.gz + 3.4]}
+          position={[-743.2, 0.095, gate.gz + 3.4]}
           label={gi === 0 ? `Jetway · ${gate.flight}` : undefined}
           phaseOffset={gi * 1.1}
         />
@@ -551,7 +551,7 @@ export function AirportLivingSystem() {
 
 /**
  * Compact interior ticket-buying, concourse waiting, and PA-triggered boarding crew
- * rendered inside airport terminal interiors (`Coastal Airport Terminal`).
+ * rendered inside airport terminal interiors (`FreeCity International Airport`).
  */
 export function AirportInteriorConcourseLife() {
   const directorRef = useRef({ elapsed: 0, announced: false, nextAnnounce: 3.5 });
@@ -569,7 +569,7 @@ export function AirportInteriorConcourseLife() {
       dir.announced = true;
       dir.nextAnnounce = dir.elapsed + 22;
       const msg =
-        'Attention Coastal Airport passengers, FreeCity Airlines Flight FC-118 is now boarding at the North Gate. Please proceed to the aircraft.';
+        'Attention FreeCity International Airport passengers, FreeCity Airlines Flight FC-118 is now boarding at the North Gate. Please proceed to the aircraft.';
       if (!store.muted) {
         audioEngine.playAirportAnnouncement(msg, Math.min(1, store.masterVolume * store.sfxVolume));
       }

@@ -277,6 +277,7 @@ export interface GameState {
   depositCash: (amount: number) => void;
   withdrawCash: (amount: number) => void;
   robBank: (bankName: string) => void;
+  reportCrime: (reason: string, minWanted?: number) => void;
   escalateWanted: () => void;
   tickWantedEvade: (dt: number) => void;
   setPursuitAlert: (alert: string | null) => void;
@@ -325,10 +326,14 @@ for (const v of INITIAL_PARKED_VEHICLES) {
   };
 }
 
+const autoStartRequested =
+  typeof window !== 'undefined' &&
+  new URLSearchParams(window.location.search).get('autostart') === '1';
+
 export const useGameStore = create<GameState>()(
   persist(
   (set, get) => ({
-  introPlaying: true,
+  introPlaying: !autoStartRequested,
   isPaused: false,
   isMapOpen: false,
   transitionLabel: null,
@@ -388,11 +393,11 @@ export const useGameStore = create<GameState>()(
   gpsDistanceMeters: 0,
   gpsEtaSeconds: 0,
 
-  timeOfDay: 17.95,
+  timeOfDay: 16.65,
   autoTimeCycle: true,
   syncRealTime: false,
   weather: 'clear',
-  wetness: 0.08,
+  wetness: 0.05,
 
   quality: 'HIGH',
   autoQuality: true,
@@ -981,6 +986,17 @@ export const useGameStore = create<GameState>()(
         bankLog: [`ALARM TRIGGERED AT ${bankName.toUpperCase()}`, ...s.bankLog].slice(0, 4),
         rewardToast: `VAULT BREACHED +$${loot.toLocaleString()} · EVADE POLICE!`,
         selectedPlaceId: null,
+      };
+    }),
+
+  reportCrime: (reason, minWanted = 1) =>
+    set((s) => {
+      const nextWanted = Math.min(3, Math.max(minWanted, s.wantedLevel));
+      return {
+        wantedLevel: nextWanted,
+        policePursuitActive: true,
+        evadeSecondsRemaining: 18,
+        pursuitAlert: `${reason.toUpperCase()} · UNITS RESPONDING`,
       };
     }),
 

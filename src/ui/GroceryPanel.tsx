@@ -56,7 +56,7 @@ export function GroceryPanel() {
     <div
       role="dialog"
       aria-label={activeShopName}
-      className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col gap-3 overflow-y-auto border-l border-white/10 bg-[#0b1018]/95 p-5 text-[#eef2f8] shadow-2xl backdrop-blur"
+      className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col gap-3 overflow-y-auto border-l border-white/10 bg-[#0b1018]/96 p-5 text-[#eef2f8] shadow-2xl"
     >
       <div className="flex items-center justify-between">
         <div>

@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { clampDelta } from '../utils/frameDelta';
+import { createBirds } from './ambientBirds';
 
 const YACHT_ROUTES = [
   { cx: 180, cz: 785, rx: 165, rz: 48, speed: 0.14, phase: 0.2, hull: '#f8fafc', sail: '#fef3c7' },
@@ -10,86 +11,7 @@ const YACHT_ROUTES = [
   { cx: -60, cz: 725, rx: 90, rz: 44, speed: 0.18, phase: 4.3, hull: '#1e3a8a', sail: '#ffffff' },
 ] as const;
 
-interface BirdAgent {
-  cx: number;
-  cz: number;
-  r: number;
-  y: number;
-  speed: number;
-  phase: number;
-  flapSpeed: number;
-  scale: number;
-  color: string;
-}
 
-function createBirds(): BirdAgent[] {
-  const out: BirdAgent[] = [];
-  // 12 Harbor & Waterfront Seagulls
-  for (let i = 0; i < 12; i++) {
-    out.push({
-      cx: -140 + (i % 6) * 115,
-      cz: 540 + Math.floor(i / 6) * 85,
-      r: 22 + (i % 4) * 11,
-      y: 22 + (i % 4) * 6,
-      speed: (i % 2 === 0 ? 1 : -1) * (0.4 + (i % 3) * 0.11),
-      phase: i * 1.15,
-      flapSpeed: 9.2 + (i % 3) * 1.1,
-      scale: 1.05 + (i % 3) * 0.12,
-      color: i % 3 === 0 ? '#f8fafc' : '#e2e8f0',
-    });
-  }
-  // 10 Downtown Park & Plaza Birds
-  const parkHubs = [
-    [-120, 120],
-    [240, 360],
-    [0, 165],
-    [-360, 120],
-    [180, -60],
-  ];
-  for (let i = 0; i < 10; i++) {
-    const [hx, hz] = parkHubs[i % parkHubs.length];
-    out.push({
-      cx: hx + ((i % 2 === 0 ? -1 : 1) * 16),
-      cz: hz + ((i % 3) - 1) * 14,
-      r: 18 + (i % 3) * 9,
-      y: 20 + (i % 4) * 5,
-      speed: (i % 2 === 0 ? 1 : -1) * (0.52 + (i % 3) * 0.1),
-      phase: i * 0.9,
-      flapSpeed: 10.8 + (i % 3) * 1.2,
-      scale: 0.85 + (i % 2) * 0.15,
-      color: i % 2 === 0 ? '#cbd5e1' : '#64748b',
-    });
-  }
-  // 8 Airport Coastline Seabirds (east of runways, clear of approach)
-  for (let i = 0; i < 8; i++) {
-    out.push({
-      cx: -610 + (i % 2) * 95,
-      cz: -260 + i * 75,
-      r: 28 + (i % 3) * 12,
-      y: 34 + (i % 4) * 7,
-      speed: (i % 2 === 0 ? 1 : -1) * 0.36,
-      phase: i * 1.4,
-      flapSpeed: 8.6 + (i % 2) * 1.1,
-      scale: 1.15,
-      color: '#f1f5f9',
-    });
-  }
-  // 8 High Skyline Soaring Birds (near Downtown & East Drift coast)
-  for (let i = 0; i < 8; i++) {
-    out.push({
-      cx: 120 + (i % 4) * 145,
-      cz: -140 + Math.floor(i / 4) * 240,
-      r: 45 + (i % 3) * 18,
-      y: 66 + (i % 3) * 12,
-      speed: 0.32 + (i % 2) * 0.08,
-      phase: i * 0.65,
-      flapSpeed: 7.4 + (i % 3) * 0.9,
-      scale: 1.35,
-      color: i % 2 === 0 ? '#e2e8f0' : '#475569',
-    });
-  }
-  return out;
-}
 
 function makeAirshipBannerTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -150,8 +72,8 @@ export function AmbientLifeSystem() {
 
   const birdGeo = useMemo(
     () => ({
-      body: new THREE.BoxGeometry(0.18, 0.14, 0.7),
-      wing: new THREE.BoxGeometry(0.88, 0.05, 0.28),
+      body: new THREE.BoxGeometry(0.2, 0.15, 0.78),
+      wing: new THREE.BoxGeometry(0.96, 0.05, 0.3),
     }),
     [],
   );
@@ -164,13 +86,14 @@ export function AmbientLifeSystem() {
       pos: new THREE.Vector3(),
       lp: new THREE.Vector3(),
       qYaw: new THREE.Quaternion(),
+      qBank: new THREE.Quaternion(),
       qWing: new THREE.Quaternion(),
       up: new THREE.Vector3(0, 1, 0),
       zAxis: new THREE.Vector3(0, 0, 1),
       scl: new THREE.Vector3(1, 1, 1),
       one: new THREE.Vector3(1, 1, 1),
-      wingLOff: new THREE.Vector3(-0.46, 0.04, 0),
-      wingROff: new THREE.Vector3(0.46, 0.04, 0),
+      wingLOff: new THREE.Vector3(-0.5, 0.04, 0),
+      wingROff: new THREE.Vector3(0.5, 0.04, 0),
       tmpColor: new THREE.Color(),
     }),
     [],
@@ -228,9 +151,10 @@ export function AmbientLifeSystem() {
     if (tailRotorRef.current) tailRotorRef.current.rotation.x += dt * 34;
 
     if (jetRef.current) {
-      const jetX = ((t * 52 + 900) % 2800) - 1400;
-      jetRef.current.position.set(jetX, 340, -340 + jetX * 0.14);
-      jetRef.current.rotation.y = Math.PI * 0.44;
+      const jetZ = ((t * 58 + 700) % 1600) - 800;
+      const jetX = -1020 + Math.sin(t * 0.14) * 55;
+      jetRef.current.position.set(jetX, 245, jetZ);
+      jetRef.current.rotation.y = Math.PI * 0.5;
     }
 
     // Giant "FreeCity" Airship sweeping visibly over Mega-Airport, Downtown, Harbor & Coast
@@ -256,7 +180,7 @@ export function AmbientLifeSystem() {
     const wingLMesh = birdWingLRef.current;
     const wingRMesh = birdWingRRef.current;
     if (bodyMesh && wingLMesh && wingRMesh) {
-      const { base, local, out, pos, lp, qYaw, qWing, up, zAxis, scl, one, wingLOff, wingROff } = birdScratch;
+      const { base, local, out, pos, lp, qYaw, qBank, qWing, up, zAxis, scl, one, wingLOff, wingROff } = birdScratch;
       for (let i = 0; i < birds.length; i++) {
         const g = birds[i];
         const ang = g.phase + t * g.speed;
@@ -264,15 +188,20 @@ export function AmbientLifeSystem() {
         const gz = g.cz + Math.sin(ang) * g.r;
         const vx = -Math.sin(ang) * g.r * g.speed;
         const vz = Math.cos(ang) * g.r * g.speed;
-        const gy = g.y + Math.sin(t * 2.2 + i) * 1.25;
+        const gy = g.y + Math.sin(t * 2.1 + i * 0.9) * g.bobAmp;
 
         pos.set(gx, gy, gz);
         qYaw.setFromAxisAngle(up, Math.atan2(vx, vz));
+        qBank.setFromAxisAngle(zAxis, g.speed > 0 ? -0.2 : 0.2);
+        qYaw.multiply(qBank);
         scl.set(g.scale, g.scale, g.scale);
         base.compose(pos, qYaw, scl);
         bodyMesh.setMatrixAt(i, base);
 
-        const flap = Math.sin(t * g.flapSpeed + i * 1.7) * 0.52;
+        // Alternate rhythmic wing beats with brief thermals/glides
+        const glideCycle = Math.sin(t * 0.75 + i * 1.3);
+        const flapAmp = glideCycle > 1 - g.glideFactor * 1.4 ? 0.08 : 0.54;
+        const flap = Math.sin(t * g.flapSpeed + i * 1.7) * flapAmp + 0.08;
         qWing.setFromAxisAngle(zAxis, flap);
         lp.copy(wingLOff);
         local.compose(lp, qWing, one);

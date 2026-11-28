@@ -7,8 +7,8 @@ const cwd = process.cwd();
 const dbPath = process.env.OPENCITY_DB_PATH?.trim() || resolve(cwd, 'data', 'opencity.sqlite');
 const secretPath = resolve(cwd, 'data', '.session-secret');
 const distDir = resolve(cwd, 'dist');
-const port = Number(process.env.API_PORT || process.env.PORT || 3001);
-const host = process.env.HOST?.trim() || '127.0.0.1';
+const port = Number(process.env.API_PORT || process.env.PORT || 3000);
+const host = process.env.HOST?.trim() || '0.0.0.0';
 
 const db = new OpenCityDatabase(dbPath);
 const sessionSecret = loadOrCreateSessionSecret(secretPath);

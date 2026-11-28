@@ -71,10 +71,12 @@ describe('UI component rendering & accessibility markup', () => {
     });
     const html = renderToStaticMarkup(<HUD />);
     expect(html).toContain('Open full screen city map');
+    expect(html).toContain('Open portfolio and resume');
     expect(html).toContain('Toggle city resident dialogue log');
     expect(html).toContain('Open settings and world menu');
     expect(html).toContain('84');
     expect(html).toContain('KM/H');
+    expect(html).not.toContain('backdrop-blur');
   });
 
   it('renders FullMapModal and SettingsMenu cleanly when opened', () => {
