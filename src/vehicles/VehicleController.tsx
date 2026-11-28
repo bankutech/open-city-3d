@@ -1,33 +1,18 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { getSurfaceHeight, type VehicleClass } from '../config/cityLayout';
+import { getSurfaceHeight } from '../config/cityLayout';
 import { resolveWorldMovement } from '../physics/cityCollision';
 import { useGameStore, type VehicleRuntimeState } from '../store/useGameStore';
 import { audioEngine } from '../audio/AudioEngine';
 import { clampDelta } from '../utils/frameDelta';
 import { launchPedestriansHitBy, liveActiveVehicle, liveTrafficPoses } from './liveMotion';
 import { VehicleBodyMesh, type VehicleLiveAnim } from './VehicleModels';
+import { dirtBrakeFactor, dirtGripFactor, stepLongitudinalSpeed, VEHICLE_STATS } from './vehicleDynamics';
+import { conditionSpeedFactor } from '../economy/services';
+import { useServicesStore } from '../store/useServicesStore';
 
-interface VehiclePerfStats {
-  accel: number;
-  maxSpeed: number;
-  reverseMax: number;
-  turnRate: number;
-}
 
-const VEHICLE_STATS: Record<VehicleClass, VehiclePerfStats> = {
-  drift: { accel: 27, maxSpeed: 46, reverseMax: 15, turnRate: 2.55 },
-  sports: { accel: 24, maxSpeed: 44, reverseMax: 14, turnRate: 2.25 },
-  police: { accel: 21, maxSpeed: 39, reverseMax: 13, turnRate: 2.15 },
-  ambulance: { accel: 16, maxSpeed: 34, reverseMax: 11, turnRate: 1.85 },
-  motorcycle: { accel: 26, maxSpeed: 41, reverseMax: 8, turnRate: 2.65 },
-  bicycle: { accel: 11, maxSpeed: 16, reverseMax: 4, turnRate: 3.1 },
-  sedan: { accel: 17, maxSpeed: 33, reverseMax: 11, turnRate: 1.95 },
-  suv: { accel: 15, maxSpeed: 30, reverseMax: 10, turnRate: 1.8 },
-  bus: { accel: 9.5, maxSpeed: 22, reverseMax: 8, turnRate: 1.35 },
-  truck: { accel: 10, maxSpeed: 24, reverseMax: 8, turnRate: 1.4 },
-};
 
 function DrivableVehicleEntity({ spec, simplified }: { spec: VehicleRuntimeState; simplified: boolean }) {
   const groupRef = useRef<THREE.Group>(null);
@@ -40,6 +25,10 @@ function DrivableVehicleEntity({ spec, simplified }: { spec: VehicleRuntimeState
   });
   const keysRef = useRef<Set<string>>(new Set());
   const syncTimerRef = useRef(0);
+  const wearAccumRef = useRef(0);
+  // Dirt is quantised to 10 steps so the body only re-renders when the look visibly changes.
+  const dirtLevel = useServicesStore((s) => Math.round((s.dirt[spec.id] ?? 0) / 10) * 10);
+  const wearFlushRef = useRef(0);
 
   const posRef = useRef(new THREE.Vector3(...spec.position));
   const yawRef = useRef(spec.yaw);
@@ -136,25 +125,42 @@ function DrivableVehicleEntity({ spec, simplified }: { spec: VehicleRuntimeState
       const handbrake = keys.has('Space') || store.touchBrake;
       const nitroHeld = (keys.has('ShiftLeft') || keys.has('ShiftRight') || store.touchSprint) && throttle > 0 && !handbrake;
       const turboUnlocked = store.collectedTokens.length >= 8;
-      const topSpeedLimit = nitroHeld ? stats.maxSpeed * (turboUnlocked ? 1.32 : 1.15) : stats.maxSpeed;
+      const services = useServicesStore.getState();
+      const fuelLevel = services.fuel[spec.id] ?? 100;
+      const condition = services.condition[spec.id] ?? 100;
+      // An empty tank cannot accelerate; the car coasts to a stop.
+      if (fuelLevel <= 0 && throttle > 0) throttle = 0;
+      const topSpeedLimit =
+        (nitroHeld ? stats.maxSpeed * (turboUnlocked ? 1.32 : 1.15) : stats.maxSpeed) *
+        conditionSpeedFactor(condition);
       const boostAccel = nitroHeld ? (turboUnlocked ? 1.48 : 1.24) : 1.0;
       let speed = speedRef.current;
 
-      if (handbrake) {
-        const brakeDrag = Math.exp((spec.vehicleClass === 'drift' ? -1.4 : -3.8) * dt);
-        speed *= brakeDrag;
-      } else if (throttle > 0) {
-        const powerFactor = 1.0 - 0.35 * Math.pow(Math.max(0, speed) / topSpeedLimit, 2);
-        const drag = speed < 0 ? 34 : stats.accel * boostAccel * powerFactor;
-        speed = Math.min(topSpeedLimit, speed + throttle * drag * dt);
-      } else if (throttle < 0) {
-        const brakeForce = speed > 0 ? 32 : stats.accel * 0.7;
-        speed = Math.max(-stats.reverseMax, speed + throttle * brakeForce * dt);
-      } else {
-        speed *= Math.exp(-1.1 * dt);
-        if (Math.abs(speed) < 0.08) speed = 0;
-      }
+      // Dirty tyres and paint cut braking and grip (see vehicleDynamics).
+      const dirtNow = services.dirt[spec.id] ?? 0;
+      const brakeF = dirtBrakeFactor(dirtNow);
+      const gripF = dirtGripFactor(dirtNow);
+      const dirtStats = brakeF === 1 ? stats : { ...stats, brake: stats.brake * brakeF, handbrake: stats.handbrake * brakeF };
+      speed = stepLongitudinalSpeed(dirtStats, {
+        speed,
+        throttle,
+        handbrake,
+        topSpeedLimit,
+        boostAccel,
+        dt,
+      });
       animRef.current.nitroActive = spec.vehicleClass !== 'bicycle' && nitroHeld && speed > 6;
+
+      // Fuel and wear accrue per metre driven; flushed to the services store twice a second.
+      if (spec.vehicleClass !== 'bicycle') {
+        wearAccumRef.current += Math.abs(speed) * dt;
+        wearFlushRef.current += dt;
+        if (wearFlushRef.current >= 0.5) {
+          useServicesStore.getState().burnAndWear(spec.id, wearAccumRef.current);
+          wearAccumRef.current = 0;
+          wearFlushRef.current = 0;
+        }
+      }
 
       const steerRate = 1 - Math.exp(-8.5 * dt);
       steerSmoothRef.current += (steerInput - steerSmoothRef.current) * steerRate;
@@ -173,11 +179,11 @@ function DrivableVehicleEntity({ spec, simplified }: { spec: VehicleRuntimeState
       yawRef.current +=
         steerSmoothRef.current * stats.turnRate * lowSpeedGrip * highSpeedDamp * directionSign * driftMult * dt;
 
-      const gripBlend = isDrifting ? (isDriftCar ? 2.6 : 4.2) : 14.0;
+      const gripBlend = (isDrifting ? (isDriftCar ? 2.6 : 4.2) : 14.0) * gripF;
       let slipDiff = yawRef.current - velYawRef.current;
       while (slipDiff > Math.PI) slipDiff -= Math.PI * 2;
       while (slipDiff < -Math.PI) slipDiff += Math.PI * 2;
-      const maxSlip = isDriftCar ? 0.64 : 0.46;
+      const maxSlip = (isDriftCar ? 0.64 : 0.46) * gripF;
       if (Math.abs(slipDiff) > maxSlip) {
         velYawRef.current = yawRef.current - Math.sign(slipDiff) * maxSlip;
       } else {
@@ -336,6 +342,7 @@ function DrivableVehicleEntity({ spec, simplified }: { spec: VehicleRuntimeState
       <VehicleBodyMesh
         vehicleClass={spec.vehicleClass}
         color={spec.color}
+        dirt={dirtLevel}
         headlightsOn={headlightsActive}
         simplified={simplified}
         animRef={animRef}

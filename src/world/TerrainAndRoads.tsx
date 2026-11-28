@@ -1372,22 +1372,54 @@ function FreeCityRaceway() {
 
 function FreeCityMegaAirport() {
   const takeoffJetRef = useRef<THREE.Group>(null);
+  const landingJetRef = useRef<THREE.Group>(null);
+
   useFrame((state) => {
+    const t = state.clock.elapsedTime;
     const g = takeoffJetRef.current;
-    if (!g) return;
-    const cycle = (state.clock.elapsedTime * 0.085) % 1;
-    const z = 310 - cycle * 720;
-    const liftT = Math.max(0, (cycle - 0.56) / 0.44);
-    const y = liftT * liftT * 48;
-    const pitch = liftT > 0 ? Math.min(0.24, liftT * 0.32) : 0;
-    g.position.set(-1060, y, z);
-    g.rotation.set(0, Math.PI * 0.5, pitch);
+    if (g) {
+      const cycle = (t * 0.072) % 1;
+      const z = 310 - cycle * 760;
+      const liftT = Math.max(0, (cycle - 0.54) / 0.46);
+      const y = liftT * liftT * 56;
+      const pitch = liftT > 0 ? Math.min(0.25, liftT * 0.34) : 0;
+      g.position.set(-1060, y, z);
+      g.rotation.set(0, Math.PI * 0.5, pitch);
+    }
+
+    const lg = landingJetRef.current;
+    if (lg) {
+      const cycle = (t * 0.064 + 0.42) % 1;
+      const z = -440 + cycle * 800;
+      let y = 0.08;
+      let pitch = 0;
+      if (cycle < 0.34) {
+        const approachT = 1 - cycle / 0.34;
+        y = 0.08 + approachT * approachT * 54;
+        pitch = 0.07 * approachT;
+      } else if (cycle > 0.78) {
+        const climbT = (cycle - 0.78) / 0.22;
+        y = 0.08 + climbT * climbT * 46;
+        pitch = Math.min(0.22, climbT * 0.28);
+      }
+      lg.position.set(-930, y, z);
+      lg.rotation.set(0, -Math.PI * 0.5, pitch);
+    }
   });
 
   const aw = WEST_AIRPORT_BOUNDS.maxX - WEST_AIRPORT_BOUNDS.minX;
   const ad = WEST_AIRPORT_BOUNDS.maxZ - WEST_AIRPORT_BOUNDS.minZ;
   const acx = (WEST_AIRPORT_BOUNDS.minX + WEST_AIRPORT_BOUNDS.maxX) * 0.5;
   const acz = (WEST_AIRPORT_BOUNDS.minZ + WEST_AIRPORT_BOUNDS.maxZ) * 0.5;
+
+  const gates: { gz: number; code: string; livery: string; scale: number; openDoor: boolean }[] = [
+    { gz: -165, code: 'G1', livery: '#0284c7', scale: 1.66, openDoor: false },
+    { gz: -120, code: 'G2', livery: '#e11d48', scale: 1.82, openDoor: true },
+    { gz: -75, code: 'G3', livery: '#f59e0b', scale: 1.84, openDoor: true },
+    { gz: -30, code: 'G4', livery: '#10b981', scale: 1.82, openDoor: true },
+    { gz: 15, code: 'G5', livery: '#6366f1', scale: 1.68, openDoor: false },
+    { gz: 60, code: 'G6', livery: '#ef4444', scale: 1.64, openDoor: false },
+  ];
 
   return (
     <group>
@@ -1453,29 +1485,160 @@ function FreeCityMegaAirport() {
         </mesh>
       ))}
 
-      <group position={[-711, 0.04, -60]}>
-        <mesh position={[0, 8, 0]} castShadow receiveShadow>
-          <boxGeometry args={[70, 16, 270]} />
-          <meshStandardMaterial color="#e2e8f0" roughness={0.62} />
+      {/* Main Terminal Complex: Solid North & South Wings + Walkable Glass Atrium Concourse */}
+      <group>
+        {/* Solid North Wing (-195 .. -145) */}
+        <mesh position={[-711, 8.04, -170]} castShadow receiveShadow>
+          <boxGeometry args={[70, 16, 50]} />
+          <meshStandardMaterial color="#e2e8f0" roughness={0.6} />
         </mesh>
-        <mesh position={[35.2, 7.5, 0]}>
-          <planeGeometry args={[1, 10]} />
-          <meshStandardMaterial color="#1e3a5f" roughness={0.2} metalness={0.5} />
+        {/* Solid South Wing (+38 .. +75) */}
+        <mesh position={[-711, 8.04, 56.5]} castShadow receiveShadow>
+          <boxGeometry args={[70, 16, 37]} />
+          <meshStandardMaterial color="#e2e8f0" roughness={0.6} />
         </mesh>
-        <mesh position={[0, 16.6, 0]} castShadow>
-          <boxGeometry args={[74, 1.2, 274]} />
+
+        {/* Central Concourse Terrazzo Floor (-145 .. +38) */}
+        <mesh position={[-711, 0.06, -53.5]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <planeGeometry args={[70, 183]} />
+          <meshStandardMaterial color="#cbd5e1" roughness={0.35} metalness={0.1} />
+        </mesh>
+
+        {/* Walkable Main Concourse Canopy & Terminal Roof */}
+        <mesh position={[-711, 16.4, -60]} castShadow>
+          <boxGeometry args={[76, 1.4, 274]} />
           <meshStandardMaterial color="#334155" roughness={0.45} metalness={0.35} />
         </mesh>
+        <mesh position={[-670, 4.6, -60]} castShadow>
+          <boxGeometry args={[12, 0.45, 182]} />
+          <meshStandardMaterial color="#0f172a" roughness={0.35} metalness={0.5} />
+        </mesh>
+
+        {/* East Curtain-Wall Glass Piers (leaving open sliding doorways at z = -108..-92, -70..-50, -24..-8) */}
+        {[
+          [-145, -108],
+          [-92, -70],
+          [-50, -24],
+          [-8, 38],
+        ].map(([z0, z1], idx) => (
+          <mesh key={`e-glass-${idx}`} position={[-676, 8.0, (z0 + z1) * 0.5]}>
+            <boxGeometry args={[0.45, 15.8, z1 - z0]} />
+            <meshPhysicalMaterial color="#38bdf8" transparent opacity={0.28} roughness={0.12} metalness={0.3} />
+          </mesh>
+        ))}
+
+        {/* Illuminated Cyan Door Frames at Open Concourse Entrances */}
+        {[-100, -60, -16].map((dz, idx) => (
+          <group key={`e-door-${idx}`} position={[-676, 0.08, dz]}>
+            <mesh position={[0, 4.1, -8.2]}>
+              <boxGeometry args={[0.7, 8.2, 0.7]} />
+              <meshStandardMaterial color="#0f172a" roughness={0.4} />
+            </mesh>
+            <mesh position={[0, 4.1, 8.2]}>
+              <boxGeometry args={[0.7, 8.2, 0.7]} />
+              <meshStandardMaterial color="#0f172a" roughness={0.4} />
+            </mesh>
+            <mesh position={[0.25, 5.2, 0]}>
+              <boxGeometry args={[0.35, 0.4, 17.2]} />
+              <meshStandardMaterial color="#22d3ee" emissive="#22d3ee" emissiveIntensity={0.8} />
+            </mesh>
+          </group>
+        ))}
+
+        {/* West Apron Glass Curtain Wall (leaving open jetbridge portals at G2, G3, G4, G5) */}
+        {[
+          [-145, -123],
+          [-117, -78],
+          [-72, -33],
+          [-27, 12],
+          [18, 38],
+        ].map(([z0, z1], idx) => (
+          <mesh key={`w-glass-${idx}`} position={[-746, 8.0, (z0 + z1) * 0.5]}>
+            <boxGeometry args={[0.45, 15.8, z1 - z0]} />
+            <meshPhysicalMaterial color="#38bdf8" transparent opacity={0.24} roughness={0.12} metalness={0.3} />
+          </mesh>
+        ))}
+
+        {/* 3 Check-In & Ticket Desks inside Concourse (x = -695) */}
+        {[-95, -60, -25].map((cz, ci) => (
+          <group key={`desk-${ci}`} position={[-695.4, 0.08, cz]}>
+            <mesh position={[0, 0.65, 0]} castShadow receiveShadow>
+              <boxGeometry args={[3.2, 1.3, 9.6]} />
+              <meshStandardMaterial color="#1e293b" roughness={0.5} metalness={0.2} />
+            </mesh>
+            <mesh position={[0.2, 1.32, 0]}>
+              <boxGeometry args={[3.5, 0.14, 9.8]} />
+              <meshStandardMaterial color="#f8fafc" roughness={0.35} />
+            </mesh>
+            <mesh position={[1.64, 0.9, 0]}>
+              <boxGeometry args={[0.08, 0.18, 9.2]} />
+              <meshStandardMaterial color="#38bdf8" emissive="#38bdf8" emissiveIntensity={0.9} />
+            </mesh>
+            {[-3.0, 0, 3.0].map((mz, mi) => (
+              <mesh key={`mon-${mi}`} position={[0.2, 1.85, mz]}>
+                <boxGeometry args={[0.14, 0.65, 1.1]} />
+                <meshStandardMaterial color="#0ea5e9" emissive="#0284c7" emissiveIntensity={1.1} />
+              </mesh>
+            ))}
+          </group>
+        ))}
+
+        {/* Gate Waiting Lounges (Benches facing West toward Jumbo Jets) */}
+        {[-120, -75, -30].map((gz, gi) => (
+          <group key={`lounge-${gi}`} position={[-725, 0.08, gz]}>
+            {[-7.2, 0, 7.2].map((bz, bi) => (
+              <group key={`bench-${bi}`} position={[0, 0, bz]}>
+                <mesh position={[0, 0.45, 0]} castShadow receiveShadow>
+                  <boxGeometry args={[1.4, 0.18, 4.8]} />
+                  <meshStandardMaterial color="#1e3a8a" roughness={0.55} />
+                </mesh>
+                <mesh position={[0.62, 0.85, 0]} castShadow>
+                  <boxGeometry args={[0.16, 0.72, 4.8]} />
+                  <meshStandardMaterial color="#0f172a" roughness={0.5} />
+                </mesh>
+                {[-2.0, 2.0].map((lx) => (
+                  <mesh key={lx} position={[0, 0.22, lx]}>
+                    <boxGeometry args={[1.0, 0.44, 0.16]} />
+                    <meshStandardMaterial color="#94a3b8" metalness={0.7} roughness={0.3} />
+                  </mesh>
+                ))}
+              </group>
+            ))}
+            <SignBoard
+              text={`GATE ${gi + 2} · BOARDING`}
+              subtext="JETWAY ACCESS · ALL FLIGHTS"
+              position={[-19.5, 4.2, 0]}
+              rotation={[0, Math.PI / 2, 0]}
+              width={7.4}
+              height={1.45}
+              color="#22d3ee"
+              bgColor="#071220"
+              emissiveIntensity={0.85}
+            />
+          </group>
+        ))}
+
         <SignBoard
           text="FREECITY INTERNATIONAL AIRPORT"
-          subtext="TERMINALS 1 – 6 · GLOBAL DEPARTURES & CARGO"
-          position={[35.4, 13.5, 0]}
+          subtext="TERMINALS 1 – 6 · TICKETS · CHECK-IN · GLOBAL DEPARTURES"
+          position={[-675.2, 13.5, -60]}
           rotation={[0, Math.PI / 2, 0]}
           width={64}
           height={4.6}
           color="#ffc23a"
           bgColor="#090f1a"
           emissiveIntensity={0.65}
+        />
+        <SignBoard
+          text="TICKETS & CHECK-IN"
+          subtext="BUY FLIGHT TICKETS · PROCEED TO GATES 2–4"
+          position={[-674.8, 6.2, -60]}
+          rotation={[0, Math.PI / 2, 0]}
+          width={22}
+          height={2.2}
+          color="#38bdf8"
+          bgColor="#081424"
+          emissiveIntensity={0.75}
         />
       </group>
 
@@ -1494,21 +1657,78 @@ function FreeCityMegaAirport() {
         </mesh>
       </group>
 
-      {[-165, -120, -75, -30, 15, 60].map((gz, gi) => (
-        <group key={gi}>
-          <mesh position={[-760, 4.2, gz]} castShadow>
-            <boxGeometry args={[28, 2.8, 3.0]} />
-            <meshStandardMaterial color="#cbd5e1" roughness={0.45} metalness={0.35} />
-          </mesh>
-          <group position={[-792, 0.08, gz]} rotation={[0, Math.PI, 0]}>
-            <AirplaneModel
-              scale={gi % 2 === 0 ? 1.25 : 0.92}
-              livery={['#0284c7', '#e11d48', '#f59e0b', '#10b981', '#6366f1', '#ef4444'][gi]}
-              withGear
-            />
+      {/* 6 Huge Widebody Gate Jets (nose-in + glass skyway jetbridges aligned to L1 cabin doors) */}
+      {gates.map(({ gz, livery, scale, openDoor }, gi) => {
+        const isActiveGate = gi >= 1 && gi <= 3;
+        return (
+          <group key={`gate-jet-${gi}`}>
+            {isActiveGate ? (
+              /* Two-stage translucent glass jetbridge from terminal ground portal (-746, 0.2, gz) -> rotunda (-771, 2.55, gz - 5.6) -> L1 door (-796.5, 4.54, gz - 3.71) */
+              <group>
+                {/* Stage A: Terminal Portal (-746, 0.16, gz) to Rotunda (-771, 2.55, gz - 5.6) */}
+                <group position={[-758.5, 1.36, gz - 2.8]} rotation={[0, -0.22, -0.093]}>
+                  <mesh receiveShadow>
+                    <boxGeometry args={[26.0, 0.28, 3.8]} />
+                    <meshStandardMaterial color="#334155" roughness={0.55} />
+                  </mesh>
+                  <mesh position={[0, 1.5, -1.8]}>
+                    <boxGeometry args={[26.0, 2.8, 0.12]} />
+                    <meshPhysicalMaterial color="#38bdf8" transparent opacity={0.28} roughness={0.15} />
+                  </mesh>
+                  <mesh position={[0, 1.5, 1.8]}>
+                    <boxGeometry args={[26.0, 2.8, 0.12]} />
+                    <meshPhysicalMaterial color="#38bdf8" transparent opacity={0.28} roughness={0.15} />
+                  </mesh>
+                  <mesh position={[0, 2.9, 0]}>
+                    <boxGeometry args={[26.0, 0.18, 3.8]} />
+                    <meshStandardMaterial color="#cbd5e1" roughness={0.4} />
+                  </mesh>
+                </group>
+                {/* Rotunda support pylon */}
+                <mesh position={[-771, 1.25, gz - 5.6]} castShadow>
+                  <cylinderGeometry args={[0.45, 0.55, 2.5, 12]} />
+                  <meshStandardMaterial color="#94a3b8" metalness={0.5} roughness={0.4} />
+                </mesh>
+                {/* Stage B: Rotunda (-771, 2.55, gz - 5.6) to Aircraft L1 Cabin Door (-796.5, 4.54, gz - 3.71) */}
+                <group position={[-783.75, 3.55, gz - 4.65]} rotation={[0, 0.074, -0.078]}>
+                  <mesh receiveShadow>
+                    <boxGeometry args={[26.0, 0.28, 3.4]} />
+                    <meshStandardMaterial color="#475569" roughness={0.55} />
+                  </mesh>
+                  <mesh position={[0, 1.45, -1.6]}>
+                    <boxGeometry args={[26.0, 2.65, 0.12]} />
+                    <meshPhysicalMaterial color="#7dd3fc" transparent opacity={0.26} roughness={0.12} />
+                  </mesh>
+                  <mesh position={[0, 1.45, 1.6]}>
+                    <boxGeometry args={[26.0, 2.65, 0.12]} />
+                    <meshPhysicalMaterial color="#7dd3fc" transparent opacity={0.26} roughness={0.12} />
+                  </mesh>
+                  <mesh position={[0, 2.75, 0]}>
+                    <boxGeometry args={[26.0, 0.18, 3.5]} />
+                    <meshStandardMaterial color="#e2e8f0" roughness={0.35} />
+                  </mesh>
+                </group>
+              </group>
+            ) : (
+              <mesh position={[-760, 4.2, gz]} castShadow>
+                <boxGeometry args={[28, 2.8, 3.0]} />
+                <meshStandardMaterial color="#cbd5e1" roughness={0.45} metalness={0.35} />
+              </mesh>
+            )}
+
+            <group position={[-812, 0.08, gz]} rotation={[0, 0, 0]}>
+              <AirplaneModel
+                scale={scale}
+                livery={livery}
+                withGear
+                widebody
+                cabinDoorOpen={openDoor}
+                boardingActive={gi === 2}
+              />
+            </group>
           </group>
-        </group>
-      ))}
+        );
+      })}
 
       {[-420, -345, -270].map((hz, hi) => (
         <group key={hi} position={[-725, 0.04, hz]}>
@@ -1537,8 +1757,12 @@ function FreeCityMegaAirport() {
         </group>
       ))}
 
+      {/* Huge Active Super-Jumbo Takeoff (Runway -1060) & Approach/Landing Widebody (Runway -930) */}
       <group ref={takeoffJetRef} position={[-1060, 0, 310]} rotation={[0, Math.PI * 0.5, 0]}>
-        <AirplaneModel scale={1.45} livery="#0284c7" withGear />
+        <AirplaneModel scale={2.45} livery="#0284c7" withGear widebody boardingActive />
+      </group>
+      <group ref={landingJetRef} position={[-930, 54, -440]} rotation={[0, -Math.PI * 0.5, 0.07]}>
+        <AirplaneModel scale={2.25} livery="#e11d48" withGear widebody boardingActive />
       </group>
     </group>
   );

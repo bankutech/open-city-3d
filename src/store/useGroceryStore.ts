@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { formatCents, GROCERY_START_CASH_CENTS } from '../economy/groceryCatalog';
+import { SHOP_NAMES, SHOP_STOCK, type ShopTypeId } from '../economy/shopStock';
 import {
   addToBasket,
   checkout,
@@ -12,6 +13,8 @@ import {
 
 export interface GroceryState {
   cashCents: number;
+  activeShop: ShopTypeId;
+  activeShopName: string;
   basket: Basket;
   inventory: Inventory;
   receipts: Receipt[];
@@ -20,6 +23,8 @@ export interface GroceryState {
   infoFor: string | null;
   lastError: string | null;
   setPanelOpen: (open: boolean) => void;
+  /** Open a shop by type and display name. Leaving a shop with items in the basket empties it. */
+  openShop: (shop: ShopTypeId, name?: string) => void;
   setNearShop: (id: string | null) => void;
   setInfoFor: (id: string | null) => void;
   addItem: (productId: string) => void;
@@ -53,6 +58,8 @@ export const useGroceryStore = create<GroceryState>()(
   persist(
     (set, get) => ({
       cashCents: GROCERY_START_CASH_CENTS,
+      activeShop: 'grocery',
+      activeShopName: SHOP_NAMES.grocery,
       basket: {},
       inventory: {},
       receipts: [],
@@ -61,11 +68,34 @@ export const useGroceryStore = create<GroceryState>()(
       infoFor: null,
       lastError: null,
       setPanelOpen: (panelOpen) => set({ panelOpen }),
+      openShop: (shop, name) =>
+        set((s) => {
+          const leftWithItems = s.activeShop !== shop && Object.keys(s.basket).length > 0;
+          return {
+            activeShop: shop,
+            activeShopName: name ?? SHOP_NAMES[shop],
+            panelOpen: true,
+            infoFor: null,
+            basket: leftWithItems ? {} : s.basket,
+            lastError: leftWithItems
+              ? `Your basket from ${SHOP_NAMES[s.activeShop]} was emptied when you left.`
+              : null,
+          };
+        }),
       setNearShop: (nearShop) => set({ nearShop }),
       setInfoFor: (infoFor) => set({ infoFor }),
-      addItem: (productId) => set((s) => ({ basket: addToBasket(s.basket, productId), lastError: null })),
+      addItem: (productId) =>
+        set((s) => {
+          if (!SHOP_STOCK[s.activeShop].includes(productId)) {
+            return { lastError: 'This shop does not sell that item.' };
+          }
+          return { basket: addToBasket(s.basket, productId), lastError: null };
+        }),
       setItemQuantity: (productId, quantity) =>
-        set((s) => ({ basket: setBasketQuantity(s.basket, productId, quantity), lastError: null })),
+        set((s) => {
+          if (!SHOP_STOCK[s.activeShop].includes(productId)) return { lastError: null };
+          return { basket: setBasketQuantity(s.basket, productId, quantity), lastError: null };
+        }),
       checkoutBasket: () => {
         const s = get();
         const id = `R${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;

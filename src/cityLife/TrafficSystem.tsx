@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { HIGHWAY_Z, ROAD_COORDS, getSurfaceHeight, type VehicleClass } from '../config/cityLayout';
+import { resolveWorldMovement } from '../physics/cityCollision';
 import { useGameStore } from '../store/useGameStore';
 import { clampDelta } from '../utils/frameDelta';
 import { getTrafficSignalPhase } from './trafficSignals';
@@ -149,8 +150,9 @@ export function TrafficSystem() {
       if (tr && tr.bumpTimer > 0) {
         tr.bumpTimer = Math.max(0, tr.bumpTimer - dt);
         a.speed = Math.min(a.speed, 2);
-        a.x += tr.bumpVx * dt;
-        a.z += tr.bumpVz * dt;
+        const [bx, bz] = resolveWorldMovement(a.x + tr.bumpVx * dt, a.z + tr.bumpVz * dt, a.radius, a.y);
+        a.x = bx;
+        a.z = bz;
         tr.bumpVx *= Math.exp(-5 * dt);
         tr.bumpVz *= Math.exp(-5 * dt);
         a.pos = a.axis === 'x' ? a.x : a.z;
@@ -161,26 +163,29 @@ export function TrafficSystem() {
         const d = (r - a.pos) * a.dir;
         return d > 11 && d < 23;
       });
+      const turnInter = ROAD_COORDS.find((r) => Math.abs(a.pos - r) < 2.4 && r >= -420 && r <= 420);
 
       const onExpressway = Boolean(a.expressway);
       if (!onExpressway && nextInter !== undefined && nextInter <= 420 && nextInter >= -420) {
         const sig = getTrafficSignalPhase(timeSec, a.axis);
         if (sig !== 'green') {
           mustStop = true;
-        } else if (
-          a.turnCooldown <= 0 &&
-          (i + Math.floor(timeSec)) % 6 === 0 &&
-          !(a.axis === 'z' && nextInter === HIGHWAY_Z)
-        ) {
-          const centerDist = Math.abs(a.pos - nextInter);
-          if (centerDist < 9.5) {
-            a.axis = a.axis === 'x' ? 'z' : 'x';
-            a.dir = (i % 2 === 0 ? 1 : -1) as 1 | -1;
-            const prevPos = nextInter;
-            a.pos = a.roadCoord;
-            a.roadCoord = prevPos;
-            a.turnCooldown = 7;
-          }
+        }
+      }
+      if (
+        !onExpressway &&
+        turnInter !== undefined &&
+        a.turnCooldown <= 0 &&
+        (i + Math.floor(timeSec)) % 6 === 0 &&
+        !(a.axis === 'z' && turnInter === HIGHWAY_Z)
+      ) {
+        const sig = getTrafficSignalPhase(timeSec, a.axis);
+        if (sig === 'green') {
+          a.axis = a.axis === 'x' ? 'z' : 'x';
+          a.dir = (i % 2 === 0 ? 1 : -1) as 1 | -1;
+          a.pos = a.roadCoord;
+          a.roadCoord = turnInter;
+          a.turnCooldown = 7;
         }
       }
 
@@ -244,15 +249,14 @@ export function TrafficSystem() {
       a.speed += (targetSpeed - a.speed) * (1 - Math.exp(-(mustStop ? 7.5 : 3.2) * dt));
       a.pos += a.speed * a.dir * dt;
 
-      let wrapped = false;
-      const maxPos = a.expressway ? 880 : a.axis === 'x' ? 520 : 415;
+      const maxPos = a.expressway ? 895 : a.axis === 'x' ? 520 : 415;
       const minPos = a.expressway ? -395 : -520;
       if (a.pos > maxPos) {
-        a.pos = minPos;
-        wrapped = true;
-      } else if (a.pos < minPos) {
         a.pos = maxPos;
-        wrapped = true;
+        a.dir = -1;
+      } else if (a.pos < minPos) {
+        a.pos = minPos;
+        a.dir = 1;
       }
 
       const laneOffset = a.dir > 0 ? 2.7 : -2.7;
@@ -269,24 +273,14 @@ export function TrafficSystem() {
         targetYaw = a.dir > 0 ? 0 : Math.PI;
       }
 
-      if (wrapped) {
-        a.x = targetX;
-        a.z = targetZ;
-        a.yaw = targetYaw;
-      } else {
-        const posBlend = 1 - Math.exp(-10 * dt);
-        a.x += (targetX - a.x) * posBlend;
-        a.z += (targetZ - a.z) * posBlend;
-      }
+      const posBlend = 1 - Math.exp(-10 * dt);
+      a.x += (targetX - a.x) * posBlend;
+      a.z += (targetZ - a.z) * posBlend;
       const yawDiff = normalizeAngle(targetYaw, a.yaw);
       a.yaw += yawDiff * (1 - Math.exp(-6.5 * dt));
-      if (a.expressway) {
-        if (Math.abs(a.x) < 310) a.y = 8.8;
-        else if (a.x > 540) a.y = 2.65;
-        else a.y = getSurfaceHeight(a.x, a.z, Math.max(a.y, 1.5));
-      } else {
-        a.y = getSurfaceHeight(a.x, a.z, a.y);
-      }
+      a.y = a.expressway
+        ? getSurfaceHeight(a.x, a.z, Math.abs(a.x) < 420 ? 8.8 : 2.2)
+        : getSurfaceHeight(a.x, a.z, a.y);
 
       const anim = animRefs[i].current;
       anim.wheelSpin += a.speed * dt * 2.4;

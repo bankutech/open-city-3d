@@ -1,4 +1,5 @@
-import { GROCERY_TAX_RATE, findGroceryProduct, type GroceryProduct } from './groceryCatalog';
+import { GROCERY_TAX_RATE, type GroceryProduct } from './groceryCatalog';
+import { findAnyProduct as findGroceryProduct } from './shopStock';
 
 export type Basket = Record<string, number>;
 export type Inventory = Record<string, number>;

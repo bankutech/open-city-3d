@@ -393,11 +393,11 @@ function AirportAirplanes({ x, z }: { x: number; z: number }) {
   useFrame((state) => {
     const g = skyPlaneRef.current;
     if (!g) return;
-    const t = state.clock.elapsedTime * 0.24;
-    const radius = 58;
+    const t = state.clock.elapsedTime * 0.2;
+    const radius = 84;
     const px = x + Math.cos(t) * radius;
     const pz = z + 8 + Math.sin(t) * radius;
-    const py = 34 + Math.sin(t * 2) * 2.2;
+    const py = 46 + Math.sin(t * 2) * 2.8;
     g.position.set(px, py, pz);
     g.rotation.y = -t - Math.PI / 2;
   });
@@ -405,23 +405,23 @@ function AirportAirplanes({ x, z }: { x: number; z: number }) {
   return (
     <group>
       
-      <group position={[x - 36, 0.16, z + 3]} rotation={[0, -Math.PI / 2, 0]}>
-        <AirplaneModel scale={0.58} livery="#0284c7" withGear />
+      <group position={[x - 39, 0.16, z + 2]} rotation={[0, -Math.PI / 2, 0]}>
+        <AirplaneModel scale={0.86} livery="#0284c7" withGear cabinDoorOpen />
       </group>
-      <mesh position={[x - 31.2, 3.3, z + 1]} material={mat('#dbeafe', 0.35, 0.4)} castShadow>
-        <boxGeometry args={[7.2, 2.0, 2.2]} />
+      <mesh position={[x - 33.4, 3.6, z - 0.5]} material={mat('#dbeafe', 0.35, 0.4)} castShadow>
+        <boxGeometry args={[9.2, 2.2, 2.4]} />
       </mesh>
       
-      <group position={[x + 36, 0.16, z + 2]} rotation={[0, Math.PI / 2, 0]}>
-        <AirplaneModel scale={0.56} livery="#e11d48" withGear />
+      <group position={[x + 39, 0.16, z + 2]} rotation={[0, Math.PI / 2, 0]}>
+        <AirplaneModel scale={0.84} livery="#e11d48" withGear cabinDoorOpen />
       </group>
-      <mesh position={[x + 31.2, 3.3, z + 1]} material={mat('#dbeafe', 0.35, 0.4)} castShadow>
-        <boxGeometry args={[7.2, 2.0, 2.2]} />
+      <mesh position={[x + 33.4, 3.6, z - 0.5]} material={mat('#dbeafe', 0.35, 0.4)} castShadow>
+        <boxGeometry args={[9.2, 2.2, 2.4]} />
       </mesh>
       
-      <group ref={skyPlaneRef} position={[x + 58, 34, z + 8]}>
-        <group rotation={[0.24, 0, 0.03]}>
-          <AirplaneModel scale={0.95} livery="#0284c7" withGear={false} />
+      <group ref={skyPlaneRef} position={[x + 84, 46, z + 8]}>
+        <group rotation={[0.2, 0, 0.04]}>
+          <AirplaneModel scale={1.85} livery="#0284c7" withGear={false} widebody />
         </group>
       </group>
     </group>

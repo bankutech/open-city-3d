@@ -53,6 +53,7 @@ export class ProceduralAudioEngine {
   private musicStepIndex = 0;
   private nextMusicStepTime = 0;
   private musicTimerId: number | null = null;
+  private paSpeechTimerId: number | null = null;
   private activeVoices: { endTime: number; oscs: OscillatorNode[]; env: GainNode }[] = [];
   private statusListeners = new Set<() => void>();
   private currentStatus: 'uninitialized' | 'suspended' | 'running' = 'uninitialized';
@@ -849,10 +850,88 @@ export class ProceduralAudioEngine {
     osc.stop(now + durationSec + 0.02);
   }
 
+  playAirportAnnouncement(message: string, speechVolume = 0.72) {
+    if (this.videoSilenced || this.muted || typeof window === 'undefined') return;
+    this.resume();
+    if (this.started && this.ctx && this.sfxGain) {
+      const now = this.ctx.currentTime;
+      // Classic 4-note airport concourse PA chime (E5 - G#5 - B5 - E6)
+      [659.25, 830.61, 987.77, 1318.51].forEach((freq, idx) => {
+        if (!this.ctx || !this.sfxGain) return;
+        const t = now + idx * 0.145;
+        const osc = this.ctx.createOscillator();
+        const harmonic = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        harmonic.type = 'triangle';
+        harmonic.frequency.setValueAtTime(freq * 2, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.linearRampToValueAtTime(0.095, t + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.62);
+        osc.connect(gain);
+        harmonic.connect(gain);
+        gain.connect(this.sfxGain);
+        osc.start(t);
+        harmonic.start(t);
+        osc.stop(t + 0.65);
+        harmonic.stop(t + 0.65);
+      });
+    }
+
+    if (this.paSpeechTimerId !== null) {
+      window.clearTimeout(this.paSpeechTimerId);
+      this.paSpeechTimerId = null;
+    }
+
+    if (
+      'speechSynthesis' in window &&
+      typeof window.SpeechSynthesisUtterance === 'function'
+    ) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore speech cleanup failure in restricted browser contexts.
+      }
+      this.paSpeechTimerId = window.setTimeout(() => {
+        this.paSpeechTimerId = null;
+        if (this.videoSilenced || this.muted || typeof window === 'undefined') return;
+        try {
+          const utterance = new window.SpeechSynthesisUtterance(message);
+          const voices = window.speechSynthesis.getVoices?.() ?? [];
+          const preferred =
+            voices.find(
+              (v) =>
+                v.lang.toLowerCase().startsWith('en') &&
+                /female|aria|jenny|samantha|zira|victoria|google us english/i.test(v.name),
+            ) ?? voices.find((v) => v.lang.toLowerCase().startsWith('en'));
+          if (preferred) utterance.voice = preferred;
+          utterance.rate = 0.94;
+          utterance.pitch = 1.04;
+          utterance.volume = Math.max(0.1, Math.min(1, finiteOr(speechVolume, 0.72)));
+          window.speechSynthesis.speak(utterance);
+        } catch {
+          // Ignore speech synthesis failures on environments without TTS.
+        }
+      }, 520);
+    }
+  }
+
   dispose() {
     if (this.musicTimerId !== null && typeof window !== 'undefined') {
       window.clearInterval(this.musicTimerId);
       this.musicTimerId = null;
+    }
+    if (this.paSpeechTimerId !== null && typeof window !== 'undefined') {
+      window.clearTimeout(this.paSpeechTimerId);
+      this.paSpeechTimerId = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // Ignore speech cleanup failure.
+      }
     }
     if (this.ctx) {
       const now = this.ctx.currentTime;

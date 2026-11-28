@@ -20,7 +20,11 @@ interface VehicleMeshProps {
   aiTraffic?: boolean;
   simplified?: boolean;
   animRef?: React.MutableRefObject<VehicleLiveAnim>;
+  /** Road dirt, 0 to 100. Dirty paint dulls towards mud brown. */
+  dirt?: number;
 }
+
+const DIRT_COLOR = new THREE.Color('#6b5a43');
 
 interface CachedCarGeos {
   shellGeo: THREE.BufferGeometry;
@@ -103,7 +107,13 @@ export function VehicleBodyMesh({
   aiTraffic = false,
   simplified = aiTraffic,
   animRef,
+  dirt = 0,
 }: VehicleMeshProps) {
+  const paintColor = useMemo(() => {
+    const c = new THREE.Color(color);
+    if (dirt > 0) c.lerp(DIRT_COLOR, Math.min(0.55, (dirt / 100) * 0.55));
+    return c;
+  }, [color, dirt]);
   const bodyGroupRef = useRef<THREE.Group>(null);
   const steerRefs = useRef<(THREE.Group | null)[]>([]);
   const spinRefs = useRef<(THREE.Group | null)[]>([]);
@@ -122,8 +132,8 @@ export function VehicleBodyMesh({
   const isSports = vehicleClass === 'sports' || isDrift;
   const isPolice = vehicleClass === 'police';
 
-  const length = isBike ? 2.2 : isCycle ? 1.85 : isBus ? 9.6 : isTruck ? 7.8 : isAmbulance ? 5.9 : isSuv ? 4.7 : isDrift ? 4.68 : 4.6;
-  const width = isBike ? 0.78 : isCycle ? 0.56 : isBus || isTruck ? 2.45 : isAmbulance ? 2.18 : isSuv ? 2.02 : isDrift ? 2.04 : 1.94;
+  const length = isBike ? 2.2 : isCycle ? 1.85 : isBus ? 11.5 : isTruck ? 7.8 : isAmbulance ? 5.9 : isSuv ? 4.7 : isDrift ? 4.4 : 4.6;
+  const width = isBike ? 0.78 : isCycle ? 0.56 : isBus ? 2.5 : isTruck ? 2.45 : isAmbulance ? 2.18 : isSuv ? 1.92 : isDrift ? 1.9 : 1.84;
   const bodyH = isBike ? 0.72 : isCycle ? 0.65 : isBus ? 2.4 : isTruck ? 2.15 : isAmbulance ? 1.92 : isSuv ? 0.84 : isDrift ? 0.58 : isSports ? 0.62 : 0.7;
   const cabinH = isSuv ? 0.68 : isDrift ? 0.42 : isSports ? 0.46 : 0.54;
   const wheelbase = isBike ? 0.75 : isCycle ? 0.62 : isBus ? 3.2 : isTruck ? 2.6 : isAmbulance ? 1.82 : 1.42;
@@ -177,11 +187,11 @@ export function VehicleBodyMesh({
       <group ref={bodyGroupRef}>
         <mesh position={[0, 0.64, 0.02]} rotation={[0.18, 0, 0]} castShadow={!aiTraffic}>
           <boxGeometry args={[0.06, 0.06, 0.78]} />
-          <meshStandardMaterial color={color} roughness={0.28} metalness={0.55} />
+          <meshStandardMaterial color={paintColor} roughness={0.28} metalness={0.55} />
         </mesh>
         <mesh position={[0, 0.5, 0.18]} rotation={[-0.65, 0, 0]} castShadow={!aiTraffic}>
           <boxGeometry args={[0.055, 0.055, 0.62]} />
-          <meshStandardMaterial color={color} roughness={0.28} metalness={0.55} />
+          <meshStandardMaterial color={paintColor} roughness={0.28} metalness={0.55} />
         </mesh>
         <mesh position={[0, 0.56, -0.18]} rotation={[0.25, 0, 0]} castShadow={!aiTraffic}>
           <cylinderGeometry args={[0.03, 0.03, 0.56, 8]} />
@@ -236,7 +246,7 @@ export function VehicleBodyMesh({
       <group ref={bodyGroupRef}>
         <mesh position={[0, 0.62, 0]} castShadow={!aiTraffic}>
           <boxGeometry args={[0.38, 0.36, 1.5]} />
-          <meshPhysicalMaterial color={color} roughness={0.22} metalness={0.5} clearcoat={0.85} />
+          <meshPhysicalMaterial color={paintColor} roughness={0.22} metalness={0.5} clearcoat={0.85} />
         </mesh>
         <mesh position={[0, 0.85, 0.55]} rotation={[-0.45, 0, 0]} castShadow={!aiTraffic}>
           <boxGeometry args={[0.42, 0.32, 0.52]} />
@@ -282,13 +292,13 @@ export function VehicleBodyMesh({
           <mesh geometry={carGeos.shellGeo} castShadow={!simplified} receiveShadow={!simplified}>
             {simplified ? (
               <meshStandardMaterial
-                color={isPolice ? '#f8fafc' : color}
+                color={isPolice ? '#f8fafc' : paintColor}
                 roughness={0.26}
                 metalness={0.44}
               />
             ) : (
               <meshPhysicalMaterial
-                color={isPolice ? '#f8fafc' : color}
+                color={isPolice ? '#f8fafc' : paintColor}
                 roughness={0.22}
                 metalness={0.46}
                 clearcoat={0.9}
@@ -308,7 +318,7 @@ export function VehicleBodyMesh({
           <mesh position={[0, bodyH + cabinH + 0.015, roofCenterZ]}>
             <boxGeometry args={[width * 0.72, 0.06, roofCapLen]} />
             <meshStandardMaterial
-              color={isPolice ? '#f8fafc' : color}
+              color={isPolice ? '#f8fafc' : paintColor}
               roughness={0.26}
               metalness={0.44}
             />
@@ -326,7 +336,7 @@ export function VehicleBodyMesh({
 
           <mesh position={[0, wheelR + bodyH * 0.38, 0]} castShadow={!simplified} receiveShadow={!simplified}>
             <boxGeometry args={[width, bodyH * 0.64, length]} />
-            <meshStandardMaterial color={color} roughness={0.28} metalness={0.34} />
+            <meshStandardMaterial color={paintColor} roughness={0.28} metalness={0.34} />
           </mesh>
 
           <mesh position={[0, wheelR + bodyH * 0.88, 0]}>
@@ -436,7 +446,7 @@ export function VehicleBodyMesh({
 
           <mesh position={[0, wheelR + 1.38, 2.45]} castShadow={!simplified}>
             <boxGeometry args={[width - 0.12, 1.85, 2.25]} />
-            <meshStandardMaterial color={color} roughness={0.28} metalness={0.35} />
+            <meshStandardMaterial color={paintColor} roughness={0.28} metalness={0.35} />
           </mesh>
           <mesh position={[0, wheelR + 1.68, 2.78]}>
             <boxGeometry args={[width - 0.24, 0.74, 1.7]} />

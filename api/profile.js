@@ -25,10 +25,20 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'PUT') {
+    const MAX_BYTES = 16 * 1024;
     let body = '';
-    for await (const chunk of req) body += chunk;
+    let tooLarge = false;
+    for await (const chunk of req) {
+      body += chunk;
+      if (body.length > MAX_BYTES) { tooLarge = true; break; }
+    }
+    if (tooLarge) return res.status(413).json({ ok: false, error: 'Request body exceeds 16 KB limit.' });
     let payload;
     try { payload = JSON.parse(body); } catch { return res.status(400).json({ ok: false, error: 'Invalid JSON.' }); }
+    // JSON "null", numbers, strings and arrays are not valid profile patches.
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+      return res.status(400).json({ ok: false, error: 'Profile payload must be a JSON object.' });
+    }
 
     const existing = profiles.get(clientId) ?? { mayaMeetings: 0, lastHour: -1, visitedBuildings: [] };
     const updated = {

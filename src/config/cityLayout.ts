@@ -404,7 +404,7 @@ export const INITIAL_PARKED_VEHICLES: ParkedVehicleSpec[] = [
     name: 'Metro Trail Cycle',
     vehicleClass: 'bicycle',
     color: '#10b981',
-    position: [-66, 0.04, 54],
+    position: [-74, 0.04, 54],
     yaw: Math.PI / 2,
   },
   {

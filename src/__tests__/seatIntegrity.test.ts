@@ -25,4 +25,12 @@ describe('seat ID integrity', () => {
       expect(new Set(ids).size, `floor ${floor}`).toBe(ids.length);
     }
   });
+
+  it('provides seats for YouTube Studio, Project Lab, and Harbor Commerce Center', () => {
+    for (const buildingId of ['youtube-studio', 'project-lab', 'harbor-commerce']) {
+      const seats = getBuildingSeats(buildingId, 0);
+      expect(seats.length, buildingId).toBeGreaterThan(0);
+      expect(new Set(seats.map((s) => s.id)).size, buildingId).toBe(seats.length);
+    }
+  });
 });

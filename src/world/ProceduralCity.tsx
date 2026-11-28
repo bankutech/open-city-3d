@@ -7,6 +7,7 @@ import { getTrafficSignalPhase } from '../cityLife/trafficSignals';
 import { useGameStore } from '../store/useGameStore';
 import {
   createArchitecturalBoxGeometry,
+  createBenchGeometry,
   createForkedTrunkGeometry,
   createGableRoofGeometry,
   createHydrantGeometry,
@@ -91,6 +92,7 @@ export function ProceduralCity() {
   const lampPoleGeo = useMemo(() => createStreetLampPoleGeometry(), []);
   const hydrantGeo = useMemo(() => createHydrantGeometry(), []);
   const trashBinGeo = useMemo(() => createTrashBinGeometry(), []);
+  const benchGeo = useMemo(() => createBenchGeometry(), []);
 
   useEffect(() => {
     return () => {
@@ -103,8 +105,9 @@ export function ProceduralCity() {
       lampPoleGeo.dispose();
       hydrantGeo.dispose();
       trashBinGeo.dispose();
+      benchGeo.dispose();
     };
-  }, [lampPoleGeo, hydrantGeo, trashBinGeo]);
+  }, [lampPoleGeo, hydrantGeo, trashBinGeo, benchGeo]);
 
   const {
     mergedFacades,
@@ -523,7 +526,7 @@ export function ProceduralCity() {
         dummy.updateMatrix();
         lampPoleRef.current!.setMatrixAt(i, dummy.matrix);
 
-        dummy.position.set(l.x + Math.sin(l.rotY) * 1.1, SIDEWALK_HEIGHT + 7.1, l.z + Math.cos(l.rotY) * 1.1);
+        dummy.position.set(l.x + Math.sin(l.rotY) * 1.18, SIDEWALK_HEIGHT + 7.04, l.z + Math.cos(l.rotY) * 1.18);
         dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
         lampHeadRef.current!.setMatrixAt(i, dummy.matrix);
@@ -747,21 +750,27 @@ export function ProceduralCity() {
       case 'tech-modern':
         return {
           map: textures.glassTowerMap,
+          normalMap: textures.glassTowerNormalMap,
+          normalScale: new THREE.Vector2(0.45, 0.45),
           emissiveMap: textures.glassTowerEmissive,
           roughnessMap: textures.glassTowerRoughness,
           emissive: new THREE.Color('#ffe4b8'),
           roughness: 0.18,
           metalness: 0.55,
+          envMapIntensity: 1.35,
           vertexColors: true,
         };
       case 'travertine-office':
       case 'university-hall':
         return {
           map: textures.travertineMap,
+          normalMap: textures.travertineNormalMap,
+          normalScale: new THREE.Vector2(0.75, 0.75),
           emissiveMap: textures.travertineEmissive,
           emissive: new THREE.Color('#ffd9a0'),
           roughness: 0.6,
           metalness: 0.1,
+          envMapIntensity: 0.65,
           vertexColors: true,
         };
       case 'art-deco-pastel':
@@ -777,6 +786,8 @@ export function ProceduralCity() {
       case 'industrial-warehouse':
         return {
           map: textures.industrialMap,
+          normalMap: textures.industrialNormalMap,
+          normalScale: new THREE.Vector2(0.7, 0.7),
           roughness: 0.72,
           metalness: 0.38,
           vertexColors: true,
@@ -784,6 +795,8 @@ export function ProceduralCity() {
       default:
         return {
           map: textures.brickMap,
+          normalMap: textures.brickNormalMap,
+          normalScale: new THREE.Vector2(0.9, 0.9),
           emissiveMap: textures.brickEmissive,
           emissive: new THREE.Color('#ffd196'),
           roughness: 0.74,
@@ -970,11 +983,11 @@ export function ProceduralCity() {
         <>
           <instancedMesh ref={subLawnRef} args={[undefined, undefined, blueprint.suburbanPlots.length]} receiveShadow frustumCulled={false}>
             <planeGeometry args={[1, 1]} />
-            <meshStandardMaterial map={textures.grassMap} roughness={0.93} />
+            <meshStandardMaterial map={textures.grassMap} normalMap={textures.grassNormalMap} normalScale={[0.45, 0.45] as unknown as THREE.Vector2} roughness={0.93} />
           </instancedMesh>
           <instancedMesh ref={subDrivewayRef} args={[undefined, undefined, blueprint.suburbanPlots.length]} receiveShadow frustumCulled={false}>
             <planeGeometry args={[1, 1]} />
-            <meshStandardMaterial map={textures.sidewalkMap} color="#b8bec5" roughness={0.85} />
+            <meshStandardMaterial map={textures.sidewalkMap} normalMap={textures.sidewalkNormalMap} normalScale={[0.45, 0.45] as unknown as THREE.Vector2} color="#b8bec5" roughness={0.85} />
           </instancedMesh>
         </>
       )}
@@ -989,7 +1002,7 @@ export function ProceduralCity() {
       {blueprint.residentialYards.length > 0 && (
         <instancedMesh ref={resYardRef} args={[undefined, undefined, blueprint.residentialYards.length]} receiveShadow frustumCulled={false}>
           <planeGeometry args={[1, 1]} />
-          <meshStandardMaterial map={textures.grassMap} color="#3d6b3e" roughness={0.93} />
+          <meshStandardMaterial map={textures.grassMap} normalMap={textures.grassNormalMap} normalScale={[0.45, 0.45] as unknown as THREE.Vector2} color="#3d6b3e" roughness={0.93} />
         </instancedMesh>
       )}
 
@@ -1003,7 +1016,7 @@ export function ProceduralCity() {
       {blueprint.campusQuads.map((q) => (
         <mesh key={`quad-${q.x}-${q.z}`} rotation={[-Math.PI / 2, 0, 0]} position={[q.x, SIDEWALK_HEIGHT + 0.025, q.z]} receiveShadow>
           <planeGeometry args={[86, 86]} />
-          <meshStandardMaterial map={textures.grassMap} color="#467343" roughness={0.92} />
+          <meshStandardMaterial map={textures.grassMap} normalMap={textures.grassNormalMap} normalScale={[0.45, 0.45] as unknown as THREE.Vector2} color="#467343" roughness={0.92} />
         </mesh>
       ))}
 
@@ -1012,6 +1025,8 @@ export function ProceduralCity() {
           <planeGeometry args={[86, 86]} />
           <meshStandardMaterial
             map={textures.grassMap}
+            normalMap={textures.grassNormalMap}
+            normalScale={[0.45, 0.45] as unknown as THREE.Vector2}
             roughness={0.92}
             polygonOffset
             polygonOffsetFactor={-2}
@@ -1024,7 +1039,7 @@ export function ProceduralCity() {
         <meshStandardMaterial vertexColors metalness={0.65} roughness={0.4} />
       </instancedMesh>
       <instancedMesh ref={lampHeadRef} args={[undefined, undefined, streetLamps.length]} frustumCulled={false}>
-        <boxGeometry args={[0.9, 0.22, 0.55]} />
+        <boxGeometry args={[0.42, 0.1, 0.78]} />
         <meshStandardMaterial
           ref={lampHeadMatRef}
           color="#fff1d0"
@@ -1270,11 +1285,9 @@ export function ProceduralCity() {
         if (p.kind === 'park-bench') {
           return (
             <group key={p.id} position={[p.x, SIDEWALK_HEIGHT, p.z]} rotation={[0, p.rotY, 0]}>
-              <mesh position={[0, 0.46, 0]} castShadow geometry={heroBox([2.2, 0.12, 0.65])} material={heroStandard({ color: "#785338", roughness: 0.8 })} />
-              <mesh position={[0, 0.82, -0.28]} geometry={heroBox([2.2, 0.46, 0.1])} material={heroStandard({ color: "#785338", roughness: 0.8 })} />
-              {[-0.92, 0.92].map((lx) => (
-                <mesh key={lx} position={[lx, 0.24, 0]} geometry={heroBox([0.1, 0.48, 0.58])} material={heroStandard({ color: "#1f2937", metalness: 0.6, roughness: 0.4 })} />
-              ))}
+              <mesh geometry={benchGeo} castShadow receiveShadow>
+                <meshStandardMaterial vertexColors roughness={0.68} metalness={0.18} />
+              </mesh>
             </group>
           );
         }

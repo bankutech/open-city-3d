@@ -2,7 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { BUILDING_DESTINATIONS } from '../config/destinations';
+import { getCityPlaceById } from '../config/cityPlaces';
+import { canEnterPlaceInterior, getPlaceActions } from '../config/placeActions';
+import { shopForSubType } from '../economy/shopStock';
 import { useGameStore, type HologramMode, type InteriorOverlayPayload } from '../store/useGameStore';
+import { useGroceryStore } from '../store/useGroceryStore';
 import { audioEngine } from '../audio/AudioEngine';
 import { clampDelta } from '../utils/frameDelta';
 import { findNearestSeat, getBuildingSeats, type SeatSpot } from '../utils/seating';
@@ -10,6 +14,8 @@ import { PlayerAvatar } from '../player/PlayerAvatar';
 import { SignBoard } from '../world/SignBoard';
 import { PersonalHQInterior, type InteriorStation } from './PersonalHQInterior';
 import { SpecializedInteriors } from './SpecializedInteriors';
+import { FacilityInteriorScene } from './FacilityInteriors';
+import { getFacilityCounterPosition, getFacilityInteriorTheme } from './facilityInteriorTheme';
 import { CityBackdrop, resolveInteriorCollision } from './architecture';
 import { applySeatedCinemaCamera, resetCinemaCamera } from './cinemaCamera';
 import {
@@ -75,6 +81,11 @@ export function InteriorScene() {
     () => BUILDING_DESTINATIONS.find((d) => d.id === activeInteriorId) ?? null,
     [activeInteriorId],
   );
+  const facilityPlace = useMemo(() => {
+    if (dest || !activeInteriorId) return null;
+    const p = getCityPlaceById(activeInteriorId);
+    return p && canEnterPlaceInterior(p) ? p : null;
+  }, [dest, activeInteriorId]);
 
   const universityColliders = useMemo(
     () =>
@@ -204,9 +215,9 @@ export function InteriorScene() {
   }, [activeInteriorId, gl, scene]);
 
   const stations = useMemo<InteriorStation[]>(() => {
-    if (!dest) return [];
-    const isDreamHouse = dest.id === 'personal-hq';
-    const isCinema = dest.id === 'grand-cinema';
+    if (!dest && !facilityPlace) return [];
+    const isDreamHouse = dest?.id === 'personal-hq';
+    const isCinema = dest?.id === 'grand-cinema';
     const exitStation: InteriorStation = {
       id: 'exit-door',
       position: [0, 0, isDreamHouse ? DREAM_HOUSE_FOOTPRINT.halfD - 1.5 : isCinema ? CINEMA_FOOTPRINT.halfD - 1.5 : 12.6],
@@ -218,6 +229,42 @@ export function InteriorScene() {
         useGameStore.getState().exitBuilding();
       },
     };
+
+    if (!dest && facilityPlace) {
+      const theme = getFacilityInteriorTheme(facilityPlace);
+      const actions = getPlaceActions(facilityPlace);
+      const shopType = shopForSubType(facilityPlace.subType);
+      const directShop = Boolean(shopType && !actions.includes('services') && !actions.includes('bank-services'));
+      const label = directShop
+        ? `${shopType === 'restaurant' || shopType === 'cafe' || shopType === 'bakery' || shopType === 'juice' ? 'ORDER MENU' : 'CHECKOUT COUNTER'} · ${facilityPlace.name.toUpperCase()}`
+        : actions.includes('bank-services')
+          ? `ATM & BANK TELLER · ${facilityPlace.name.toUpperCase()}`
+          : actions.includes('recreation')
+            ? `WORKOUT DESK · ${facilityPlace.name.toUpperCase()}`
+            : actions.includes('services')
+              ? `SERVICE COUNTER · ${facilityPlace.name.toUpperCase()}`
+              : `FRONT DESK · ${facilityPlace.name.toUpperCase()}`;
+      return [
+        exitStation,
+        {
+          id: `${facilityPlace.id}-counter`,
+          position: getFacilityCounterPosition(theme),
+          key: 'E',
+          label,
+          sublabel: `${facilityPlace.subTypeLabel} · Press E to use`,
+          interactRadius: 3.15,
+          onActivate: () => {
+            audioEngine.playUiConfirm();
+            if (directShop && shopType) {
+              useGroceryStore.getState().openShop(shopType, facilityPlace.name);
+            } else {
+              useGameStore.getState().setSelectedPlaceId(facilityPlace.id);
+            }
+          },
+        },
+      ];
+    }
+    if (!dest) return [exitStation];
 
     if (isDreamHouse) {
       if (personalHqFloor === 1) {
@@ -719,7 +766,7 @@ export function InteriorScene() {
           }),
       },
     ];
-  }, [dest, personalHqFloor, universityFloor, universityOpenDoors, hologramMode, skillLevelOverrides]);
+  }, [dest, facilityPlace, personalHqFloor, universityFloor, universityOpenDoors, hologramMode, skillLevelOverrides]);
 
   useEffect(() => {
     if (!activeInteriorId) return;
@@ -733,7 +780,8 @@ export function InteriorScene() {
 
     const onDown = (e: KeyboardEvent) => {
       const store = useGameStore.getState();
-      if (store.websiteOverlay || store.activeExhibit || store.isPaused) return;
+      const groceryOpen = useGroceryStore.getState().panelOpen;
+      if (store.websiteOverlay || store.activeExhibit || store.isPaused || groceryOpen || store.selectedPlaceId) return;
       keysRef.current.add(e.code);
       audioEngine.resume();
       if (e.code === 'KeyC') {
@@ -821,7 +869,8 @@ export function InteriorScene() {
     };
     const onPointerMove = (e: PointerEvent) => {
       const store = useGameStore.getState();
-      if (store.websiteOverlay || store.activeExhibit || store.isPaused || !draggingRef.current) return;
+      const groceryOpen = useGroceryStore.getState().panelOpen;
+      if (store.websiteOverlay || store.activeExhibit || store.isPaused || groceryOpen || store.selectedPlaceId || !draggingRef.current) return;
       const dx = e.clientX - lastPointerRef.current.x;
       const dy = e.clientY - lastPointerRef.current.y;
       lastPointerRef.current = { x: e.clientX, y: e.clientY };
@@ -878,7 +927,8 @@ export function InteriorScene() {
     const keys = keysRef.current;
     let mx = 0;
     let mz = 0;
-    if (!store.websiteOverlay && !store.activeExhibit && !store.isPaused && !store.elevatorMoving) {
+    const groceryOpen = useGroceryStore.getState().panelOpen;
+    if (!store.websiteOverlay && !store.activeExhibit && !store.isPaused && !store.elevatorMoving && !groceryOpen && !store.selectedPlaceId) {
       if (keys.has('KeyW') || keys.has('ArrowUp')) mz -= 1;
       if (keys.has('KeyS') || keys.has('ArrowDown')) mz += 1;
       if (keys.has('KeyA') || keys.has('ArrowLeft')) mx -= 1;
@@ -1141,11 +1191,12 @@ export function InteriorScene() {
     }
   });
 
-  if (!activeInteriorId || !dest) return null;
+  if (!activeInteriorId || (!dest && !facilityPlace)) return null;
 
-  const isDreamHouse = dest.id === 'personal-hq';
-  const isCinema = dest.id === 'grand-cinema';
-  const isUni = dest.id === 'open-university';
+  const isDreamHouse = dest?.id === 'personal-hq';
+  const isCinema = dest?.id === 'grand-cinema';
+  const isUni = dest?.id === 'open-university';
+  const activeAccent = dest?.accentColor ?? facilityPlace?.accentColor ?? '#22d3ee';
   const doorZ = isDreamHouse
     ? DREAM_HOUSE_FOOTPRINT.halfD - 0.1
     : isCinema
@@ -1165,7 +1216,7 @@ export function InteriorScene() {
       {!isUni && (
         <RoomLighting
           shadowMapSize={isCinema ? cinemaQuality.shadowMapSize : quality === 'LOW' ? 512 : quality === 'MEDIUM' ? 1024 : 2048}
-          accent={isCinema ? '#fbbf24' : dest.accentColor}
+          accent={isCinema ? '#fbbf24' : activeAccent}
           ambient={isCinema ? cinemaAmbient : isDreamHouse && personalHqFloor === 30 ? 0.65 : 0.42}
           ceilingHeight={isCinema ? CINEMA_FOOTPRINT.height : isDreamHouse ? (personalHqFloor === 25 ? 5.0 : 5.8) : 6}
           halfSpan={isDreamHouse ? 24 : isCinema ? 18 : 15}
@@ -1197,7 +1248,7 @@ export function InteriorScene() {
           <mesh key={st.id} position={[st.position[0], st.position[1] + 0.03, st.position[2]]} rotation={[-Math.PI / 2, 0, 0]}>
             <ringGeometry args={[1.05, 1.32, 24]} />
             <meshBasicMaterial
-              color={st.id === 'exit-door' ? '#94a3b8' : dest.accentColor}
+              color={st.id === 'exit-door' ? '#94a3b8' : activeAccent}
               transparent
               opacity={0.75}
               side={THREE.DoubleSide}
@@ -1205,11 +1256,15 @@ export function InteriorScene() {
           </mesh>
         ))}
 
-      {dest.id === 'personal-hq' ? (
-        <PersonalHQInterior floor={personalHqFloor} hologramMode={hologramMode} />
-      ) : (
-        <SpecializedInteriors dest={dest} playerPos={uniRoomPos} />
-      )}
+      {dest ? (
+        dest.id === 'personal-hq' ? (
+          <PersonalHQInterior floor={personalHqFloor} hologramMode={hologramMode} />
+        ) : (
+          <SpecializedInteriors dest={dest} playerPos={uniRoomPos} />
+        )
+      ) : facilityPlace ? (
+        <FacilityInteriorScene place={facilityPlace} />
+      ) : null}
 
       <PlayerAvatar
         visible={cameraPerspective !== 'first-person'}

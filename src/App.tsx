@@ -20,6 +20,7 @@ import { PhysicsWorld } from './physics/PhysicsWorld';
 import { VehicleController } from './vehicles/VehicleController';
 import { TrafficSystem } from './cityLife/TrafficSystem';
 import { PedestrianSystem } from './cityLife/PedestrianSystem';
+import { AirportLivingSystem } from './cityLife/AirportLivingSystem';
 import { AmbientLifeSystem } from './cityLife/AmbientLifeSystem';
 import { CityCollectibles } from './world/CityCollectibles';
 import { HarborSpeedboat } from './world/HarborSpeedboat';
@@ -223,6 +224,7 @@ function CityWorldScene() {
           <NavigationRibbon />
           <TrafficSystem />
           <PedestrianSystem />
+          <AirportLivingSystem />
           <AmbientLifeSystem />
           <CityCollectibles />
           <HarborSpeedboat />

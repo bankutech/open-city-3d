@@ -36,6 +36,7 @@ import {
 import { computeCityRoute } from '../navigation/pathfinder';
 import { useGameStore } from '../store/useGameStore';
 import { useGroceryStore } from '../store/useGroceryStore';
+import { shopForSubType } from '../economy/shopStock';
 import { audioEngine } from '../audio/AudioEngine';
 import { fetchLandmarkStats } from '../utils/apiClient';
 import { safeExternalHref } from '../utils/safeUrl';
@@ -107,7 +108,7 @@ export function FullMapModal() {
   const enterBuilding = useGameStore((s) => s.enterBuilding);
   const visitedLandmarks = useGameStore((s) => s.visitedLandmarks);
   const collectedTokens = useGameStore((s) => s.collectedTokens);
-  const setGroceryOpen = useGroceryStore((s) => s.setPanelOpen);
+  const openShop = useGroceryStore((s) => s.openShop);
 
   const [viewMode, setViewMode] = useState<MapViewMode>('tactical');
   const [query, setQuery] = useState('');
@@ -914,18 +915,18 @@ export function FullMapModal() {
                 </div>
               )}
 
-              {selectedPlace.civicLotId === 'city-grocery' && (
+              {shopForSubType(selectedPlace.subType) && (
                 <button
                   type="button"
                   onClick={() => {
                     audioEngine.playUiConfirm();
                     setMapOpen(false);
-                    setGroceryOpen(true);
+                    openShop(shopForSubType(selectedPlace.subType)!, selectedPlace.name);
                   }}
                   className="font-mono-hud mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-[2px] border border-emerald-400/45 bg-emerald-400/10 px-3 py-2 text-xs font-bold text-emerald-200 uppercase hover:bg-emerald-400/20"
                 >
                   <ShoppingBag className="h-3.5 w-3.5" />
-                  Open City Grocery Shop
+                  Shop at {selectedPlace.name}
                 </button>
               )}
 

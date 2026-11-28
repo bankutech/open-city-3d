@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { launchPedestriansHitBy, livePedestrians, PED_KNOCK_TIME } from '../vehicles/liveMotion';
 
@@ -46,5 +47,16 @@ describe('vehicle hits on pedestrians', () => {
     expect(slow).toBeGreaterThanOrEqual(4.5 - 1e-6);
     expect(fast).toBeLessThanOrEqual(14 + 1e-6);
     expect(fast).toBeGreaterThan(slow);
+  });
+
+  it('keeps frustumCulled={false} on all dynamic crowd & pedestrian instanced meshes so NPCs never vanish off-origin', () => {
+    for (const file of ['src/cityLife/PedestrianSystem.tsx', 'src/world/TimesSquareDistrict.tsx']) {
+      const src = readFileSync(file, 'utf8');
+      const tags = [...src.matchAll(/<instancedMesh\b[^>]*>/g)].map((m) => m[0]);
+      expect(tags.length).toBeGreaterThan(0);
+      for (const tag of tags) {
+        expect(tag, `${file} missing frustumCulled={false} on ${tag}`).toContain('frustumCulled={false}');
+      }
+    }
   });
 });

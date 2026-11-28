@@ -3,7 +3,7 @@ export interface GroceryProduct {
   name: string;
   unit: string;
   priceCents: number;
-  aisle: 'staples' | 'dairy' | 'produce' | 'drinks' | 'snacks' | 'household';
+  aisle: 'staples' | 'dairy' | 'produce' | 'drinks' | 'snacks' | 'household' | 'coffee' | 'bakery' | 'meals';
 }
 
 export const GROCERY_TAX_RATE = 0.05;

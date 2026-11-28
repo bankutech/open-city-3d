@@ -5,6 +5,8 @@ import {
   type BuildingDestination,
   type DistrictId,
 } from '../config/destinations';
+import { computePlaceExitPose, getCityPlaceById } from '../config/cityPlaces';
+import { canEnterPlaceInterior } from '../config/placeActions';
 import {
   getSurfaceHeight,
   INITIAL_PARKED_VEHICLES,
@@ -75,6 +77,14 @@ export interface ActivePrompt {
   targetId: string;
 }
 
+export interface AirportAnnouncement {
+  flight: string;
+  gate: string;
+  destination: string;
+  text: string;
+  expiresAt: number;
+}
+
 export interface VehicleRuntimeState extends ParkedVehicleSpec {
   vx: number;
   vz: number;
@@ -120,6 +130,7 @@ export interface GameState {
   visitedLandmarks: string[];
   collectedTokens: string[];
   rewardToast: string | null;
+  airportAnnouncement: AirportAnnouncement | null;
   ridingFerris: boolean;
   boatingActive: boolean;
   helicopterActive: boolean;
@@ -160,6 +171,8 @@ export interface GameState {
   bankBalance: number;
   bankLog: string[];
   wantedLevel: number;
+  /** Unpaid police fines in dollars. Paid at a police station or court. */
+  unpaidFines: number;
   policePursuitActive: boolean;
   stolenLoot: number;
   evadeSecondsRemaining: number;
@@ -223,6 +236,7 @@ export interface GameState {
   collectToken: (tokenId: string, label?: string) => void;
   setVisitedLandmarks: (ids: string[]) => void;
   setRewardToast: (msg: string | null) => void;
+  setAirportAnnouncement: (announcement: AirportAnnouncement | null) => void;
   setRidingFerris: (riding: boolean) => void;
   setBoatingActive: (boating: boolean) => void;
   setHelicopterActive: (active: boolean) => void;
@@ -329,6 +343,7 @@ export const useGameStore = create<GameState>()(
   visitedLandmarks: [],
   collectedTokens: [],
   rewardToast: null,
+  airportAnnouncement: null,
   ridingFerris: false,
   boatingActive: false,
   helicopterActive: false,
@@ -409,6 +424,7 @@ export const useGameStore = create<GameState>()(
   bankBalance: 12500,
   bankLog: ['ATM ONLINE · CARD READY'],
   wantedLevel: 0,
+  unpaidFines: 0,
   policePursuitActive: false,
   stolenLoot: 0,
   evadeSecondsRemaining: 0,
@@ -444,9 +460,13 @@ export const useGameStore = create<GameState>()(
   enterBuilding: (destId) => {
     if (get().transitionLabel) return;
     const dest = BUILDING_DESTINATIONS.find((d) => d.id === destId);
-    if (!dest) return;
+    const place = dest ? undefined : getCityPlaceById(destId);
+    if (!dest && (!place || !canEnterPlaceInterior(place))) return;
+    const entryId = dest ? dest.id : place!.id;
+    const entryName = dest ? dest.name : place!.name;
     set({
-      transitionLabel: `ENTERING ${dest.name.toUpperCase()}`,
+      transitionLabel: `ENTERING ${entryName.toUpperCase()}`,
+      selectedPlaceId: null,
       activePrompt: null,
       activeNpcDialogue: null,
       activeExhibit: null,
@@ -456,7 +476,7 @@ export const useGameStore = create<GameState>()(
     });
     globalThis.setTimeout(() => {
       set((s) => ({
-        activeInteriorId: dest.id,
+        activeInteriorId: entryId,
         personalHqFloor: 1,
         elevatorMoving: false,
         transitionLabel: null,
@@ -468,7 +488,7 @@ export const useGameStore = create<GameState>()(
         touchClimb: 0,
         isCrouching: false,
         seatedLabel: null,
-        ...(dest.id === 'grand-cinema'
+        ...(entryId === 'grand-cinema'
           ? {
               cinemaLightingMode: 'movie' as const,
               cinemaCurtainsOpen: true,
@@ -476,18 +496,19 @@ export const useGameStore = create<GameState>()(
               cinemaHasSnacks: false,
             }
           : {}),
-        ...(dest.id === 'open-university'
+        ...(entryId === 'open-university'
           ? {
               universityFloor: 0 as const,
               universityRoomLabel: 'Main Lobby · Ground Floor',
               universityOpenDoors: {},
             }
           : {}),
-        visitedLandmarks: s.visitedLandmarks.includes(dest.id)
-          ? s.visitedLandmarks
-          : [...s.visitedLandmarks, dest.id],
+        visitedLandmarks:
+          dest && !s.visitedLandmarks.includes(dest.id)
+            ? [...s.visitedLandmarks, dest.id]
+            : s.visitedLandmarks,
       }));
-      void recordServerLandmarkVisit(dest.id);
+      if (dest) void recordServerLandmarkVisit(dest.id);
     }, 450);
   },
 
@@ -495,23 +516,34 @@ export const useGameStore = create<GameState>()(
     if (get().transitionLabel) return;
     const { activeInteriorId } = get();
     const dest = BUILDING_DESTINATIONS.find((d) => d.id === activeInteriorId);
+    const place = dest ? undefined : getCityPlaceById(activeInteriorId);
     set({
       transitionLabel: 'RETURNING TO OPEN CITY',
       websiteOverlay: null,
       activeExhibit: null,
       interiorWaypoint: null,
+      selectedPlaceId: null,
       activePrompt: null,
     });
     globalThis.setTimeout(() => {
-      const ex = dest ? dest.position[0] + dest.entranceOffset[0] * 1.32 : 0;
-      const ez = dest ? dest.position[2] + dest.entranceOffset[1] * 1.32 : 58;
-      const outDx = dest ? ex - dest.position[0] : 0;
-      const outDz = dest ? ez - dest.position[2] : 1;
-      const outwardAngle = Math.atan2(outDx, outDz);
+      let ex = 0;
+      let ez = 58;
+      let outwardAngle = 0;
+      if (dest) {
+        ex = dest.position[0] + dest.entranceOffset[0] * 1.32;
+        ez = dest.position[2] + dest.entranceOffset[1] * 1.32;
+        outwardAngle = Math.atan2(ex - dest.position[0], ez - dest.position[2]);
+      } else if (place) {
+        const pose = computePlaceExitPose(place);
+        ex = pose.pos[0];
+        ez = pose.pos[2];
+        outwardAngle = pose.yaw;
+      }
       set({
         activeInteriorId: null,
         transitionLabel: null,
         activePrompt: null,
+        selectedPlaceId: null,
         activeVehicleId: null,
         ridingFerris: false,
         boatingActive: false,
@@ -574,6 +606,7 @@ export const useGameStore = create<GameState>()(
       visitedLandmarks: Array.from(new Set([...s.visitedLandmarks, ...ids])),
     })),
   setRewardToast: (rewardToast) => set({ rewardToast }),
+  setAirportAnnouncement: (airportAnnouncement) => set({ airportAnnouncement }),
   setRidingFerris: (ridingFerris) =>
     set({ ridingFerris, activePrompt: null, activeNpcDialogue: null, isCrouching: false, seatedLabel: null }),
   setBoatingActive: (boatingActive) =>
@@ -1004,13 +1037,14 @@ export const useGameStore = create<GameState>()(
         evadeSecondsRemaining: 0,
         pursuitAlert: null,
         stolenLoot: 0,
-        playerCash: Math.max(0, s.playerCash - lootPenalty - fine),
+        playerCash: Math.max(0, s.playerCash - lootPenalty),
+        unpaidFines: s.unpaidFines + fine,
         activeVehicleId: null,
         activeInteriorId: null,
         selectedPlaceId: null,
         vehicles: nextVehicles,
         teleportTarget: { pos: [99, 0.2, 41], playerYaw: 0 },
-        rewardToast: `BUSTED BY FREECITY PD · LOOT SEIZED (-$${(lootPenalty + fine).toLocaleString()})`,
+        rewardToast: `BUSTED BY FREECITY PD · LOOT SEIZED (-$${lootPenalty.toLocaleString()}) · FINE $${fine} UNPAID`,
       };
     }),
 

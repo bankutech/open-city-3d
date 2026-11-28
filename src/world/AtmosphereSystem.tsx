@@ -293,7 +293,7 @@ export function AtmosphereSystem() {
       }
     } else if (autoTimeCycle && !store.isPaused) {
       timeAccRef.current += dt;
-      if (timeAccRef.current >= 0.25) {
+      if (timeAccRef.current >= 1.0) {
         useGameStore.setState({
           timeOfDay: (((store.timeOfDay + timeAccRef.current * 0.012) % 24) + 24) % 24,
         });
@@ -427,11 +427,13 @@ export function AtmosphereSystem() {
         shadow-camera-right={SHADOW_FRUSTUM_SIZE / 2}
         shadow-camera-top={SHADOW_FRUSTUM_SIZE / 2}
         shadow-camera-bottom={-SHADOW_FRUSTUM_SIZE / 2}
-        shadow-camera-near={20}
-        shadow-camera-far={620}
+        shadow-camera-near={5}
+        shadow-camera-far={380}
         shadow-bias={-0.0004}
         shadow-normalBias={0.04}
       />
+
+      <ambientLight intensity={palette.nightFactor > 0.5 ? 0.08 : 0.1} color={palette.hemiSky} />
 
       <hemisphereLight
         ref={hemiRef}

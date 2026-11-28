@@ -5,10 +5,13 @@ import * as THREE from 'three';
 import { BUILDING_DESTINATIONS } from '../config/destinations';
 import {
   ALL_CITY_PLACES,
+  distanceToFacilityEntrance,
   getCityPlaceById,
   pickCityPlaceByRay,
   placeToRouteTarget,
 } from '../config/cityPlaces';
+import { canEnterPlaceInterior, getPlaceActions } from '../config/placeActions';
+import { shopForSubType } from '../economy/shopStock';
 import { getDistrictAt, getStreetLabelAt, getSurfaceHeight } from '../config/cityLayout';
 import { getCityBlueprint } from '../world/cityData';
 import { findNearestSeat, getOutdoorSeats, type SeatSpot } from '../utils/seating';
@@ -20,6 +23,7 @@ import {
   resolveWorldMovement,
 } from '../physics/cityCollision';
 import { isCityAudioMutedForVideo, useGameStore, type VehicleRuntimeState } from '../store/useGameStore';
+import { useGroceryStore } from '../store/useGroceryStore';
 import {
   HARBOR_HELIPAD_POS,
   SKYWATCH_CLIMB_Z,
@@ -88,6 +92,23 @@ function normalizeAngleDiff(target: number, current: number) {
   while (diff > Math.PI) diff -= Math.PI * 2;
   while (diff < -Math.PI) diff += Math.PI * 2;
   return diff;
+}
+
+function activateFacilityPrompt(placeId: string) {
+  const place = getCityPlaceById(placeId);
+  if (place) {
+    const actions = getPlaceActions(place);
+    const shopType = shopForSubType(place.subType);
+    // Direct-shop venues (food courts, restaurants, cafes, bakeries, convenience) open their menu right on [E].
+    if (shopType && !actions.includes('services') && !actions.includes('bank-services')) {
+      audioEngine.playUiConfirm();
+      useGameStore.getState().setSelectedPlaceId(null);
+      useGroceryStore.getState().openShop(shopType, place.name);
+      return;
+    }
+  }
+  audioEngine.playUiConfirm();
+  useGameStore.getState().setSelectedPlaceId(placeId);
 }
 
 export function PlayerController() {
@@ -324,7 +345,8 @@ export function PlayerController() {
         return;
       }
 
-      if (store.introPlaying || store.isPaused || store.isMapOpen || store.websiteOverlay || store.activeInteriorId || store.transitionLabel) return;
+      const groceryState = useGroceryStore.getState();
+      if (store.introPlaying || store.isPaused || store.isMapOpen || store.websiteOverlay || store.activeInteriorId || store.transitionLabel || groceryState.panelOpen || groceryState.infoFor) return;
 
       if (store.activeNpcDialogue && (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3')) {
         e.preventDefault();
@@ -400,8 +422,7 @@ export function PlayerController() {
           audioEngine.playDoorTransition();
           store.enterBuilding(prompt.targetId);
         } else if (prompt?.actionType === 'inspect-place') {
-          audioEngine.playUiConfirm();
-          store.setSelectedPlaceId(prompt.targetId);
+          activateFacilityPrompt(prompt.targetId);
         } else if (prompt?.actionType === 'sit-seat') {
           const spot = outdoorSeats.find((s) => s.id === prompt.targetId);
           if (spot) {
@@ -483,7 +504,8 @@ export function PlayerController() {
     };
     const onPointerMove = (e: PointerEvent) => {
       const store = useGameStore.getState();
-      if (store.introPlaying || store.isPaused || store.isMapOpen || store.websiteOverlay || store.activeInteriorId || store.transitionLabel) return;
+      const groceryState = useGroceryStore.getState();
+      if (store.introPlaying || store.isPaused || store.isMapOpen || store.websiteOverlay || store.activeInteriorId || store.transitionLabel || groceryState.panelOpen || groceryState.infoFor) return;
 
       const sens = 0.0038 * store.cameraSensitivity;
       if (document.pointerLockElement === dom) {
@@ -505,13 +527,16 @@ export function PlayerController() {
       if (Math.hypot(e.clientX - startX, e.clientY - startY) >= 5) return;
 
       const store = useGameStore.getState();
+      const groceryState = useGroceryStore.getState();
       if (
         store.introPlaying ||
         store.isPaused ||
         store.isMapOpen ||
         store.websiteOverlay ||
         store.activeInteriorId ||
-        store.transitionLabel
+        store.transitionLabel ||
+        groceryState.panelOpen ||
+        groceryState.infoFor
       ) {
         return;
       }
@@ -541,7 +566,8 @@ export function PlayerController() {
     };
     const onWheel = (e: WheelEvent) => {
       const store = useGameStore.getState();
-      if (store.introPlaying || store.isPaused || store.isMapOpen || store.websiteOverlay || store.activeInteriorId || store.transitionLabel) return;
+      const groceryState = useGroceryStore.getState();
+      if (store.introPlaying || store.isPaused || store.isMapOpen || store.websiteOverlay || store.activeInteriorId || store.transitionLabel || groceryState.panelOpen || groceryState.infoFor) return;
       e.preventDefault();
       const maxZoom = store.cameraPerspective === 'aerial' || store.cameraPerspective === 'cinematic' ? 480 : 14;
       const minZoom = store.cameraPerspective === 'aerial' || store.cameraPerspective === 'cinematic' ? 30 : 2.4;
@@ -692,8 +718,7 @@ export function PlayerController() {
         return;
       }
       if (store.activePrompt?.actionType === 'inspect-place') {
-        audioEngine.playUiConfirm();
-        store.setSelectedPlaceId(store.activePrompt.targetId);
+        activateFacilityPrompt(store.activePrompt.targetId);
         return;
       }
       if (store.activePrompt?.actionType === 'sit-seat') {
@@ -968,7 +993,8 @@ export function PlayerController() {
 
       let moveX = 0;
       let moveZ = 0;
-      if (!store.isPaused && !store.isMapOpen && !store.websiteOverlay) {
+      const groceryBlocked = useGroceryStore.getState().panelOpen || Boolean(useGroceryStore.getState().infoFor);
+      if (!store.isPaused && !store.isMapOpen && !store.websiteOverlay && !groceryBlocked) {
         if (keys.has('KeyW') || keys.has('ArrowUp')) moveZ -= 1;
         if (keys.has('KeyS') || keys.has('ArrowDown')) moveZ += 1;
         if (keys.has('KeyA') || keys.has('ArrowLeft')) moveX -= 1;
@@ -1224,17 +1250,40 @@ export function PlayerController() {
       }
 
       for (const place of ALL_CITY_PLACES) {
-        if (place.source !== 'facility') continue;
-        const d = Math.hypot(px - place.entrance[0], pz - place.entrance[1]);
-        if (d < 4.4 && d < bestDist) {
+        if (place.source === 'landmark') continue;
+        const d = distanceToFacilityEntrance(px, pz, place);
+        const maxDist = place.source === 'civic' ? 5.2 : 4.8;
+        if (d < maxDist && d < bestDist) {
           bestDist = d;
-          promptFound = {
-            key: 'E',
-            label: `INSPECT ${place.name.toUpperCase()}`,
-            sublabel: `${place.subTypeLabel} · ${place.categoryLabel}`,
-            actionType: 'inspect-place' as const,
-            targetId: place.id,
-          };
+          if (canEnterPlaceInterior(place)) {
+            promptFound = {
+              key: 'E',
+              label: `ENTER ${place.name.toUpperCase()}`,
+              sublabel: `${place.subTypeLabel} · ${place.categoryLabel}`,
+              actionType: 'enter-building' as const,
+              targetId: place.id,
+            };
+          } else {
+            const actions = getPlaceActions(place);
+            const shopType = shopForSubType(place.subType);
+            const actionLabel =
+              shopType && !actions.includes('services') && !actions.includes('bank-services')
+                ? `${shopType === 'restaurant' || shopType === 'cafe' || shopType === 'bakery' || shopType === 'juice' ? 'ORDER' : 'SHOP'} · ${place.name.toUpperCase()}`
+                : actions.includes('bank-services')
+                  ? `ATM & BANK · ${place.name.toUpperCase()}`
+                  : actions.includes('services')
+                    ? `SERVICES · ${place.name.toUpperCase()}`
+                    : actions.includes('recreation')
+                      ? `ACTIVITY · ${place.name.toUpperCase()}`
+                      : `INSPECT ${place.name.toUpperCase()}`;
+            promptFound = {
+              key: 'E',
+              label: actionLabel,
+              sublabel: `${place.subTypeLabel} · ${place.categoryLabel}`,
+              actionType: 'inspect-place' as const,
+              targetId: place.id,
+            };
+          }
         }
       }
 

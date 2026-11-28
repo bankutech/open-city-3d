@@ -11,7 +11,7 @@ import {
 import { useGameStore } from '../store/useGameStore';
 import { clampDelta } from '../utils/frameDelta';
 import { getTrafficSignalPhase } from './trafficSignals';
-import { livePedestrians, MAX_LIVE_PEDESTRIANS, PED_KNOCK_TIME } from '../vehicles/liveMotion';
+import { livePedestrians, livePlayer, MAX_LIVE_PEDESTRIANS, PED_KNOCK_TIME } from '../vehicles/liveMotion';
 import { updateConversations } from '../social/conversationDirector';
 import { updateResident } from '../social/resident';
 
@@ -59,13 +59,17 @@ const SKINS = ['#d6a587', '#c68b6e', '#a67153', '#e8c4a8', '#8d5a3c', '#f0d5b8']
 const HAIRS = ['#1c1917', '#3b2416', '#5c3a21', '#92400e', '#ca8a04', '#94a3b8', '#111827'];
 const MAX_PEDS = 210;
 
-const LEG_L = new THREE.Vector3(-0.08, 0.42, 0);
-const LEG_R = new THREE.Vector3(0.08, 0.42, 0);
+const LEG_L = new THREE.Vector3(-0.08, 0.41, 0);
+const LEG_R = new THREE.Vector3(0.08, 0.41, 0);
 const ARM_L = new THREE.Vector3(-0.23, 1.12, 0);
 const ARM_R = new THREE.Vector3(0.23, 1.12, 0);
 const TORSO = new THREE.Vector3(0, 1.12, 0);
-const HEAD = new THREE.Vector3(0, 1.54, 0);
-const HAIR = new THREE.Vector3(0, 1.635, -0.01);
+const HEAD = new THREE.Vector3(0, 1.495, 0);
+const HAIR = new THREE.Vector3(0, 1.6, -0.01);
+// Facial features, relative to the head centre. The face points along local +Z.
+const EYE_L_REL = new THREE.Vector3(-0.045, 0.035, 0.1);
+const EYE_R_REL = new THREE.Vector3(0.045, 0.035, 0.1);
+const MOUTH_REL = new THREE.Vector3(0, -0.045, 0.1);
 const UP = new THREE.Vector3(0, 1, 0);
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const ONE = new THREE.Vector3(1, 1, 1);
@@ -114,6 +118,10 @@ function nearestFrom(arr: readonly number[], v: number): number {
 export function PedestrianSystem() {
   const activeInteriorId = useGameStore((s) => s.activeInteriorId);
   const quality = useGameStore((s) => s.quality);
+  const shadowsEnabled = useGameStore((s) => s.shadowsEnabled);
+  const introPlaying = useGameStore((s) => s.introPlaying);
+  const prevSlotsRef = useRef<Int16Array>(new Int16Array(MAX_PEDS).fill(-1));
+  const prevCountRef = useRef<number>(-1);
   const legLRef = useRef<THREE.InstancedMesh>(null);
   const legRRef = useRef<THREE.InstancedMesh>(null);
   const armLRef = useRef<THREE.InstancedMesh>(null);
@@ -121,6 +129,9 @@ export function PedestrianSystem() {
   const torsoRef = useRef<THREE.InstancedMesh>(null);
   const headRef = useRef<THREE.InstancedMesh>(null);
   const hairRef = useRef<THREE.InstancedMesh>(null);
+  const eyeLRef = useRef<THREE.InstancedMesh>(null);
+  const eyeRRef = useRef<THREE.InstancedMesh>(null);
+  const mouthRef = useRef<THREE.InstancedMesh>(null);
 
   const pedCount = Math.min(
     MAX_LIVE_PEDESTRIANS,
@@ -235,10 +246,12 @@ export function PedestrianSystem() {
   const geo = useMemo(
     () => ({
       leg: new THREE.BoxGeometry(0.11, 0.82, 0.12),
-      arm: new THREE.BoxGeometry(0.095, 0.48, 0.105),
-      torso: new THREE.BoxGeometry(0.34, 0.56, 0.18),
-      head: new THREE.BoxGeometry(0.18, 0.2, 0.19),
-      hair: new THREE.BoxGeometry(0.195, 0.085, 0.205),
+      arm: new THREE.BoxGeometry(0.095, 0.5, 0.105),
+      torso: new THREE.BoxGeometry(0.35, 0.58, 0.19),
+      head: new THREE.BoxGeometry(0.19, 0.21, 0.19),
+      hair: new THREE.BoxGeometry(0.205, 0.085, 0.21),
+      eye: new THREE.BoxGeometry(0.034, 0.034, 0.014),
+      mouth: new THREE.BoxGeometry(0.07, 0.014, 0.014),
     }),
     [],
   );
@@ -249,6 +262,8 @@ export function PedestrianSystem() {
       shirt: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.7 }),
       head: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.65 }),
       hair: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85 }),
+      eye: new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.35 }),
+      mouth: new THREE.MeshStandardMaterial({ color: '#7f1d1d', roughness: 0.6 }),
     }),
     [],
   );
@@ -260,6 +275,8 @@ export function PedestrianSystem() {
       geo.torso.dispose();
       geo.head.dispose();
       geo.hair.dispose();
+      geo.eye.dispose();
+      geo.mouth.dispose();
       mats.pants.dispose();
       mats.shirt.dispose();
       mats.head.dispose();
@@ -297,14 +314,15 @@ export function PedestrianSystem() {
     const store = useGameStore.getState();
     const dt = clampDelta(rawDelta);
     const tSec = state.clock.elapsedTime;
-    const { playerPos, renderDistance, introPlaying } = store;
+    const { renderDistance, introPlaying: isIntro, cameraPerspective } = store;
 
-    const refX = introPlaying ? state.camera.position.x : playerPos[0];
-    const refZ = introPlaying ? state.camera.position.z : playerPos[2];
+    const useCamRef = isIntro || cameraPerspective === 'aerial' || cameraPerspective === 'cinematic';
+    const refX = useCamRef ? state.camera.position.x : livePlayer.position.x;
+    const refZ = useCamRef ? state.camera.position.z : livePlayer.position.z;
 
-    if (!introPlaying) {
-      updateConversations(dt, pedCount, playerPos[0], playerPos[2]);
-      updateResident(dt, playerPos[0], playerPos[2], store.timeOfDay, Math.random);
+    if (!isIntro) {
+      updateConversations(dt, pedCount, livePlayer.position.x, livePlayer.position.z);
+      updateResident(dt, livePlayer.position.x, livePlayer.position.z, store.timeOfDay, Math.random);
     }
 
     const { base, local, out, pos, scale, localPos, qYaw, qSwing, qFall } = scratch;
@@ -325,12 +343,30 @@ export function PedestrianSystem() {
       mesh.setMatrixAt(slot, out);
     };
 
-    const drawDist = Math.min(introPlaying ? 340 : 250, renderDistance);
+    // Features follow the head's pivot and nod, so they stay attached to the face.
+    const writeFace = (
+      mesh: THREE.InstancedMesh | null,
+      slot: number,
+      baseM: THREE.Matrix4,
+      rel: THREE.Vector3,
+      nod: number,
+    ) => {
+      if (!mesh) return;
+      qSwing.setFromAxisAngle(X_AXIS, nod);
+      localPos.copy(rel).applyQuaternion(qSwing).add(HEAD);
+      local.compose(localPos, qSwing, ONE);
+      out.multiplyMatrices(baseM, local);
+      mesh.setMatrixAt(slot, out);
+    };
+
+    const drawDist = Math.max(180, Math.min(isIntro ? 340 : 250, renderDistance));
     const recycleDist = Math.max(drawDist + 30, 290);
+    let colorsDirty = false;
+    const prevSlots = prevSlotsRef.current;
 
     for (let i = 0; i < pedCount; i++) {
       const p = peds[i];
-      const talking = !introPlaying && livePedestrians.talking[i] === 1;
+      const talking = !isIntro && livePedestrians.talking[i] === 1;
       const knockT = livePedestrians.knockTimer[i];
 
       if (knockT > 0) {
@@ -535,13 +571,20 @@ export function PedestrianSystem() {
       writePart(torsoRef.current, slot, base, TORSO, 0);
       writePart(headRef.current, slot, base, HEAD, headNod);
       writePart(hairRef.current, slot, base, HAIR, headNod);
-      legLRef.current?.setColorAt(slot, colors.pants[i]);
-      legRRef.current?.setColorAt(slot, colors.pants[i]);
-      armLRef.current?.setColorAt(slot, colors.shirt[i]);
-      armRRef.current?.setColorAt(slot, colors.shirt[i]);
-      torsoRef.current?.setColorAt(slot, colors.shirt[i]);
-      headRef.current?.setColorAt(slot, colors.skin[i]);
-      hairRef.current?.setColorAt(slot, colors.hair[i]);
+      writeFace(eyeLRef.current, slot, base, EYE_L_REL, headNod);
+      writeFace(eyeRRef.current, slot, base, EYE_R_REL, headNod);
+      writeFace(mouthRef.current, slot, base, MOUTH_REL, headNod);
+      if (prevSlots[slot] !== i) {
+        prevSlots[slot] = i;
+        colorsDirty = true;
+        legLRef.current?.setColorAt(slot, colors.pants[i]);
+        legRRef.current?.setColorAt(slot, colors.pants[i]);
+        armLRef.current?.setColorAt(slot, colors.shirt[i]);
+        armRRef.current?.setColorAt(slot, colors.shirt[i]);
+        torsoRef.current?.setColorAt(slot, colors.shirt[i]);
+        headRef.current?.setColorAt(slot, colors.skin[i]);
+        hairRef.current?.setColorAt(slot, colors.hair[i]);
+      }
     }
 
     livePedestrians.count = pedCount;
@@ -554,35 +597,46 @@ export function PedestrianSystem() {
       torsoRef.current,
       headRef.current,
       hairRef.current,
+      eyeLRef.current,
+      eyeRRef.current,
+      mouthRef.current,
     ]) {
       if (!m) continue;
       m.count = visibleCount;
       m.instanceMatrix.needsUpdate = true;
     }
-    for (const m of [
-      legLRef.current,
-      legRRef.current,
-      armLRef.current,
-      armRRef.current,
-      torsoRef.current,
-      headRef.current,
-      hairRef.current,
-    ]) {
-      if (m?.instanceColor) m.instanceColor.needsUpdate = true;
+    if (colorsDirty || prevCountRef.current !== visibleCount) {
+      prevCountRef.current = visibleCount;
+      for (const m of [
+        legLRef.current,
+        legRRef.current,
+        armLRef.current,
+        armRRef.current,
+        torsoRef.current,
+        headRef.current,
+        hairRef.current,
+      ]) {
+        if (m?.instanceColor) m.instanceColor.needsUpdate = true;
+      }
     }
   });
 
   if (activeInteriorId) return null;
 
+  const pedShadows = shadowsEnabled && !introPlaying && (quality === 'HIGH' || quality === 'ULTRA');
+
   return (
     <group>
-      <instancedMesh ref={legLRef} args={[geo.leg, mats.pants, MAX_PEDS]} castShadow frustumCulled={false} />
-      <instancedMesh ref={legRRef} args={[geo.leg, mats.pants, MAX_PEDS]} castShadow frustumCulled={false} />
-      <instancedMesh ref={armLRef} args={[geo.arm, mats.shirt, MAX_PEDS]} castShadow frustumCulled={false} />
-      <instancedMesh ref={armRRef} args={[geo.arm, mats.shirt, MAX_PEDS]} castShadow frustumCulled={false} />
-      <instancedMesh ref={torsoRef} args={[geo.torso, mats.shirt, MAX_PEDS]} castShadow frustumCulled={false} />
-      <instancedMesh ref={headRef} args={[geo.head, mats.head, MAX_PEDS]} castShadow frustumCulled={false} />
-      <instancedMesh ref={hairRef} args={[geo.hair, mats.hair, MAX_PEDS]} castShadow frustumCulled={false} />
+      <instancedMesh ref={legLRef} args={[geo.leg, mats.pants, MAX_PEDS]} castShadow={pedShadows} frustumCulled={false} />
+      <instancedMesh ref={legRRef} args={[geo.leg, mats.pants, MAX_PEDS]} castShadow={pedShadows} frustumCulled={false} />
+      <instancedMesh ref={armLRef} args={[geo.arm, mats.shirt, MAX_PEDS]} frustumCulled={false} />
+      <instancedMesh ref={armRRef} args={[geo.arm, mats.shirt, MAX_PEDS]} frustumCulled={false} />
+      <instancedMesh ref={torsoRef} args={[geo.torso, mats.shirt, MAX_PEDS]} castShadow={pedShadows} frustumCulled={false} />
+      <instancedMesh ref={headRef} args={[geo.head, mats.head, MAX_PEDS]} frustumCulled={false} />
+      <instancedMesh ref={hairRef} args={[geo.hair, mats.hair, MAX_PEDS]} frustumCulled={false} />
+      <instancedMesh ref={eyeLRef} args={[geo.eye, mats.eye, MAX_PEDS]} frustumCulled={false} />
+      <instancedMesh ref={eyeRRef} args={[geo.eye, mats.eye, MAX_PEDS]} frustumCulled={false} />
+      <instancedMesh ref={mouthRef} args={[geo.mouth, mats.mouth, MAX_PEDS]} frustumCulled={false} />
     </group>
   );
 }

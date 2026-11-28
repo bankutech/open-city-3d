@@ -6,7 +6,27 @@ import { useGameStore } from '../store/useGameStore';
 import { audioEngine } from '../audio/AudioEngine';
 import { MUSIC_STATIONS, getStationMeta } from '../audio/MusicComposer';
 import { clampDelta } from '../utils/frameDelta';
-import { buildIntroPath } from './introPath';
+import { buildIntroPath, getIntroShotCue, INTRO_SHOT_CUES, type IntroShotCue } from './introPath';
+
+let currentShotCue: IntroShotCue = INTRO_SHOT_CUES[0];
+const shotListeners = new Set<() => void>();
+
+function publishShotCue(cue: IntroShotCue) {
+  if (currentShotCue.code === cue.code) return;
+  currentShotCue = cue;
+  shotListeners.forEach((fn) => fn());
+}
+
+function subscribeShotCue(listener: () => void): () => void {
+  shotListeners.add(listener);
+  return () => {
+    shotListeners.delete(listener);
+  };
+}
+
+function getShotCueSnapshot(): IntroShotCue {
+  return currentShotCue;
+}
 
 export function IntroCameraRig() {
   const introPlaying = useGameStore((s) => s.introPlaying);
@@ -35,6 +55,7 @@ export function IntroCameraRig() {
 
     elapsedRef.current += clampDelta(rawDelta);
     const norm = (((elapsedRef.current / durationSeconds) % 1) + 1) % 1;
+    publishShotCue(getIntroShotCue(norm));
     const f = norm * count;
     const i0 = Math.floor(f);
     const t = f - i0;
@@ -84,6 +105,11 @@ export function IntroCinematicOverlay() {
     audioEngine.subscribeStatus,
     audioEngine.getPlaybackStatus,
     audioEngine.getPlaybackStatus,
+  );
+  const shotCue = useSyncExternalStore(
+    subscribeShotCue,
+    getShotCueSnapshot,
+    getShotCueSnapshot,
   );
 
   useEffect(() => {
@@ -178,6 +204,10 @@ export function IntroCinematicOverlay() {
             </div>
             <div className="font-mono-hud mt-0.5 text-[9px] tracking-[0.1em] text-slate-300 uppercase drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] sm:text-[10px] sm:tracking-[0.14em]">
               SECTOR 01 · EAST MERIDIAN AVE · {formatIntroTime(timeOfDay)} · {weather.toUpperCase()}
+            </div>
+            <div className="font-mono-hud mt-1 inline-flex items-center gap-1.5 text-[9px] font-semibold tracking-[0.12em] text-[#ffc23a] uppercase drop-shadow-[0_1px_2px_rgba(0,0,0,0.85)] sm:text-[10px]">
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-rose-500 motion-safe:animate-pulse" />
+              <span>{shotCue.code} · {shotCue.label}</span>
             </div>
           </div>
         </div>

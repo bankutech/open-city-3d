@@ -148,6 +148,8 @@ export function DreamHouseExterior({
         <mesh position={[0, 5.6, 0]} geometry={geos.groundGlass} castShadow receiveShadow>
           <meshStandardMaterial
             map={textures.glassTowerMap}
+            normalMap={textures.glassTowerNormalMap}
+            normalScale={[0.45, 0.45] as unknown as THREE.Vector2}
             emissiveMap={textures.glassTowerEmissive}
             roughnessMap={textures.glassTowerRoughness}
             emissive="#ffe2b0"
@@ -155,7 +157,7 @@ export function DreamHouseExterior({
             color="#8bb3d4"
             roughness={0.16}
             metalness={0.55}
-            envMapIntensity={1.2}
+            envMapIntensity={1.25}
           />
         </mesh>
         
@@ -253,6 +255,8 @@ export function DreamHouseExterior({
         <mesh position={[0, 6.4, 0]} geometry={geos.level2Glass} castShadow receiveShadow>
           <meshStandardMaterial
             map={textures.glassTowerMap}
+            normalMap={textures.glassTowerNormalMap}
+            normalScale={[0.45, 0.45] as unknown as THREE.Vector2}
             emissiveMap={textures.glassTowerEmissive}
             roughnessMap={textures.glassTowerRoughness}
             emissive="#ffe2b0"
@@ -300,6 +304,8 @@ export function DreamHouseExterior({
         <mesh position={[0, 6.0, 0]} geometry={geos.level3Glass} castShadow receiveShadow>
           <meshStandardMaterial
             map={textures.glassTowerMap}
+            normalMap={textures.glassTowerNormalMap}
+            normalScale={[0.45, 0.45] as unknown as THREE.Vector2}
             emissiveMap={textures.glassTowerEmissive}
             roughnessMap={textures.glassTowerRoughness}
             emissive="#ffe2b0"
@@ -307,7 +313,7 @@ export function DreamHouseExterior({
             color="#75a3c7"
             roughness={0.15}
             metalness={0.6}
-            envMapIntensity={1.2}
+            envMapIntensity={1.25}
           />
         </mesh>
         

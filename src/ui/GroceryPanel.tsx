@@ -1,7 +1,9 @@
 import { useEffect } from 'react';
-import { GROCERY_CATALOG, GROCERY_TAX_RATE, formatCents } from '../economy/groceryCatalog';
+import { GROCERY_TAX_RATE, formatCents } from '../economy/groceryCatalog';
+import { findAnyProduct, getShopProducts } from '../economy/shopStock';
 import { buildReceipt } from '../economy/groceryCart';
 import { useGroceryStore } from '../store/useGroceryStore';
+import { useGameStore } from '../store/useGameStore';
 import { getCivicLot } from '../config/civicLots';
 
 const AISLE_LABELS: Record<string, string> = {
@@ -11,12 +13,17 @@ const AISLE_LABELS: Record<string, string> = {
   drinks: 'Drinks',
   snacks: 'Snacks',
   household: 'Household',
+  coffee: 'Coffee & Tea',
+  bakery: 'Bakery',
+  meals: 'Meals',
 };
 
 export function GroceryPanel() {
   const panelOpen = useGroceryStore((s) => s.panelOpen);
   const setPanelOpen = useGroceryStore((s) => s.setPanelOpen);
   const basket = useGroceryStore((s) => s.basket);
+  const activeShop = useGroceryStore((s) => s.activeShop);
+  const activeShopName = useGroceryStore((s) => s.activeShopName);
   const cashCents = useGroceryStore((s) => s.cashCents);
   const inventory = useGroceryStore((s) => s.inventory);
   const lastError = useGroceryStore((s) => s.lastError);
@@ -41,18 +48,19 @@ export function GroceryPanel() {
 
   if (!panelOpen) return null;
 
+  const shopProducts = getShopProducts(activeShop);
   const receipt = buildReceipt(basket, 0, 'preview');
   const lastReceipt = receipts[0];
 
   return (
     <div
       role="dialog"
-      aria-label="City Grocery"
+      aria-label={activeShopName}
       className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col gap-3 overflow-y-auto border-l border-white/10 bg-[#0b1018]/95 p-5 text-[#eef2f8] shadow-2xl backdrop-blur"
     >
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="font-semibold tracking-wide">City Grocery</h2>
+          <h2 className="font-semibold tracking-wide">{activeShopName}</h2>
           <p className="text-xs text-white/60">Cash {formatCents(cashCents)} · Press G or Esc to close</p>
         </div>
         <button
@@ -64,10 +72,13 @@ export function GroceryPanel() {
         </button>
       </div>
 
-      {Object.keys(AISLE_LABELS).map((aisle) => (
+      {Object.keys(AISLE_LABELS).map((aisle) => {
+        const products = shopProducts.filter((p) => p.aisle === aisle);
+        if (products.length === 0) return null;
+        return (
         <section key={aisle} className="flex flex-col gap-1">
           <h3 className="text-xs uppercase tracking-widest text-amber-300/80">{AISLE_LABELS[aisle]}</h3>
-          {GROCERY_CATALOG.filter((p) => p.aisle === aisle).map((p) => (
+          {products.map((p) => (
             <div key={p.id} className="flex items-center justify-between rounded border border-white/10 px-3 py-2">
               <div>
                 <div className="text-sm">{p.name}</div>
@@ -85,13 +96,14 @@ export function GroceryPanel() {
             </div>
           ))}
         </section>
-      ))}
+        );
+      })}
 
       <section className="flex flex-col gap-2 border-t border-white/10 pt-3">
         <h3 className="text-xs uppercase tracking-widest text-amber-300/80">Basket</h3>
         {Object.keys(basket).length === 0 && <p className="text-sm text-white/50">Basket is empty.</p>}
         {Object.entries(basket).map(([id, qty]) => {
-          const product = GROCERY_CATALOG.find((p) => p.id === id);
+          const product = findAnyProduct(id);
           if (!product) return null;
           return (
             <div key={id} className="flex items-center justify-between text-sm">
@@ -143,24 +155,33 @@ export function ShopEntrancePrompt() {
   const nearShop = useGroceryStore((s) => s.nearShop);
   const panelOpen = useGroceryStore((s) => s.panelOpen);
   const infoFor = useGroceryStore((s) => s.infoFor);
+  const activePrompt = useGameStore((s) => s.activePrompt);
+  const activeInteriorId = useGameStore((s) => s.activeInteriorId);
   const setPanelOpen = useGroceryStore((s) => s.setPanelOpen);
   const setInfoFor = useGroceryStore((s) => s.setInfoFor);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== 'KeyE' || e.repeat) return;
+      const g = useGameStore.getState();
+      if (g.activeInteriorId || g.activePrompt?.actionType === 'enter-building' || g.activePrompt?.actionType === 'inspect-place') return;
       const s = useGroceryStore.getState();
       if (!s.nearShop || s.panelOpen || s.infoFor) return;
-      if (s.nearShop === 'city-grocery') setPanelOpen(true);
+      if (s.nearShop === 'city-grocery') useGroceryStore.getState().openShop('grocery', 'City Grocery');
       else setInfoFor(s.nearShop);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [setPanelOpen, setInfoFor]);
 
-  if (!nearShop || panelOpen || infoFor) return null;
+  if (!nearShop || panelOpen || infoFor || activeInteriorId || activePrompt) return null;
   const lot = getCivicLot(nearShop);
-  const label = nearShop === 'city-grocery' ? 'Enter City Grocery' : `View ${lot?.name ?? 'building'}`;
+  const label =
+    nearShop === 'city-grocery'
+      ? 'Enter City Grocery'
+      : lot && lot.kind === 'bank'
+        ? `Open ${lot.name} (ATM & Services)`
+        : `Inspect ${lot?.name ?? 'building'}`;
   return (
     <div className="pointer-events-none fixed bottom-28 left-1/2 z-40 -translate-x-1/2 rounded border border-amber-300/50 bg-[#0b1018]/85 px-4 py-2 text-sm text-amber-200 shadow-lg">
       <span className="font-semibold">E</span> · {label}

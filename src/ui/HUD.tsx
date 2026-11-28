@@ -9,10 +9,12 @@ import {
   LogOut,
   Map as MapIcon,
   MessageSquare,
+  Plane,
   Radio,
   SlidersHorizontal,
   Sparkles,
   Sun,
+  Volume2,
   X,
 } from 'lucide-react';
 import { BUILDING_DESTINATIONS } from '../config/destinations';
@@ -143,6 +145,8 @@ export function HUD() {
   const visitedLandmarks = useGameStore((s) => s.visitedLandmarks);
   const rewardToast = useGameStore((s) => s.rewardToast);
   const setRewardToast = useGameStore((s) => s.setRewardToast);
+  const airportAnnouncement = useGameStore((s) => s.airportAnnouncement);
+  const setAirportAnnouncement = useGameStore((s) => s.setAirportAnnouncement);
   const hologramMode = useGameStore((s) => s.hologramMode);
   const setHologramMode = useGameStore((s) => s.setHologramMode);
   const ridingFerris = useGameStore((s) => s.ridingFerris);
@@ -177,6 +181,13 @@ export function HUD() {
   useEffect(() => {
     setPromptHidden(false);
     if (!promptKey) return;
+    // Keep building entrance and place prompts visible while standing outside the door.
+    if (
+      activePrompt?.actionType === 'enter-building' ||
+      activePrompt?.actionType === 'inspect-place'
+    ) {
+      return;
+    }
     const hideAfterMs =
       activePrompt?.actionType === 'stand-up'
         ? 1800
@@ -192,6 +203,13 @@ export function HUD() {
     const timer = window.setTimeout(() => setRewardToast(null), 4200);
     return () => window.clearTimeout(timer);
   }, [rewardToast, setRewardToast]);
+
+  useEffect(() => {
+    if (!airportAnnouncement) return;
+    const delay = Math.max(500, airportAnnouncement.expiresAt - Date.now());
+    const timer = window.setTimeout(() => setAirportAnnouncement(null), delay);
+    return () => window.clearTimeout(timer);
+  }, [airportAnnouncement, setAirportAnnouncement]);
 
   const setMapOpen = useGameStore((s) => s.setMapOpen);
   const setPaused = useGameStore((s) => s.setPaused);
@@ -349,6 +367,7 @@ export function HUD() {
   const { clockWithSec, label: timeLabel } = formatClock24h(timeOfDay);
   const districtMeta = DISTRICT_INFO[currentDistrict];
   const activeDest = BUILDING_DESTINATIONS.find((d) => d.id === activeInteriorId);
+  const activeFacilityPlace = !activeDest && activeInteriorId ? getCityPlaceById(activeInteriorId) : undefined;
   const gpsPlace = getCityPlaceById(gpsDestinationId);
   const gpsDestLabel = gpsPlace?.landmarkDest?.signText ?? gpsPlace?.name;
   const activeVehicle = activeVehicleId ? vehicles[activeVehicleId] : null;
@@ -400,6 +419,8 @@ export function HUD() {
                       </span>
                     )}
                   </>
+                ) : activeInteriorId && activeFacilityPlace ? (
+                  activeFacilityPlace.name
                 ) : (
                   districtMeta.name
                 )}
@@ -415,7 +436,9 @@ export function HUD() {
                           : 'FL 1 · SHOWCASE'
                       : activeDest?.id === 'open-university'
                         ? universityRoomLabel
-                        : 'INTERIOR FLOOR'
+                        : activeFacilityPlace
+                          ? `${activeFacilityPlace.subTypeLabel} · ${activeFacilityPlace.categoryLabel}`
+                          : 'INTERIOR FLOOR'
                     : towerClimbMode === 'climbing'
                       ? `SKYWATCH LADDER · ${towerAltitude}M`
                       : towerClimbMode === 'deck'
@@ -909,6 +932,27 @@ export function HUD() {
             <div className="font-mono-hud border border-[#ffc23a]/70 bg-[#07101b]/95 px-4 py-2 text-xs font-bold tracking-wider text-[#ffc23a] uppercase shadow-xl">
               <Sparkles className="mr-2 inline h-3.5 w-3.5 text-cyan-300" />
               {rewardToast}
+            </div>
+          </div>
+        )}
+
+        {airportAnnouncement && !isPaused && !isMapOpen && (
+          <div className="pointer-events-none fixed inset-x-0 top-24 z-30 flex justify-center px-3 sm:top-24">
+            <div className="hud-arch flex max-w-[min(560px,calc(100vw-24px))] items-center gap-2.5 border border-cyan-400/70 bg-[#071220]/95 px-3.5 py-2 text-slate-100 shadow-2xl">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-cyan-500/20 text-cyan-300">
+                <Plane className="h-4 w-4" />
+              </span>
+              <div className="min-w-0">
+                <div className="font-mono-hud flex items-center gap-2 text-[10px] font-bold tracking-wider text-cyan-300 uppercase">
+                  <Volume2 className="h-3 w-3 shrink-0 text-[#ffc23a]" />
+                  <span>
+                    PA ANNOUNCER · {airportAnnouncement.flight} · {airportAnnouncement.gate}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs leading-snug text-slate-100">
+                  {airportAnnouncement.text}
+                </p>
+              </div>
             </div>
           </div>
         )}

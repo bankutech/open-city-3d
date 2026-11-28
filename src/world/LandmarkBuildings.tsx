@@ -139,6 +139,8 @@ function LandmarkModel({ dest, introPlaying }: { dest: BuildingDestination; intr
       <mesh position={[0, podiumH * 0.5, 0]} geometry={geos.podiumGeo} castShadow receiveShadow>
         <meshStandardMaterial
           map={textures.travertineMap}
+          normalMap={textures.travertineNormalMap}
+          normalScale={[0.75, 0.75] as unknown as THREE.Vector2}
           emissiveMap={textures.travertineEmissive}
           emissive="#ffdca8"
           emissiveIntensity={0.28}
@@ -156,6 +158,8 @@ function LandmarkModel({ dest, introPlaying }: { dest: BuildingDestination; intr
       <mesh position={[0, h * 0.5, 0]} geometry={geos.shaftGeo} castShadow receiveShadow>
         <meshStandardMaterial
           map={textures.glassTowerMap}
+          normalMap={textures.glassTowerNormalMap}
+          normalScale={[0.45, 0.45] as unknown as THREE.Vector2}
           emissiveMap={textures.glassTowerEmissive}
           roughnessMap={textures.glassTowerRoughness}
           emissive="#ffdfa8"
@@ -163,7 +167,7 @@ function LandmarkModel({ dest, introPlaying }: { dest: BuildingDestination; intr
           color={isPersonalHQ ? '#7fa2c2' : dest.accentColor}
           roughness={0.18}
           metalness={0.58}
-          envMapIntensity={1.15}
+          envMapIntensity={1.25}
         />
       </mesh>
 
@@ -182,6 +186,8 @@ function LandmarkModel({ dest, introPlaying }: { dest: BuildingDestination; intr
       <mesh position={[0, h + setbackH * 0.5, 0]} geometry={geos.crownGeo} castShadow>
         <meshStandardMaterial
           map={textures.glassTowerMap}
+          normalMap={textures.glassTowerNormalMap}
+          normalScale={[0.45, 0.45] as unknown as THREE.Vector2}
           emissiveMap={textures.glassTowerEmissive}
           emissive="#ffdfa8"
           emissiveIntensity={0.45}

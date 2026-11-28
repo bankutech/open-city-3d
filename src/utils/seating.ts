@@ -1,4 +1,6 @@
 import type { CityPropSpec } from '../world/cityData';
+import { getCityPlaceById } from '../config/cityPlaces';
+import { getFacilityInteriorTheme, getFacilityThemeSeats } from '../interiors/facilityInteriorTheme';
 import { CINEMA_ROWS, isPatronOccupiedSeat } from '../interiors/cinemaLayout';
 import { buildUniversitySeats, type UniversityFloorId } from '../interiors/university/universityConfig';
 
@@ -105,17 +107,25 @@ export function getBuildingSeats(buildingId: string, floor: number): SeatSpot[] 
   }
 
   switch (buildingId) {
-    case 'studio':
+    case 'youtube-studio':
       seats.push(
         makeTransformedSpot('studio-chair', 'STUDIO CHAIR', -7.5, 0.2, 0, 0, 0, 0, -0.95, 0.5),
       );
       break;
-    case 'projects-hub':
+    case 'project-lab':
       [-7.5, 7.5].forEach((x, idx) => {
         seats.push(
           makeTransformedSpot(`lab-chair-${idx}`, 'OFFICE CHAIR', x, -3.5, Math.PI, 0, 0, 0, -1.0, 0.5),
         );
       });
+      break;
+    case 'harbor-commerce':
+      [-7.2, 7.2].forEach((x, idx) => {
+        seats.push(
+          makeTransformedSpot(`commerce-chair-${idx}`, 'DISPATCH CHAIR', x, -3.4, Math.PI, 0, 0, 0, -1.0, 0.5),
+        );
+      });
+      addSofaSpots(seats, 'commerce-lounge', 'COMMERCE SOFA', -9.2, 4.5, Math.PI / 2, 2.8, 0.95);
       break;
     case 'gaming-center':
       addSofaSpots(seats, 'game-sofa-w', 'LOUNGE SOFA', -8, 5, Math.PI / 2, 2.6, 1.05);
@@ -180,6 +190,13 @@ export function getBuildingSeats(buildingId: string, floor: number): SeatSpot[] 
       );
       addSofaSpots(seats, 'sound-sofa', 'ACOUSTIC SOFA', -7.5, 2.5, Math.PI / 2, 3.0, 0.92);
       break;
+    default: {
+      const place = getCityPlaceById(buildingId);
+      if (place && place.source !== 'landmark') {
+        seats.push(...getFacilityThemeSeats(getFacilityInteriorTheme(place), place.id));
+      }
+      break;
+    }
   }
 
   return seats;

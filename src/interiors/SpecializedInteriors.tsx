@@ -394,6 +394,65 @@ function SoundstageRoom({ accent }: { accent: string }) {
   );
 }
 
+function HarborCommerceRoom({ accent }: { accent: string }) {
+  const wall = useMemo(() => screenTexture('dashboard', accent, 25), [accent]);
+  const dispatchScreen = useMemo(() => screenTexture('map', '#38bdf8', 26), []);
+  const cargoScreen = useMemo(() => screenTexture('chart', accent, 27), [accent]);
+  const kiosk = useMemo(() => screenTexture('dashboard', accent, 28), [accent]);
+
+  return (
+    <RoomShell height={6.2} floor="concrete" floorTile={3.5} wallColor="#1a2230" ceilingColor="#0f1520" walls={{ south: SOUTH }}>
+      {[-6, 0, 6].flatMap((x) => [-6, 0, 6].map((z) => <CeilingPanel key={`${x}${z}`} x={x} z={z} y={6.2} w={1.5} d={0.6} color="#fff2d6" intensity={1.65} />))}
+      <LedWall texture={wall} w={12} h={3.6} position={[0, 2.9, -13.75]} intensity={1.0} />
+      <SignBoard text="HARBOR COMMERCE CENTER" subtext="Supply Chain & Cloud Logistics Ops" width={6.8} height={1.25} color={accent} position={[0, 5.15, -13.5]} />
+
+      <HoloTable position={[0, 0, 1.5]} color={accent} />
+      <Blocker x={0} z={1.5} w={3.2} d={3.2} />
+
+      {[-7.2, 7.2].map((x, idx) => (
+        <group key={x}>
+          <Desk position={[x, 0, -4.8]} w={3.0} d={1.3} top="#cbd5e1" legs="#1e293b" />
+          <Blocker x={x} z={-4.8} w={3.1} d={1.4} />
+          <Monitor screen={idx === 0 ? dispatchScreen : cargoScreen} position={[x - 0.6, 0.75, -5.05]} />
+          <Monitor screen={idx === 0 ? cargoScreen : dispatchScreen} position={[x + 0.6, 0.75, -5.05]} />
+          <OfficeChair position={[x, 0, -3.4]} rotation={[0, Math.PI, 0]} color="#9a3412" />
+          <Blocker x={x} z={-3.4} w={0.7} d={0.7} />
+        </group>
+      ))}
+
+      {[-7, -2.5, 2].map((z) => (
+        <group key={z}>
+          <ServerRack position={[13.1, 0, z]} rotation={[0, -Math.PI / 2, 0]} led={accent} />
+          <Blocker x={13.1} z={z} w={1.0} d={0.7} />
+        </group>
+      ))}
+
+      {[
+        [-12.2, -9.2, '#b45309'],
+        [-12.2, -7.2, '#0369a1'],
+      ].map(([cx, cz, col], i) => (
+        <group key={i} position={[Number(cx), 0, Number(cz)]}>
+          <mesh position={[0, 0.65, 0]} castShadow receiveShadow>
+            <boxGeometry args={[1.6, 1.3, 1.4]} />
+            <meshStandardMaterial color={String(col)} roughness={0.65} metalness={0.25} />
+          </mesh>
+          <Blocker x={Number(cx)} z={Number(cz)} w={1.7} d={1.5} />
+        </group>
+      ))}
+
+      <Sofa position={[-9.2, 0, 4.5]} rotation={[0, Math.PI / 2, 0]} color="#334155" w={2.8} />
+      <Blocker x={-9.2} z={4.5} w={1.0} d={2.9} />
+      <CoffeeTable position={[-7.2, 0, 4.5]} />
+      <Blocker x={-7.2} z={4.5} w={1.3} d={0.7} />
+
+      <TerminalKiosk position={[0, 0, -7.2]} screen={kiosk} accent={accent} />
+      <Blocker x={0} z={-7.2} w={1.2} d={0.8} />
+      <Plant position={[12.6, 0, -12.6]} />
+      <Blocker x={12.6} z={-12.6} w={0.8} d={0.8} />
+    </RoomShell>
+  );
+}
+
 function DefaultRoom({ accent }: { accent: string }) {
   const kiosk = useMemo(() => screenTexture('dashboard', accent, 21), [accent]);
   return (
@@ -431,6 +490,8 @@ export function SpecializedInteriors({
       return <SocialHub accent={accent} />;
     case 'soundstage':
       return <SoundstageRoom accent={accent} />;
+    case 'harbor-commerce':
+      return <HarborCommerceRoom accent={accent} />;
     default:
       return <DefaultRoom accent={accent} />;
   }

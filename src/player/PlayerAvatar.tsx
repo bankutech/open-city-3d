@@ -237,9 +237,30 @@ export function PlayerAvatar({
             <meshStandardMaterial color="#1f1a17" roughness={0.85} />
           </mesh>
 
-          <mesh position={[0, 0.1, 0.105]}>
-            <boxGeometry args={[0.16, 0.045, 0.025]} />
-            <meshStandardMaterial color="#0f172a" roughness={0.15} metalness={0.6} />
+          {/* Face: eyes, brows, nose and mouth on the front of the head (+Z). */}
+          {[-0.047, 0.047].map((ex) => (
+            <group key={`eye-${ex}`}>
+              <mesh position={[ex, 0.1, 0.113]}>
+                <boxGeometry args={[0.036, 0.03, 0.012]} />
+                <meshStandardMaterial color="#f8fafc" roughness={0.4} />
+              </mesh>
+              <mesh position={[ex, 0.1, 0.12]}>
+                <boxGeometry args={[0.018, 0.024, 0.01]} />
+                <meshStandardMaterial color="#111827" roughness={0.3} />
+              </mesh>
+              <mesh position={[ex, 0.137, 0.114]}>
+                <boxGeometry args={[0.05, 0.012, 0.012]} />
+                <meshStandardMaterial color="#1f1a17" roughness={0.85} />
+              </mesh>
+            </group>
+          ))}
+          <mesh position={[0, 0.075, 0.117]} castShadow>
+            <boxGeometry args={[0.022, 0.04, 0.02]} />
+            <meshStandardMaterial color="#c08466" roughness={0.6} />
+          </mesh>
+          <mesh position={[0, 0.035, 0.112]}>
+            <boxGeometry args={[0.06, 0.012, 0.012]} />
+            <meshStandardMaterial color="#7f1d1d" roughness={0.6} />
           </mesh>
         </group>
 

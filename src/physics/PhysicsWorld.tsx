@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { Body } from 'cannon-es';
 import { useGameStore } from '../store/useGameStore';
 import { clampDelta } from '../utils/frameDelta';
 import { liveActiveVehicle, livePlayer } from '../vehicles/liveMotion';
@@ -23,9 +24,10 @@ export function PhysicsWorld() {
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
   const syncAll = useMemo(
-    () => () => {
+    () => (force = false) => {
       const syncList = (mesh: THREE.InstancedMesh | null, list: DynamicProp[]) => {
         if (!mesh) return;
+        if (!force && !list.some((item) => item.body.sleepState !== Body.SLEEPING)) return;
         list.forEach((item, i) => {
           const bp = item.body.position;
           const bq = item.body.quaternion;
@@ -54,7 +56,7 @@ export function PhysicsWorld() {
       });
       if (ballRef.current.instanceColor) ballRef.current.instanceColor.needsUpdate = true;
     }
-    syncAll();
+    syncAll(true);
   }, [sim, syncAll]);
 
   useFrame((_, rawDelta) => {

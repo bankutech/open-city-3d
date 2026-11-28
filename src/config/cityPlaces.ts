@@ -87,6 +87,51 @@ function computeFacilityEntrance(f: CityFacilitySpec): [number, number] {
   }
 }
 
+/** Shortest horizontal distance from (px, pz) to a facility or civic building's entrance strip. */
+export function distanceToFacilityEntrance(
+  px: number,
+  pz: number,
+  place: Pick<CityPlace, 'entrance' | 'size' | 'facilitySpec' | 'source'>,
+): number {
+  const facing = place.facilitySpec?.facing;
+  const ex = place.entrance[0];
+  const ez = place.entrance[1];
+  if (facing === 'north' || facing === 'south') {
+    const spanHalf = Math.max(0, Math.min(place.size[0] * 0.5 - 2.0, 11));
+    const cx = Math.max(ex - spanHalf, Math.min(ex + spanHalf, px));
+    return Math.hypot(px - cx, pz - ez);
+  }
+  if (facing === 'east' || facing === 'west') {
+    const spanHalf = Math.max(0, Math.min(place.size[2] * 0.5 - 2.0, 11));
+    const cz = Math.max(ez - spanHalf, Math.min(ez + spanHalf, pz));
+    return Math.hypot(px - ex, pz - cz);
+  }
+  if (place.source === 'civic') {
+    const spanHalf = Math.max(0, Math.min(place.size[0] * 0.35, 9));
+    const cx = Math.max(ex - spanHalf, Math.min(ex + spanHalf, px));
+    return Math.hypot(px - cx, pz - ez);
+  }
+  return Math.hypot(px - ex, pz - ez);
+}
+
+/** Safe outdoor sidewalk spawn position & outward yaw when exiting an interior back into Open City. */
+export function computePlaceExitPose(place: Pick<CityPlace, 'position' | 'entrance'>): {
+  pos: [number, number, number];
+  yaw: number;
+} {
+  const dx = place.entrance[0] - place.position[0];
+  const dz = place.entrance[1] - place.position[2];
+  const dist = Math.hypot(dx, dz) || 1;
+  const nx = dx / dist;
+  const nz = dz / dist;
+  const ex = place.entrance[0] + nx * 1.4;
+  const ez = place.entrance[1] + nz * 1.4;
+  return {
+    pos: [ex, 0.25, ez],
+    yaw: Math.atan2(nx, nz),
+  };
+}
+
 function buildAllCityPlaces(): CityPlace[] {
   const out: CityPlace[] = [];
 

@@ -168,16 +168,77 @@ export function ensureCollisionGrid() {
     stamp: 0,
   });
 
+  // Solid North & South operations wings + walkable central glass check-in & departure concourse
   insertCollider({
-    id: 'west-airport-terminal-main',
+    id: 'west-airport-terminal-north-wing',
     minX: -746,
     maxX: -676,
     minZ: -195,
+    maxZ: -145,
+    maxY: 22,
+    blocksCamera: true,
+    stamp: 0,
+  });
+  insertCollider({
+    id: 'west-airport-terminal-south-wing',
+    minX: -746,
+    maxX: -676,
+    minZ: 38,
     maxZ: 75,
     maxY: 22,
     blocksCamera: true,
     stamp: 0,
   });
+  // East terminal glass curtain wall piers leaving open entrances at z = -108..-92, -70..-50, -24..-8
+  for (const [pi, [z0, z1]] of [
+    [-145, -108],
+    [-92, -70],
+    [-50, -24],
+    [-8, 38],
+  ].entries()) {
+    insertCollider({
+      id: `west-airport-east-pier-${pi}`,
+      minX: -677.2,
+      maxX: -675.2,
+      minZ: z0,
+      maxZ: z1,
+      maxY: 16,
+      blocksCamera: false,
+      stamp: 0,
+    });
+  }
+  // West apron glass curtain wall piers leaving open gate portals at gz = -120, -75, -30, 15
+  for (const [wi, [z0, z1]] of [
+    [-145, -123],
+    [-117, -78],
+    [-72, -33],
+    [-27, 12],
+    [18, 38],
+  ].entries()) {
+    insertCollider({
+      id: `west-airport-west-pier-${wi}`,
+      minX: -746.8,
+      maxX: -744.8,
+      minZ: z0,
+      maxZ: z1,
+      maxY: 16,
+      blocksCamera: false,
+      stamp: 0,
+    });
+  }
+  // 3 Check-in & Ticket Sales Counter Desks inside the central concourse
+  for (const [ci, cz] of [-95, -60, -25].entries()) {
+    insertCollider({
+      id: `west-airport-ticket-counter-${ci}`,
+      minX: -697.2,
+      maxX: -693.6,
+      minZ: cz - 5.0,
+      maxZ: cz + 5.0,
+      maxY: 1.5,
+      blocksCamera: false,
+      stamp: 0,
+    });
+  }
 
   insertCollider({
     id: 'west-airport-atc-tower',
@@ -203,7 +264,8 @@ export function ensureCollisionGrid() {
     });
   }
 
-  for (const [gi, gz] of [-165, -120, -75, -30, 15, 60].entries()) {
+  // Outer jetbridges outside central concourse remain light obstacle pylons (high ceiling clearance)
+  for (const [gi, gz] of [-165, 60].entries()) {
     insertCollider({
       id: `west-airport-jetbridge-${gi}`,
       minX: -774,
