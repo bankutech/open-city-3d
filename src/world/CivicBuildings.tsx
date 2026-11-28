@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { CIVIC_LOTS, civicLotDoorPoint, type CivicLot } from '../config/civicLots';
 import { livePlayer } from '../vehicles/liveMotion';
+import { CivicKindShell } from './CivicKinds';
 import { useGroceryStore } from '../store/useGroceryStore';
 
 const WALL = '#d8d2c4';
@@ -138,9 +139,14 @@ function GroceryStoreShell({ lot }: { lot: CivicLot }) {
   );
 }
 
-function CivicLotScene({ lot }: { lot: CivicLot }) {
+function InteractiveLotScene({ lot }: { lot: CivicLot }) {
   useShopProximity(lot);
   return <GroceryStoreShell lot={lot} />;
+}
+
+function CivicLotScene({ lot }: { lot: CivicLot }) {
+  if (lot.interactive) return <InteractiveLotScene lot={lot} />;
+  return <CivicKindShell lot={lot} />;
 }
 
 /** Renders every civic lot placed on the grid, plus its door proximity check. */
