@@ -1,3 +1,4 @@
+import { CIVIC_LOTS } from '../config/civicLots';
 import {
   BAYVIEW_ISLAND_CENTER,
   BAYVIEW_ISLAND_RADIUS,
@@ -61,6 +62,19 @@ function insertCollider(box: BoxCollider) {
 export function ensureCollisionGrid() {
   if (initialized) return;
   initialized = true;
+
+  for (const lot of CIVIC_LOTS) {
+    insertCollider({
+      id: lot.id,
+      minX: lot.blockX - lot.width / 2,
+      maxX: lot.blockX + lot.width / 2,
+      minZ: lot.blockZ - lot.depth / 2,
+      maxZ: lot.blockZ + lot.depth / 2,
+      maxY: 9.5,
+      blocksCamera: false,
+      stamp: 0,
+    });
+  }
 
   const { buildings, props, suburbanPlots } = getCityBlueprint();
   for (const b of buildings) {

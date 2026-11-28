@@ -16,8 +16,10 @@ export interface GroceryState {
   inventory: Inventory;
   receipts: Receipt[];
   panelOpen: boolean;
+  nearShop: string | null;
   lastError: string | null;
   setPanelOpen: (open: boolean) => void;
+  setNearShop: (id: string | null) => void;
   addItem: (productId: string) => void;
   setItemQuantity: (productId: string, quantity: number) => void;
   checkoutBasket: () => Receipt | null;
@@ -54,8 +56,10 @@ export const useGroceryStore = create<GroceryState>()(
       inventory: {},
       receipts: [],
       panelOpen: false,
+      nearShop: null,
       lastError: null,
       setPanelOpen: (panelOpen) => set({ panelOpen }),
+      setNearShop: (nearShop) => set({ nearShop }),
       addItem: (productId) => set((s) => ({ basket: addToBasket(s.basket, productId), lastError: null })),
       setItemQuantity: (productId, quantity) =>
         set((s) => ({ basket: setBasketQuantity(s.basket, productId, quantity), lastError: null })),

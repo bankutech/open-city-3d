@@ -1,3 +1,4 @@
+import { hasCivicLotOnBlock } from './civicLots';
 import { BUILDING_DESTINATIONS, type DistrictId } from './destinations';
 
 export const BLOCK_STEP = 120;
@@ -160,8 +161,10 @@ export function getStreetLabelAt(x: number, z: number): string {
 }
 
 export function hasLandmarkOnBlock(bx: number, bz: number): boolean {
-  return BUILDING_DESTINATIONS.some(
-    (d) => Math.abs(d.position[0] - bx) < 55 && Math.abs(d.position[2] - bz) < 55,
+  return (
+    BUILDING_DESTINATIONS.some(
+      (d) => Math.abs(d.position[0] - bx) < 55 && Math.abs(d.position[2] - bz) < 55,
+    ) || hasCivicLotOnBlock(bx, bz)
   );
 }
 

@@ -138,3 +138,27 @@ export function GroceryPanel() {
     </div>
   );
 }
+
+/** Shows the entrance prompt near the store door. E opens the panel. */
+export function ShopEntrancePrompt() {
+  const nearShop = useGroceryStore((s) => s.nearShop);
+  const panelOpen = useGroceryStore((s) => s.panelOpen);
+  const setPanelOpen = useGroceryStore((s) => s.setPanelOpen);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'KeyE' || e.repeat) return;
+      const s = useGroceryStore.getState();
+      if (s.nearShop && !s.panelOpen) setPanelOpen(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [setPanelOpen]);
+
+  if (!nearShop || panelOpen) return null;
+  return (
+    <div className="pointer-events-none fixed bottom-28 left-1/2 z-40 -translate-x-1/2 rounded border border-amber-300/50 bg-[#0b1018]/85 px-4 py-2 text-sm text-amber-200 shadow-lg">
+      <span className="font-semibold">E</span> · Enter City Grocery
+    </div>
+  );
+}

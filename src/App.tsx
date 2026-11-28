@@ -36,7 +36,8 @@ import { CinemaVideoOverlay } from './interiors/CinemaVideoOverlay';
 const FullMapModal = lazy(() =>
   import('./ui/FullMapModal').then((m) => ({ default: m.FullMapModal })),
 );
-import { GroceryPanel } from './ui/GroceryPanel';
+import { GroceryPanel, ShopEntrancePrompt } from './ui/GroceryPanel';
+import { CivicBuildings } from './world/CivicBuildings';
 const SettingsMenu = lazy(() =>
   import('./ui/SettingsMenu').then((m) => ({ default: m.SettingsMenu })),
 );
@@ -212,6 +213,7 @@ function CityWorldScene() {
           <TerrainAndRoads />
           <ProceduralCity />
           <LandmarkBuildings />
+          <CivicBuildings />
           <NavigationRibbon />
           <TrafficSystem />
           <PedestrianSystem />
@@ -286,6 +288,7 @@ export function App() {
           <FullMapModal />
           <SettingsMenu />
           <GroceryPanel />
+          <ShopEntrancePrompt />
           <WebsiteBrowserModal />
           <DreamHouseInspector />
         </Suspense>
