@@ -2,6 +2,10 @@ import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { clampDelta } from '../utils/frameDelta';
+import { useGameStore } from '../store/useGameStore';
+import { createLadderLimbPose, towerClimbPose, writeLadderLimbPose } from '../vehicles/towerClimb';
+
+const ladderPose = createLadderLimbPose();
 
 interface PlayerAvatarProps {
   visible: boolean;
@@ -52,6 +56,20 @@ export function PlayerAvatar({
     const grounded = groundedRef.current;
     const isMoving = speed > 0.35;
     const isSprinting = !crouching && speed > 6.2;
+
+    if (useGameStore.getState().towerClimbMode === 'climbing') {
+      writeLadderLimbPose(ladderPose, towerClimbPose.phase, towerClimbPose.moving);
+      if (torsoRef.current) torsoRef.current.rotation.x = ladderPose.torso;
+      if (leftArmRef.current) leftArmRef.current.rotation.x = ladderPose.leftArm;
+      if (rightArmRef.current) rightArmRef.current.rotation.x = ladderPose.rightArm;
+      if (leftForearmRef.current) leftForearmRef.current.rotation.x = ladderPose.leftForearm;
+      if (rightForearmRef.current) rightForearmRef.current.rotation.x = ladderPose.rightForearm;
+      if (leftLegRef.current) leftLegRef.current.rotation.x = ladderPose.leftThigh;
+      if (rightLegRef.current) rightLegRef.current.rotation.x = ladderPose.rightThigh;
+      if (leftShinRef.current) leftShinRef.current.rotation.x = ladderPose.leftShin;
+      if (rightShinRef.current) rightShinRef.current.rotation.x = ladderPose.rightShin;
+      return;
+    }
 
     if (seated) {
       const thighPitch = -Math.PI / 2 + 0.08;

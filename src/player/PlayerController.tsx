@@ -1,3 +1,4 @@
+import { ladderPhase, nearestRungIndex, stepTowerClimb, towerClimbPose } from '../vehicles/towerClimb';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -187,6 +188,7 @@ export function PlayerController() {
       yawRef.current = 0;
       camYawRef.current = Math.PI;
       camPitchRef.current = 0.24;
+      towerClimbPose.lastRung = -1;
       useGameStore.getState().setTowerClimb('climbing', 1);
     } else if (targetId === 'tower-ladder-down') {
       posRef.current.set(SKYWATCH_TOWER_POS[0], SKYWATCH_DECK_Y - 0.85, SKYWATCH_CLIMB_Z);
@@ -194,6 +196,7 @@ export function PlayerController() {
       yawRef.current = 0;
       camYawRef.current = Math.PI;
       camPitchRef.current = 0.14;
+      towerClimbPose.lastRung = -1;
       useGameStore.getState().setTowerClimb('climbing', Math.round(SKYWATCH_DECK_Y - 0.85));
     } else if (targetId === 'tower-photo') {
       useGameStore.getState().togglePhotoMode();
@@ -735,41 +738,48 @@ export function PlayerController() {
       if (keys.has('KeyS') || keys.has('ArrowDown') || keys.has('KeyC')) climbInput -= 1;
       if (store.touchMove[1] < -0.18) climbInput += 1;
       if (store.touchMove[1] > 0.18) climbInput -= 1;
-      climbInput = Math.max(-1, Math.min(1, climbInput));
 
       const fast = keys.has('ShiftLeft') || keys.has('ShiftRight') || store.touchSprint;
-      const climbRate = climbInput > 0 ? (fast ? 25 : 11.5) : fast ? 26 : 12.5;
-      const climbVel = climbInput * climbRate;
-      const nextY = posRef.current.y + climbVel * dt;
+      if (towerClimbPose.lastRung < 0) towerClimbPose.lastRung = nearestRungIndex(posRef.current.y);
+      const step = stepTowerClimb(posRef.current.y, climbInput, fast, dt);
+      const nextY = step.y;
 
-      if (nextY >= SKYWATCH_DECK_Y) {
+      if (step.reachedTop) {
         posRef.current.set(SKYWATCH_TOWER_POS[0], SKYWATCH_DECK_Y, SKYWATCH_GATE_Z);
         velRef.current.set(0, 0, 0);
         yawRef.current = 0;
         groundedRef.current = true;
         speedRef.current = 0;
         livePlayer.position.copy(posRef.current);
+        towerClimbPose.lastRung = -1;
         store.setTowerClimb('deck', SKYWATCH_DECK_Y);
         store.setRewardToast('SKYWATCH DECK · 140M CITY & SKY VIEW');
         return;
       }
-      if (nextY <= SKYWATCH_TOWER_POS[1] + 0.08) {
+      if (step.reachedBase) {
         posRef.current.set(SKYWATCH_TOWER_POS[0], SKYWATCH_TOWER_POS[1], SKYWATCH_TOWER_POS[2] - 11.4);
         velRef.current.set(0, 0, 0);
         groundedRef.current = true;
         speedRef.current = 0;
         livePlayer.position.copy(posRef.current);
+        towerClimbPose.lastRung = -1;
         store.setTowerClimb('none', 0);
         return;
       }
 
       posRef.current.set(SKYWATCH_TOWER_POS[0], nextY, SKYWATCH_CLIMB_Z);
       yawRef.current = 0;
-      velRef.current.set(0, climbVel, 0);
+      velRef.current.set(0, step.velocity, 0);
       groundedRef.current = true;
-      speedRef.current = Math.abs(climbVel) * 0.72;
+      speedRef.current = Math.abs(step.velocity) * 0.72;
       livePlayer.position.copy(posRef.current);
-      if (Math.abs(climbVel) > 0.5) {
+
+      towerClimbPose.phase = ladderPhase(nextY);
+      towerClimbPose.moving = step.moving;
+      towerClimbPose.sprint = fast;
+      const rungNow = nearestRungIndex(nextY);
+      if (step.moving && rungNow !== towerClimbPose.lastRung) {
+        towerClimbPose.lastRung = rungNow;
         audioEngine.playFootstep(fast, true);
       }
 

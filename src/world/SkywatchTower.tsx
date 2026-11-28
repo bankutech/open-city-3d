@@ -1,3 +1,4 @@
+import { TOWER_RUNG_FIRST_Y, TOWER_RUNG_STEP } from '../vehicles/towerClimb';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -6,7 +7,7 @@ import { SKYWATCH_DECK_RADIUS, SKYWATCH_DECK_Y, SKYWATCH_TOWER_POS } from '../ve
 import { SignBoard } from './SignBoard';
 
 const LOCAL_DECK_Y = SKYWATCH_DECK_Y - SKYWATCH_TOWER_POS[1];
-const RUNG_STEP = 0.45;
+const RUNG_STEP = TOWER_RUNG_STEP;
 const RUNG_COUNT = Math.floor((LOCAL_DECK_Y + 0.15) / RUNG_STEP);
 const COLLAR_HEIGHTS = Array.from({ length: 9 }, (_, i) => (i + 1) * 14);
 const BRACKET_HEIGHTS = Array.from({ length: 13 }, (_, i) => (i + 1) * 10);
@@ -61,7 +62,7 @@ export function SkywatchTower() {
     const dummy = new THREE.Object3D();
     if (rungMeshRef.current) {
       for (let i = 0; i < RUNG_COUNT; i++) {
-        dummy.position.set(0, 0.35 + i * RUNG_STEP, -8.72);
+        dummy.position.set(0, TOWER_RUNG_FIRST_Y + i * RUNG_STEP, -8.72);
         dummy.rotation.set(0, 0, Math.PI / 2);
         dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
