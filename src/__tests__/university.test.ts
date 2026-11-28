@@ -46,20 +46,17 @@ describe('Open University 3-floor campus building architecture & interactions', 
     const lectureSeats = floor0Seats.filter((s) => s.id.startsWith('uni-lh-'));
     expect(lectureSeats).toHaveLength(120);
 
-    // Preserve all 12 legacy Classroom seat IDs `uni-${x}-${z}`
     for (const lz of [-2, 2.5, 7]) {
       for (const lx of [-6, -2, 2, 6]) {
         expect(floor0Seats.some((s) => s.id === `uni-${lx}-${lz}`)).toBe(true);
       }
     }
 
-    // Standard classrooms have 30 seats
     const class202Seats = getBuildingSeats('open-university', 1).filter((s) =>
       s.id.startsWith('u-f1-class-202-chair-'),
     );
     expect(class202Seats).toHaveLength(30);
 
-    // 5 faculty offices on Floor 2
     const facultyRooms = UNIVERSITY_FLOORS[2].rooms.filter((r) => r.type === 'faculty-office');
     expect(facultyRooms).toHaveLength(5);
     expect(facultyRooms.every((r) => r.facultyName?.startsWith('Dr.') && r.department)).toBe(true);
@@ -68,17 +65,14 @@ describe('Open University 3-floor campus building architecture & interactions', 
   it('blocks closed doorways, passes through open doors freely, and climbs tiered lecture hall smoothly', () => {
     const closedCols = buildUniversityColliders(0, {});
     const [bx, bz] = resolveUniversityCollision(-1.8, -2.2, 0.38, closedCols);
-    // Player is kept clear of closed Classroom 101 door
     expect(Math.abs(bz + 2.2)).toBeGreaterThanOrEqual(0.45);
     expect(bx).toBeCloseTo(-1.8, 3);
 
     const openCols = buildUniversityColliders(0, { 'door-101-main': true });
     const [ox, oz] = resolveUniversityCollision(-1.8, -2.2, 0.38, openCols);
-    // Open doorway (1.04m wide) lets 0.38m-radius player pass freely
     expect(ox).toBeCloseTo(-1.8, 3);
     expect(oz).toBeCloseTo(-2.2, 3);
 
-    // Lecture hall flat row tiers & sloped center aisle climb smoothly from row 1 to row 8
     const yFrontRow = getUniversityFloorY(0, -23.5, LECTURE_HALL_TIERS.firstRowZ);
     const yBackRow = getUniversityFloorY(
       0,

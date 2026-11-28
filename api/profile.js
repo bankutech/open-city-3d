@@ -1,5 +1,3 @@
-// Ephemeral in-memory profile store for Vercel.
-// Keys: session cookie value → profile object.
 const profiles = new Map();
 
 function cors(res) {

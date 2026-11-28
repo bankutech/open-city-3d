@@ -17,9 +17,12 @@ interface VehiclePerfStats {
 }
 
 const VEHICLE_STATS: Record<VehicleClass, VehiclePerfStats> = {
+  drift: { accel: 27, maxSpeed: 46, reverseMax: 15, turnRate: 2.55 },
   sports: { accel: 24, maxSpeed: 44, reverseMax: 14, turnRate: 2.25 },
   police: { accel: 21, maxSpeed: 39, reverseMax: 13, turnRate: 2.15 },
+  ambulance: { accel: 16, maxSpeed: 34, reverseMax: 11, turnRate: 1.85 },
   motorcycle: { accel: 26, maxSpeed: 41, reverseMax: 8, turnRate: 2.65 },
+  bicycle: { accel: 11, maxSpeed: 16, reverseMax: 4, turnRate: 3.1 },
   sedan: { accel: 17, maxSpeed: 33, reverseMax: 11, turnRate: 1.95 },
   suv: { accel: 15, maxSpeed: 30, reverseMax: 10, turnRate: 1.8 },
   bus: { accel: 9.5, maxSpeed: 22, reverseMax: 8, turnRate: 1.35 },
@@ -40,11 +43,13 @@ function DrivableVehicleEntity({ spec, simplified }: { spec: VehicleRuntimeState
 
   const posRef = useRef(new THREE.Vector3(...spec.position));
   const yawRef = useRef(spec.yaw);
+  const velYawRef = useRef(spec.yaw);
   const speedRef = useRef(spec.speed);
   const steerSmoothRef = useRef(0);
   const suspYRef = useRef(spec.position[1]);
   const suspVelRef = useRef(0);
   const crashCooldownRef = useRef(0);
+  const smokeGroupRef = useRef<THREE.Group>(null);
 
   useLayoutEffect(() => {
     if (groupRef.current) {
@@ -57,6 +62,7 @@ function DrivableVehicleEntity({ spec, simplified }: { spec: VehicleRuntimeState
     if (spec.occupied) {
       posRef.current.set(...spec.position);
       yawRef.current = spec.yaw;
+      velYawRef.current = spec.yaw;
       speedRef.current = spec.speed;
       liveActiveVehicle.activeId = spec.id;
       liveActiveVehicle.position.set(...spec.position);
@@ -68,6 +74,7 @@ function DrivableVehicleEntity({ spec, simplified }: { spec: VehicleRuntimeState
 
       posRef.current.copy(liveActiveVehicle.position);
       yawRef.current = liveActiveVehicle.yaw;
+      velYawRef.current = liveActiveVehicle.yaw;
       liveActiveVehicle.activeId = null;
     }
     steerSmoothRef.current = 0;
@@ -86,7 +93,7 @@ function DrivableVehicleEntity({ spec, simplified }: { spec: VehicleRuntimeState
       }
       if (e.code === 'KeyL' && useGameStore.getState().activeVehicleId === spec.id) {
         useGameStore.getState().toggleHeadlights();
-        if (spec.vehicleClass === 'police') {
+        if (spec.vehicleClass === 'police' || spec.vehicleClass === 'ambulance') {
           audioEngine.playSirenPulse();
         }
       }
@@ -134,7 +141,7 @@ function DrivableVehicleEntity({ spec, simplified }: { spec: VehicleRuntimeState
       let speed = speedRef.current;
 
       if (handbrake) {
-        const brakeDrag = Math.exp(-3.8 * dt);
+        const brakeDrag = Math.exp((spec.vehicleClass === 'drift' ? -1.4 : -3.8) * dt);
         speed *= brakeDrag;
       } else if (throttle > 0) {
         const powerFactor = 1.0 - 0.35 * Math.pow(Math.max(0, speed) / topSpeedLimit, 2);
@@ -147,7 +154,7 @@ function DrivableVehicleEntity({ spec, simplified }: { spec: VehicleRuntimeState
         speed *= Math.exp(-1.1 * dt);
         if (Math.abs(speed) < 0.08) speed = 0;
       }
-      animRef.current.nitroActive = nitroHeld && speed > 6;
+      animRef.current.nitroActive = spec.vehicleClass !== 'bicycle' && nitroHeld && speed > 6;
 
       const steerRate = 1 - Math.exp(-8.5 * dt);
       steerSmoothRef.current += (steerInput - steerSmoothRef.current) * steerRate;
@@ -156,22 +163,49 @@ function DrivableVehicleEntity({ spec, simplified }: { spec: VehicleRuntimeState
       const lowSpeedGrip = Math.min(1, absSpd / 5.2);
       const highSpeedDamp = 1 - 0.38 * Math.min(1, absSpd / stats.maxSpeed);
       const directionSign = speed >= -0.1 ? 1 : -1;
-      const isDrifting = handbrake && absSpd > 8 && Math.abs(steerSmoothRef.current) > 0.25;
-      const driftMult = isDrifting ? 1.32 : 1.0;
+      const isDriftCar = spec.vehicleClass === 'drift';
+      const isDrifting =
+        (isDriftCar && absSpd > 10 && Math.abs(steerSmoothRef.current) > 0.22) ||
+        (handbrake && absSpd > 7 && Math.abs(steerSmoothRef.current) > 0.22);
+      const driftMult = isDrifting ? (isDriftCar ? 1.44 : 1.32) : 1.0;
 
       animRef.current.steerAngle = steerSmoothRef.current * 0.42;
       yawRef.current +=
         steerSmoothRef.current * stats.turnRate * lowSpeedGrip * highSpeedDamp * directionSign * driftMult * dt;
 
-      const fx = Math.sin(yawRef.current);
-      const fz = Math.cos(yawRef.current);
+      const gripBlend = isDrifting ? (isDriftCar ? 2.6 : 4.2) : 14.0;
+      let slipDiff = yawRef.current - velYawRef.current;
+      while (slipDiff > Math.PI) slipDiff -= Math.PI * 2;
+      while (slipDiff < -Math.PI) slipDiff += Math.PI * 2;
+      const maxSlip = isDriftCar ? 0.64 : 0.46;
+      if (Math.abs(slipDiff) > maxSlip) {
+        velYawRef.current = yawRef.current - Math.sign(slipDiff) * maxSlip;
+      } else {
+        velYawRef.current += slipDiff * (1 - Math.exp(-gripBlend * dt));
+      }
+
+      if (smokeGroupRef.current) {
+        smokeGroupRef.current.visible = isDrifting && !simplified;
+        if (isDrifting && !simplified) {
+          const pulse = 0.75 + Math.sin(performance.now() * 0.03) * 0.28;
+          smokeGroupRef.current.scale.set(pulse, pulse, 0.9 + (absSpd / 45) * 0.7);
+        }
+      }
+
+      const fx = Math.sin(velYawRef.current);
+      const fz = Math.cos(velYawRef.current);
       const prevX = posRef.current.x;
       const prevZ = posRef.current.z;
       const stepDist = speed * dt;
       const rawX = prevX + fx * stepDist;
       const rawZ = prevZ + fz * stepDist;
 
-      const radius = spec.vehicleClass === 'bus' || spec.vehicleClass === 'truck' ? 2.45 : 1.75;
+      const radius =
+        spec.vehicleClass === 'bus' || spec.vehicleClass === 'truck'
+          ? 2.45
+          : spec.vehicleClass === 'bicycle'
+            ? 0.95
+            : 1.75;
       let [rx, rz, collided] = resolveWorldMovement(rawX, rawZ, radius, posRef.current.y);
 
       for (const otherId in store.vehicles) {
@@ -263,7 +297,7 @@ function DrivableVehicleEntity({ spec, simplified }: { spec: VehicleRuntimeState
 
       const slopePitch = Math.atan2(rearY - frontY, 2.7);
       const targetRoll =
-        spec.vehicleClass === 'motorcycle'
+        spec.vehicleClass === 'motorcycle' || spec.vehicleClass === 'bicycle'
           ? -steerSmoothRef.current * lowSpeedGrip * 0.44
           : steerSmoothRef.current * lowSpeedGrip * Math.min(0.085, absSpd * 0.0028);
       const accelPitch = throttle < 0 || handbrake ? 0.032 : throttle > 0 ? -0.022 : 0;
@@ -285,6 +319,7 @@ function DrivableVehicleEntity({ spec, simplified }: { spec: VehicleRuntimeState
       }
     } else {
       animRef.current.braking = false;
+      if (smokeGroupRef.current) smokeGroupRef.current.visible = false;
     }
 
     if (groupRef.current) {
@@ -305,6 +340,14 @@ function DrivableVehicleEntity({ spec, simplified }: { spec: VehicleRuntimeState
         simplified={simplified}
         animRef={animRef}
       />
+      <group ref={smokeGroupRef} visible={false} position={[0, 0.28, -1.75]}>
+        {[-0.82, 0.82].map((sx, idx) => (
+          <mesh key={idx} position={[sx, 0, -0.35]}>
+            <sphereGeometry args={[0.42, 8, 8]} />
+            <meshBasicMaterial color="#e2e8f0" transparent opacity={0.42} />
+          </mesh>
+        ))}
+      </group>
       {headlightsActive && (
         <spotLight
           position={[0, 1.1, 2.2]}

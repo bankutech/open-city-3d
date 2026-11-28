@@ -357,7 +357,7 @@ function LandmarkModel({ dest, introPlaying }: { dest: BuildingDestination; intr
 
         {dest.exteriorStyle === 'art-deco-cinema' && (
           <group>
-            {/* Illuminated Art Deco Marquee Bulb Strips & Red Carpet Plaza Runner */}
+            
             {[-5.6, -4.2, -2.8, -1.4, 0, 1.4, 2.8, 4.2, 5.6].map((bx) => (
               <mesh key={`bulb-${bx}`} position={[bx, 5.38, 4.75]}>
                 <sphereGeometry args={[0.14, 8, 8]} />

@@ -20,7 +20,6 @@ const STRUT_OFFSETS: readonly [number, number][] = [
 ];
 const CHEVRON_ROTATIONS = [0, Math.PI * 0.5, Math.PI, Math.PI * 1.5] as const;
 
-/** Raised illuminated octagonal helipad deck usable outdoors and on rooftop sky-decks. */
 export function HelipadPlatform({
   position = [0, 0, 0],
   radius = 8.4,
@@ -69,31 +68,31 @@ export function HelipadPlatform({
         </group>
       )}
 
-      {/* Structural outer base apron */}
+      
       <mesh position={[0, 0, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[radius, radius * 1.06, height, 8]} />
         <meshStandardMaterial color="#1f2937" metalness={0.55} roughness={0.45} />
       </mesh>
 
-      {/* Recessed asphalt-steel landing surface */}
+      
       <mesh position={[0, surfaceY + 0.015, 0]} receiveShadow>
         <cylinderGeometry args={[radius * 0.91, radius * 0.92, 0.04, 32]} />
         <meshStandardMaterial color="#111827" roughness={0.76} metalness={0.18} />
       </mesh>
 
-      {/* Outer amber touchdown ring */}
+      
       <mesh position={[0, surfaceY + 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[radius * 0.82, radius * 0.88, 40]} />
         <meshBasicMaterial color="#ffc23a" />
       </mesh>
 
-      {/* Inner cyan telemetry ring */}
+      
       <mesh position={[0, surfaceY + 0.042, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[radius * 0.64, radius * 0.675, 40]} />
         <meshBasicMaterial color={accentColor} transparent opacity={0.82} />
       </mesh>
 
-      {/* Crisp geometric 'H' landing emblem */}
+      
       <group position={[0, surfaceY + 0.046, 0]}>
         <mesh position={[-hHalfSpan, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[hBarThick, hBarLen]} />
@@ -109,7 +108,7 @@ export function HelipadPlatform({
         </mesh>
       </group>
 
-      {/* Approach alignment markers */}
+      
       {CHEVRON_ROTATIONS.map((ang, i) => (
         <mesh
           key={`chevron-${i}`}
@@ -121,7 +120,7 @@ export function HelipadPlatform({
         </mesh>
       ))}
 
-      {/* Perimeter landing approach strobes */}
+      
       {BEACON_ANGLES.map((ang, i) => (
         <group
           key={`beacon-${i}`}
@@ -141,7 +140,6 @@ export function HelipadPlatform({
   );
 }
 
-/** Multi-part futuristic Air-1 Developer Skycraft with articulated cabin, turbine nacelles, skids, and spinning rotors. */
 export function DeveloperHelicopterMesh({
   position = [0, 0, 0],
   rotation = [0, 0, 0],
@@ -197,7 +195,7 @@ export function DeveloperHelicopterMesh({
 
   return (
     <group position={position} rotation={rotation} scale={scale}>
-      {/* Twin titanium landing skids */}
+      
       {[-1.08, 1.08].map((sx) => (
         <group key={`skid-${sx}`}>
           <mesh position={[sx, 0.08, 0.15]} rotation={[Math.PI / 2, 0, 0]} castShadow>
@@ -222,31 +220,31 @@ export function DeveloperHelicopterMesh({
         </mesh>
       ))}
 
-      {/* Lower composite chassis belly */}
+      
       <mesh position={[0, 0.92, 0.15]} castShadow>
         <boxGeometry args={[1.95, 0.52, 4.25]} />
         <meshStandardMaterial color="#0f172a" metalness={0.55} roughness={0.35} />
       </mesh>
 
-      {/* Main pearl-titanium aerodynamic fuselage */}
+      
       <mesh position={[0, 1.48, -0.05]} castShadow>
         <boxGeometry args={[2.06, 0.96, 3.65]} />
         <meshStandardMaterial color="#e2e8f0" metalness={0.35} roughness={0.28} />
       </mesh>
 
-      {/* Illuminated cyan fuselage accent belt */}
+      
       <mesh position={[0, 1.18, 0.25]}>
         <boxGeometry args={[2.12, 0.12, 3.9]} />
         <meshStandardMaterial color={accentColor} emissive={accentColor} emissiveIntensity={0.8} roughness={0.25} />
       </mesh>
 
-      {/* Rounded forward nose radome */}
+      
       <mesh position={[0, 1.15, 2.55]} rotation={[Math.PI * 0.46, 0, 0]} scale={[1, 0.95, 0.65]} castShadow>
         <coneGeometry args={[0.98, 1.5, 8]} />
         <meshStandardMaterial color="#0f172a" metalness={0.58} roughness={0.32} />
       </mesh>
 
-      {/* Panoramic tinted cockpit canopy */}
+      
       <mesh position={[0, 1.68, 1.72]} rotation={[0.42, 0, 0]} castShadow>
         <boxGeometry args={[1.82, 0.92, 1.65]} />
         <meshPhysicalMaterial
@@ -259,13 +257,13 @@ export function DeveloperHelicopterMesh({
         />
       </mesh>
 
-      {/* Visible glowing interior flight deck console */}
+      
       <mesh position={[0, 1.56, 1.85]} rotation={[-0.35, 0, 0]}>
         <boxGeometry args={[1.1, 0.22, 0.26]} />
         <meshStandardMaterial color="#020617" emissive="#38bdf8" emissiveIntensity={0.95} />
       </mesh>
 
-      {/* Twin side turbine sponsons + winglet nav lights */}
+      
       {[-1.24, 1.24].map((ex, idx) => (
         <group key={`engine-${ex}`} position={[ex, 1.62, -0.35]}>
           <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
@@ -287,7 +285,7 @@ export function DeveloperHelicopterMesh({
         </group>
       ))}
 
-      {/* Upper rotor turbine housing & mast */}
+      
       <mesh position={[0, 2.18, -0.25]} castShadow>
         <boxGeometry args={[1.28, 0.48, 2.35]} />
         <meshStandardMaterial color="#1e293b" metalness={0.72} roughness={0.3} />
@@ -297,7 +295,7 @@ export function DeveloperHelicopterMesh({
         <meshStandardMaterial color="#94a3b8" metalness={0.88} roughness={0.18} />
       </mesh>
 
-      {/* Main 4-blade articulated rotor assembly */}
+      
       <group ref={mainRotorRef} position={[0, 2.86, -0.05]}>
         <mesh castShadow>
           <cylinderGeometry args={[0.26, 0.28, 0.18, 12]} />
@@ -325,13 +323,13 @@ export function DeveloperHelicopterMesh({
         ))}
       </group>
 
-      {/* High-RPM translucent rotor motion disc */}
+      
       <mesh ref={blurDiscRef} position={[0, 2.86, -0.05]} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
         <circleGeometry args={[3.95, 36]} />
         <meshBasicMaterial color="#cbd5e1" transparent opacity={0.18} depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
 
-      {/* Tapered tail boom & vertical fin */}
+      
       <mesh position={[0, 1.56, -3.55]} rotation={[Math.PI / 2 - 0.04, 0, 0]} castShadow>
         <cylinderGeometry args={[0.22, 0.42, 3.75, 10]} />
         <meshStandardMaterial color="#e2e8f0" metalness={0.35} roughness={0.3} />
@@ -345,13 +343,13 @@ export function DeveloperHelicopterMesh({
         <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.3} />
       </mesh>
 
-      {/* Dorsal anti-collision tail beacon */}
+      
       <mesh position={[0, 2.66, -5.36]}>
         <sphereGeometry args={[0.1, 8, 8]} />
         <meshBasicMaterial ref={strobeMatRef} color="#ef4444" />
       </mesh>
 
-      {/* Spinning vertical tail rotor */}
+      
       <group ref={tailRotorRef} position={[0.22, 1.88, -5.28]}>
         <mesh rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[0.1, 0.1, 0.16, 10]} />
@@ -370,7 +368,6 @@ export function DeveloperHelicopterMesh({
   );
 }
 
-/** Waterfront Bayview Heliport deck + interactive flyable Air-1 Helicopter across Open City. */
 export function CityHelipadSystem() {
   const helicopterActive = useGameStore((s) => s.helicopterActive);
   const introPlaying = useGameStore((s) => s.introPlaying);
@@ -468,7 +465,7 @@ export function CityHelipadSystem() {
     <group>
       <HelipadPlatform position={[HARBOR_HELIPAD_POS[0], 0.34, HARBOR_HELIPAD_POS[2]]} radius={8.6} height={0.42} />
 
-      {/* Harbor Windsock & Heliport Mast */}
+      
       <group position={[HARBOR_HELIPAD_POS[0] + 10.2, 0.16, HARBOR_HELIPAD_POS[2] - 7.5]}>
         <mesh position={[0, 2.4, 0]} castShadow>
           <cylinderGeometry args={[0.08, 0.12, 4.8, 8]} />

@@ -40,4 +40,27 @@ describe('city collision', () => {
     const [x, z] = pushOutOfCircle(0, 0, 0.55, 1, 0, 2.0);
     expect(Math.hypot(x - 1, z)).toBeCloseTo(2.55, 6);
   });
+
+  it('blocks entry inside finished downtown, suburban, airport hangar, market, and enclave buildings', () => {
+    expect(buildings.some((b) => b.id === 'downtown-commerce-exchange')).toBe(true);
+    expect(buildings.some((b) => b.id === 'suburban-house--480--360-0')).toBe(true);
+
+    const interiorSamples: [string, number, number][] = [
+      ['downtown-commerce-exchange', -120, -120],
+      ['suburban-house--480--360-0', -501, -381],
+      ['fac-midtown-local-market', -381, -21],
+      ['west-airport-hangar-0', -725, -420],
+      ['palmwood-villa-0', -258, -376],
+      ['palmcrest-villa-0', -496, 138],
+      ['cemetery-chapel', -504, 381],
+      ['west-pool-house', -501, 230.52],
+      ['times-square-kiosk-0', -38, 165.5],
+      ['school-bus-stop-booth', 240, -449],
+    ];
+    for (const [label, tx, tz] of interiorSamples) {
+      const [rx, rz, hit] = resolveWorldMovement(tx, tz, 0.55, 0.2);
+      expect(hit, `${label} must collide`).toBe(true);
+      expect(Math.hypot(rx - tx, rz - tz), `${label} must eject player outside`).toBeGreaterThan(0.5);
+    }
+  });
 });

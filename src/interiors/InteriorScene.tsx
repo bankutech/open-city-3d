@@ -165,12 +165,10 @@ export function InteriorScene() {
     camYawRef.current = 0;
     camPitchRef.current = isCinema ? -0.04 : 0.08;
     cinemaRevealRef.current = isCinema ? 1.15 : 0;
-    // Snap camera immediately so we never see the outdoor world on interior entry
     camera.position.set(0, isCinema ? 4.2 : 1.9, isCinema ? 21.3 : spawnZ + 3.7);
     camera.lookAt(0, isCinema ? 5.2 : 1.6, isCinema ? -6 : 0);
     scene.background = new THREE.Color(isCinema ? '#07050c' : '#131b2b');
     scene.fog = null;
-    // Clear any stale prompt and reward toast on building entry
     const st = useGameStore.getState();
     if (st.activePrompt) st.setActivePrompt(null);
     if (st.rewardToast) st.setRewardToast(null);

@@ -9,6 +9,9 @@ const UUID_V4_OR_TOKEN_RE = /^[a-zA-Z0-9_-]{16,64}$/;
 export function loadOrCreateSessionSecret(secretFilePath: string): string {
   const fromEnv = process.env.OPENCITY_SESSION_SECRET?.trim();
   if (fromEnv && fromEnv.length >= 16) return fromEnv;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('OPENCITY_SESSION_SECRET (16+ chars) is required when NODE_ENV=production.');
+  }
 
   try {
     if (existsSync(secretFilePath)) {
@@ -20,12 +23,12 @@ export function loadOrCreateSessionSecret(secretFilePath: string): string {
     try {
       chmodSync(dir, 0o700);
     } catch {
-      // Ignore chmod limits on Windows filesystems
     }
     const generated = randomBytes(32).toString('hex');
     writeFileSync(secretFilePath, generated, { mode: 0o600 });
     return generated;
-  } catch {
+  } catch (err) {
+    console.error('[open-city] could not persist session secret; sessions reset on restart', err);
     return randomBytes(32).toString('hex');
   }
 }
@@ -42,7 +45,6 @@ export function parseAllowedOrigins(rawEnv = process.env.OPENCITY_CORS_ORIGIN): 
         set.add(parsed.origin);
       }
     } catch {
-      // Ignore invalid origin entries
     }
   }
   return set;
@@ -147,7 +149,7 @@ export function resolveClientSession(
 
   const clientId = randomBytes(16).toString('hex');
   const token = `${clientId}.${signClientId(clientId, secret)}`;
-  const isHttps = req.headers['x-forwarded-proto'] === 'https';
+  const isHttps = req.headers['x-forwarded-proto'] === 'https' || process.env.NODE_ENV === 'production';
   const attrs = [
     `${COOKIE_NAME}=${encodeURIComponent(token)}`,
     'Path=/',
@@ -161,9 +163,10 @@ export function resolveClientSession(
 }
 
 export function hashClientIp(req: IncomingMessage, secret: string): string {
+  const trustProxy = process.env.OPENCITY_TRUST_PROXY === '1';
   const forwarded = req.headers['x-forwarded-for'];
   const firstHop =
-    typeof forwarded === 'string' ? forwarded.split(',')[0]?.trim() : undefined;
+    trustProxy && typeof forwarded === 'string' ? forwarded.split(',')[0]?.trim() : undefined;
   const ip = firstHop || req.socket?.remoteAddress || 'unknown';
   return createHmac('sha256', secret).update(ip).digest('hex').slice(0, 32);
 }
@@ -210,7 +213,6 @@ export function applySecurityHeaders(
   }
 }
 
-/** Fixed/sliding timestamp window rate limiter bounded by bucket cleanup. */
 export class SlidingWindowRateLimiter {
   private readonly hits = new Map<string, number[]>();
 

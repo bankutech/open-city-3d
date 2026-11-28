@@ -1,0 +1,248 @@
+import { Compass, CreditCard, DoorOpen, MapPin, Navigation, ShieldAlert, ShoppingBag, X } from 'lucide-react';
+import { audioEngine } from '../audio/AudioEngine';
+import { DISTRICT_INFO } from '../config/cityLayout';
+import { getCityPlaceById, placeToRouteTarget } from '../config/cityPlaces';
+import { computeCityRoute } from '../navigation/pathfinder';
+import { useGameStore } from '../store/useGameStore';
+import { useGroceryStore } from '../store/useGroceryStore';
+
+export function PlaceDetailsPanel() {
+  const selectedPlaceId = useGameStore((s) => s.selectedPlaceId);
+  const setSelectedPlaceId = useGameStore((s) => s.setSelectedPlaceId);
+  const introPlaying = useGameStore((s) => s.introPlaying);
+  const isMapOpen = useGameStore((s) => s.isMapOpen);
+  const isPaused = useGameStore((s) => s.isPaused);
+  const activeInteriorId = useGameStore((s) => s.activeInteriorId);
+  const playerPos = useGameStore((s) => s.playerPos);
+  const activeVehicleId = useGameStore((s) => s.activeVehicleId);
+  const setGpsDestination = useGameStore((s) => s.setGpsDestination);
+  const setGpsRoute = useGameStore((s) => s.setGpsRoute);
+  const setRewardToast = useGameStore((s) => s.setRewardToast);
+  const fastTravelTo = useGameStore((s) => s.fastTravelTo);
+  const fastTravelToCoords = useGameStore((s) => s.fastTravelToCoords);
+  const enterBuilding = useGameStore((s) => s.enterBuilding);
+  const setGroceryOpen = useGroceryStore((s) => s.setPanelOpen);
+  const playerCash = useGameStore((s) => s.playerCash);
+  const bankBalance = useGameStore((s) => s.bankBalance);
+  const bankLog = useGameStore((s) => s.bankLog);
+  const depositCash = useGameStore((s) => s.depositCash);
+  const withdrawCash = useGameStore((s) => s.withdrawCash);
+  const robBank = useGameStore((s) => s.robBank);
+
+  if (introPlaying || isMapOpen || isPaused || activeInteriorId || !selectedPlaceId) return null;
+  const place = getCityPlaceById(selectedPlaceId);
+  if (!place) return null;
+
+  const route = computeCityRoute(
+    playerPos[0],
+    playerPos[2],
+    placeToRouteTarget(place),
+    Boolean(activeVehicleId),
+  );
+  const districtName = DISTRICT_INFO[place.district].name;
+
+  const handleSetGps = () => {
+    audioEngine.playUiConfirm();
+    if (route.distanceMeters <= 12) {
+      setGpsDestination(null);
+      setRewardToast(`ARRIVED · ${place.name.toUpperCase()}`);
+      setSelectedPlaceId(null);
+      return;
+    }
+    setGpsDestination(place.id);
+    setGpsRoute(route.points, route.distanceMeters, route.etaSeconds);
+    setSelectedPlaceId(null);
+  };
+
+  const handleFastTravel = () => {
+    audioEngine.playUiConfirm();
+    setSelectedPlaceId(null);
+    if (place.landmarkDest) {
+      fastTravelTo(place.landmarkDest);
+      return;
+    }
+    const dx = place.position[0] - place.entrance[0];
+    const dz = place.position[2] - place.entrance[1];
+    fastTravelToCoords([place.entrance[0], 0.25, place.entrance[1]], Math.atan2(dx, dz));
+  };
+
+  return (
+    <aside
+      role="dialog"
+      aria-label={`${place.name} location details`}
+      className="hud-arch pointer-events-auto fixed right-3 bottom-16 z-40 w-[calc(100vw-24px)] max-w-sm border border-white/15 bg-[#070a10]/95 p-4 text-slate-100 shadow-2xl backdrop-blur-md sm:top-20 sm:right-5 sm:bottom-auto"
+    >
+      <div className="flex items-start justify-between gap-2 border-b border-white/10 pb-2.5">
+        <div className="min-w-0">
+          <div className="font-mono-hud flex flex-wrap items-center gap-1.5 text-[10px] font-bold tracking-[0.14em] uppercase">
+            <span
+              className="inline-block h-2 w-2 rounded-full"
+              style={{ backgroundColor: place.accentColor }}
+            />
+            <span className="text-[#ffc23a]">{place.categoryLabel}</span>
+            <span className="text-slate-500">·</span>
+            <span className="text-slate-300">{place.subTypeLabel}</span>
+          </div>
+          <h2 className="font-display mt-1 text-base font-bold tracking-wide text-white uppercase sm:text-lg">
+            {place.name}
+          </h2>
+        </div>
+        <button
+          type="button"
+          onClick={() => setSelectedPlaceId(null)}
+          aria-label="Close location details"
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-[2px] border border-white/15 bg-white/5 text-slate-200 hover:border-[#ffc23a]"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="font-mono-hud mt-2.5 space-y-1 text-[10px] text-slate-300">
+        <div className="flex items-center gap-1.5 text-cyan-300">
+          <MapPin className="h-3 w-3 shrink-0" />
+          <span>{place.geo.formatted}</span>
+        </div>
+        <div className="text-slate-400">
+          {districtName} · {place.street}
+        </div>
+        <div className="text-slate-300">Hours: {place.hours}</div>
+      </div>
+
+      <p className="mt-2 text-xs leading-relaxed text-slate-300">{place.description}</p>
+
+      <div className="mt-2.5 flex flex-wrap gap-1">
+        {place.services.slice(0, 4).map((srv) => (
+          <span
+            key={srv}
+            className="font-mono-hud rounded-[2px] border border-white/10 bg-white/5 px-1.5 py-0.5 text-[9px] text-slate-200 uppercase"
+          >
+            {srv}
+          </span>
+        ))}
+      </div>
+
+      <div className="font-mono-hud mt-3 flex items-center justify-between rounded-[2px] border border-white/10 bg-white/5 px-2.5 py-1.5 text-[11px]">
+        <span className="text-slate-400">GPS ROUTE</span>
+        <span className="font-bold text-[#ffc23a]">
+          {route.distanceMeters} m · ~{route.etaSeconds} s
+        </span>
+      </div>
+
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={handleSetGps}
+          className="font-mono-hud inline-flex items-center justify-center gap-1.5 rounded-[2px] bg-[#ffc23a] px-3 py-2 text-[11px] font-bold text-[#070a10] uppercase hover:brightness-110"
+        >
+          <Navigation className="h-3.5 w-3.5" />
+          Set GPS Route
+        </button>
+        <button
+          type="button"
+          onClick={handleFastTravel}
+          className="font-mono-hud inline-flex items-center justify-center gap-1.5 rounded-[2px] border border-white/15 bg-white/5 px-3 py-2 text-[11px] font-bold text-white uppercase hover:border-[#ffc23a]"
+        >
+          <Compass className="h-3.5 w-3.5 text-[#ffc23a]" />
+          Fast Travel
+        </button>
+      </div>
+
+      {(place.subType === 'atm' || place.subType === 'bank') && (
+        <div className="mt-3 rounded-[2px] border border-emerald-400/35 bg-emerald-950/35 p-2.5">
+          <div className="font-mono-hud flex items-center justify-between text-[10px] font-bold tracking-wider text-emerald-300 uppercase">
+            <span className="inline-flex items-center gap-1.5">
+              <CreditCard className="h-3.5 w-3.5" />
+              ATM Terminal · Online
+            </span>
+            <span className="text-white">Bank: ${bankBalance.toLocaleString()}</span>
+          </div>
+          <div className="font-mono-hud mt-1 flex items-center justify-between text-[10px] text-slate-300">
+            <span>Pocket Cash: ${playerCash.toLocaleString()}</span>
+            <span className="text-emerald-400">24x7 Active</span>
+          </div>
+          <div className="mt-2 grid grid-cols-3 gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                audioEngine.playUiConfirm();
+                withdrawCash(100);
+              }}
+              className="font-mono-hud rounded-[2px] border border-emerald-400/40 bg-emerald-400/15 px-2 py-1.5 text-[10px] font-bold text-emerald-200 uppercase hover:bg-emerald-400/25"
+            >
+              -$100 Out
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                audioEngine.playUiConfirm();
+                withdrawCash(500);
+              }}
+              className="font-mono-hud rounded-[2px] border border-emerald-400/40 bg-emerald-400/15 px-2 py-1.5 text-[10px] font-bold text-emerald-200 uppercase hover:bg-emerald-400/25"
+            >
+              -$500 Out
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                audioEngine.playUiConfirm();
+                depositCash(500);
+              }}
+              className="font-mono-hud rounded-[2px] border border-cyan-400/40 bg-cyan-400/15 px-2 py-1.5 text-[10px] font-bold text-cyan-200 uppercase hover:bg-cyan-400/25"
+            >
+              +$500 In
+            </button>
+          </div>
+          {bankLog[0] && (
+            <div className="font-mono-hud mt-1.5 truncate text-[9px] text-slate-400">
+              Receipt: {bankLog[0]}
+            </div>
+          )}
+          {place.subType === 'bank' && (
+            <button
+              type="button"
+              data-testid="rob-bank-btn"
+              onClick={() => {
+                audioEngine.playSirenPulse();
+                robBank(place.name);
+              }}
+              className="font-mono-hud mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-[2px] border border-rose-500/60 bg-rose-600/25 px-3 py-2 text-[11px] font-bold text-rose-200 uppercase hover:bg-rose-600/40"
+            >
+              <ShieldAlert className="h-3.5 w-3.5 text-rose-400" />
+              Attempt Bank Robbery (+$2,500)
+            </button>
+          )}
+        </div>
+      )}
+
+      {place.landmarkDest && (
+        <button
+          type="button"
+          onClick={() => {
+            audioEngine.playDoorTransition();
+            setSelectedPlaceId(null);
+            enterBuilding(place.landmarkDest!.id);
+          }}
+          className="font-mono-hud mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-[2px] border border-cyan-400/50 bg-cyan-400/10 px-3 py-2 text-[11px] font-bold text-cyan-200 uppercase hover:bg-cyan-400/20"
+        >
+          <DoorOpen className="h-3.5 w-3.5" />
+          Enter {place.name}
+        </button>
+      )}
+
+      {place.civicLotId === 'city-grocery' && (
+        <button
+          type="button"
+          onClick={() => {
+            audioEngine.playUiConfirm();
+            setSelectedPlaceId(null);
+            setGroceryOpen(true);
+          }}
+          className="font-mono-hud mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-[2px] border border-emerald-400/50 bg-emerald-400/10 px-3 py-2 text-[11px] font-bold text-emerald-200 uppercase hover:bg-emerald-400/20"
+        >
+          <ShoppingBag className="h-3.5 w-3.5" />
+          Open City Grocery Shop
+        </button>
+      )}
+    </aside>
+  );
+}

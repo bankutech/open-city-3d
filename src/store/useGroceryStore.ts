@@ -30,7 +30,6 @@ export interface GroceryState {
 
 const MAX_STORED_RECEIPTS = 20;
 
-/** Falls back to in-memory storage when localStorage is blocked (private mode, tests). */
 function resolveGroceryStorage(): Storage {
   try {
     const probe = '__open-city-grocery-probe';

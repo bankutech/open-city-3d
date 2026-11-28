@@ -50,8 +50,6 @@
   running after alt-tabbing.
 - Interior shadow frustum fitted to the room; per-frame vector allocations removed.
 
-### Developer
-- In development builds, `window.__openCity` exposes the game store (stripped from production).
 
 ## Round 3: resume content
 

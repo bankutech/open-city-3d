@@ -258,11 +258,9 @@ export function artTexture(a: string, b: string, seed = 3) {
 
 export function cinemaCarpetTexture(repeat: [number, number] = [8, 9], seed = 42) {
   return canvasTexture(`cinema-carpet-${repeat[0]}-${repeat[1]}-${seed}`, 512, (ctx, s) => {
-    // Deep royal burgundy base
     ctx.fillStyle = '#380912';
     ctx.fillRect(0, 0, s, s);
 
-    // Subtle Art Deco gold diamond trellis & fan arcs
     const step = s / 4;
     ctx.strokeStyle = 'rgba(217, 155, 48, 0.28)';
     ctx.lineWidth = 3;
@@ -283,7 +281,6 @@ export function cinemaCarpetTexture(repeat: [number, number] = [8, 9], seed = 42
       }
     }
 
-    // Deep midnight weave bands
     ctx.strokeStyle = 'rgba(12, 8, 18, 0.35)';
     ctx.lineWidth = 6;
     for (let i = 0; i < 4; i++) {
@@ -335,7 +332,6 @@ export function cinemaPosterTexture(
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 768);
 
-  // Diagonal spotlight beams
   ctx.save();
   ctx.globalAlpha = 0.22;
   ctx.fillStyle = accent;
@@ -348,7 +344,6 @@ export function cinemaPosterTexture(
   ctx.fill();
   ctx.restore();
 
-  // Glowing moon / cinema sun disc
   ctx.fillStyle = accent;
   ctx.globalAlpha = 0.85;
   ctx.beginPath();
@@ -356,7 +351,6 @@ export function cinemaPosterTexture(
   ctx.fill();
   ctx.globalAlpha = 1;
 
-  // Stylized skyline silhouette
   ctx.fillStyle = '#090b12';
   for (let i = 0; i < 11; i++) {
     const bw = 34 + rnd() * 26;
@@ -372,7 +366,6 @@ export function cinemaPosterTexture(
   }
   ctx.fillRect(0, 540, 512, 228);
 
-  // Art Deco gold border
   ctx.strokeStyle = '#fbbf24';
   ctx.lineWidth = 6;
   ctx.strokeRect(18, 18, 476, 732);
@@ -380,7 +373,6 @@ export function cinemaPosterTexture(
   ctx.lineWidth = 2;
   ctx.strokeRect(30, 30, 452, 708);
 
-  // Header & Title
   ctx.textAlign = 'center';
   ctx.fillStyle = '#fde68a';
   ctx.font = '700 19px "JetBrains Mono", monospace';

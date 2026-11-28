@@ -2,7 +2,7 @@
 
 Status key: [W] Already working (confirmed by code reading) · [N] Needs improvement · [X] Not implemented · [B] Blocked by technical limitation
 
-Verification in this pass: typecheck clean, 107/107 unit tests passing, production build run. Nothing has been played in a browser yet. Entries marked [W] are based on code, not on a running session.
+Verification in this pass: typecheck clean, 160/160 unit tests passing, production build run. Nothing has been played in a browser yet. Entries marked [W] are based on code, not on a running session.
 
 ## Scene milestones (from the upgrade brief)
 
@@ -44,7 +44,7 @@ Verification in this pass: typecheck clean, 107/107 unit tests passing, producti
 - [W] Interiors for landmark buildings, cinema, university, dream house, personal HQ.
 - [W] Helicopter, speedboat, tower, vehicles, ferris wheel.
 - [N] Airport with aircraft landing and takeoff simulation: not built.
-- [X] Grocery store with basket, checkout, and economy.
+- [W] Grocery store with basket, checkout, and economy (code and tests present; not browser-tested).
 - [X] Shop, restaurant, hotel, dealership economy loops.
 - [X] Fictional game weapon shop and target range.
 - [X] Full 25-district city, 24-category building ecosystem.

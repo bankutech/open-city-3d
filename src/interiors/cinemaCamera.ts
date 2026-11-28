@@ -8,14 +8,12 @@ export const CINEMA_MAX_FOV = 60;
 export const CINEMA_SEATED_FOV = 54;
 export const CINEMA_STANDARD_FOV = 60;
 
-/** Visibility layer used for decorative aisle step trims when excluding floor glare. */
 export const CINEMA_STEP_TRIM_LAYER = 2;
 
 let registeredScreenMesh: THREE.Object3D | null = null;
 const screenWorldPosScratch = new THREE.Vector3(0, CINEMA_SCREEN_CENTER_Y, CINEMA_SCREEN_Z);
 const screenWorldNormalScratch = new THREE.Vector3(0, 0, 1);
 
-/** Registers the active 3D screen mesh so camera math reads its world transform & normal. */
 export function registerCinemaScreenMesh(mesh: THREE.Object3D | null) {
   registeredScreenMesh = mesh;
 }
@@ -24,7 +22,6 @@ export function clampCinemaFov(fov: number): number {
   return Math.max(CINEMA_MIN_FOV, Math.min(CINEMA_MAX_FOV, fov));
 }
 
-/** Reads world position and forward normal directly from the registered screen mesh. */
 export function getCinemaScreenTransform(
   outPos = new THREE.Vector3(),
   outNormal = new THREE.Vector3(),
@@ -47,13 +44,6 @@ export interface SeatedCinemaCameraPose {
   fov: number;
 }
 
-/**
- * Computes a level, skew-free seated camera pose for Grand Cinema:
- * - Centers camera horizontally on the screen mesh midpoint
- * - Computes target directly from the screen mesh's world position & normal
- * - Elevates above VIP/standard headrest geometry and stays ahead of rear balustrade
- * - Enforces up = (0, 1, 0) and FOV within 50..60 degrees
- */
 export function computeSeatedCinemaPose(params: {
   seat: SeatSpot;
   perspective: CameraPerspective;
@@ -75,17 +65,14 @@ export function computeSeatedCinemaPose(params: {
   const normal = screenNormal.clone().normalize();
   if (normal.lengthSq() < 0.001) normal.set(0, 0, 1);
 
-  // Horizontal projection distance from seat to screen along the screen's normal axis
   const seatDeltaZ = seat.z - screenPosition.z;
   const rowDist = Math.max(4.0, Math.abs(seatDeltaZ * normal.z + (seat.x - screenPosition.x) * normal.x));
 
-  // Elevate eye above the VIP headrest top (row.y + 1.36m) and standard headrest (row.y + 1.34m)
   const isFirstPerson = perspective === 'first-person';
   const clearanceHeight = isFirstPerson
     ? seat.seatHeight + (isVip ? 0.98 : 0.92)
     : seat.seatHeight + (isVip ? 1.14 : 1.06);
 
-  // In third-person keep camera inside row/clearance envelope and strictly ahead of rear parapet (z = 9.4)
   const backOffset = isFirstPerson ? -0.34 : isVip ? 0.85 : 1.05;
   const distAlongNormal = Math.min(29.6, rowDist + backOffset);
 
@@ -94,13 +81,11 @@ export function computeSeatedCinemaPose(params: {
     .addScaledVector(normal, distAlongNormal);
   camPos.y = seat.y + clearanceHeight;
 
-  // Base look-at lies directly on the screen world plane along its midpoint + inward normal offset
   const baseTarget = screenPosition.clone();
   const baseDir = baseTarget.clone().sub(camPos);
   const lookDistance = Math.max(1.0, baseDir.length());
   baseDir.normalize();
 
-  // Apply user drag-to-look angular offsets relative to the centered screen aim
   const baseYaw = Math.atan2(-baseDir.x, -baseDir.z);
   const basePitch = Math.asin(Math.max(-0.95, Math.min(0.95, baseDir.y)));
   const finalYaw = baseYaw + yawOffset;

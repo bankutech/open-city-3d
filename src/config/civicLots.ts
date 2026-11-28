@@ -1,8 +1,3 @@
-/**
- * Civic lots are hand-placed commercial buildings that are not part of the
- * BUILDING_DESTINATIONS landmark list. Each lot claims a whole block so the
- * procedural city leaves it empty (see hasCivicLotOnBlock in cityLayout.ts).
- */
 export type CivicKind =
   | 'supermarket'
   | 'hospital'
@@ -28,17 +23,12 @@ export interface CivicLot {
   id: string;
   name: string;
   kind: CivicKind;
-  /** Only interactive lots open a panel or prompt. Others are exteriors until their interior is built. */
   interactive: boolean;
-  /** Block centre, in world metres. Must be one of the 120 m block coordinates. */
   blockX: number;
   blockZ: number;
-  /** Footprint of the building shell, centred on the block. */
   width: number;
   depth: number;
-  /** Shopper stands here, just outside the glass doors. */
   doorOffsetZ: number;
-  /** Radius within which the entrance prompt appears. */
   promptRadius: number;
 }
 
@@ -281,7 +271,6 @@ export function hasCivicLotOnBlock(bx: number, bz: number): boolean {
   return CIVIC_LOTS.some((l) => l.blockX === bx && l.blockZ === bz);
 }
 
-/** World position of the shopper's standing point at the entrance. */
 export function civicLotDoorPoint(lot: CivicLot): [number, number] {
   return [lot.blockX, lot.blockZ + lot.doorOffsetZ - 1.5];
 }
@@ -292,7 +281,6 @@ export interface CivicKindInfo {
   services: readonly string[];
 }
 
-/** Public-facing details shown on the door info card. Fictional names and hours. */
 export const CIVIC_KIND_INFO: Record<CivicKind, CivicKindInfo> = {
   supermarket: { label: 'Supermarket', hours: '07:00 – 22:00', services: ['Groceries', 'Fresh produce', 'Household goods', 'Checkout'] },
   hospital: { label: 'General Hospital', hours: '24 hours', services: ['Emergency department', 'Outpatient clinic', 'Pharmacy', 'Maternity ward'] },

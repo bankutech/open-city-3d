@@ -89,7 +89,7 @@ function SwingingDoorUnit({ door, isOpen, ceilingHeight }: SwingingDoorProps) {
       position={[door.x, 0, door.z]}
       rotation={[0, isZAxisWall ? 0 : Math.PI / 2, 0]}
     >
-      {/* Jambs & Header Frame + Wall Transom above Door */}
+      
       <mesh position={[-door.width * 0.5, door.height * 0.5, 0]} material={frameMat}>
         <boxGeometry args={[0.07, door.height, UNI_BUILDING.wallThickness + 0.05]} />
       </mesh>
@@ -103,7 +103,7 @@ function SwingingDoorUnit({ door, isOpen, ceilingHeight }: SwingingDoorProps) {
         <boxGeometry args={[door.width, transomH, UNI_BUILDING.wallThickness]} />
       </mesh>
 
-      {/* Swinging Door Leaf (or Twin Double Leaves) */}
+      
       {door.id !== 'door-lobby-corridor' && (
         <>
           <group ref={pivotLeftRef} position={[-door.width * 0.5 + 0.03, 0, 0]}>
@@ -137,7 +137,7 @@ function SwingingDoorUnit({ door, isOpen, ceilingHeight }: SwingingDoorProps) {
         </>
       )}
 
-      {/* Room Number & Name Plaque mounted cleanly beside / above doorway */}
+      
       {plaqueTex && (
         <group position={[0, door.height + 0.28, door.z < 0 ? 0.15 : -0.15]} rotation={[0, door.z < 0 ? 0 : Math.PI, 0]}>
           <mesh>
@@ -147,7 +147,7 @@ function SwingingDoorUnit({ door, isOpen, ceilingHeight }: SwingingDoorProps) {
         </group>
       )}
 
-      {/* Electrical switch & thermostat plate inside jamb */}
+      
       <mesh position={[door.width * 0.5 + 0.24, 1.28, door.z < 0 ? -0.14 : 0.14]}>
         <boxGeometry args={[0.1, 0.14, 0.02]} />
         <meshStandardMaterial color="#d4d4d8" roughness={0.5} />
@@ -156,7 +156,6 @@ function SwingingDoorUnit({ door, isOpen, ceilingHeight }: SwingingDoorProps) {
   );
 }
 
-/** Analog Wall Clock displaying live in-game solar clock hours & minutes. */
 export function CampusWallClock({ position, rotation = [0, 0, 0] }: { position: [number, number, number]; rotation?: [number, number, number] }) {
   const hourRef = useRef<THREE.Mesh>(null);
   const minRef = useRef<THREE.Mesh>(null);
@@ -339,11 +338,6 @@ interface UniversityGeometryProps {
   isNight: boolean;
 }
 
-/**
- * Generates perimeter exterior facade windows, interior corridor & room partition walls,
- * wainscot rails, swinging doors, floor slabs, acoustic ceilings, instanced lockers,
- * instanced troffers, clocks, exit signs, and the stairwell/elevator vertical core.
- */
 export function UniversityGeometry({
   floor,
   visibleRooms,
@@ -385,7 +379,6 @@ export function UniversityGeometry({
 
   const outerH = floor === 0 ? 4.65 : 3.5;
 
-  // Build exterior shell walls (N, S, W, E) from room window specs
   const exteriorWalls = useMemo(() => {
     const collectOpenings = (side: 'north' | 'south' | 'east' | 'west'): Opening[] => {
       const ops: Opening[] = [];
@@ -460,7 +453,6 @@ export function UniversityGeometry({
     }));
   }, [cfg, outerH]);
 
-  // Build interior corridor walls (z = +-2.2) & partition cross-walls with doorway cuts
   const interiorWalls = useMemo(() => {
     const out: ReactNode[] = [];
     const allDoors = cfg.rooms.flatMap((r) => r.doors);
@@ -525,7 +517,6 @@ export function UniversityGeometry({
       }
     });
 
-    // North-south partition walls dividing rooms
     const xMap = new Map<number, { zMin: number; zMax: number; height: number }[]>();
     for (const r of cfg.rooms) {
       if (r.type === 'corridor') continue;
@@ -574,7 +565,7 @@ export function UniversityGeometry({
 
   return (
     <group>
-      {/* Room-driven Floor Tiles & Acoustic Ceilings */}
+      
       {cfg.rooms.map((r, idx) => {
         const w = r.bounds.xMax - r.bounds.xMin;
         const d = r.bounds.zMax - r.bounds.zMin;
@@ -603,7 +594,7 @@ export function UniversityGeometry({
         );
       })}
 
-      {/* Outer Solid & Windowed Campus Perimeter Walls */}
+      
       {exteriorWalls.map((ew) => {
         const wallMat = getUniversityWallMaterial('#cfd2cd', 0.18);
         return (
@@ -636,10 +627,10 @@ export function UniversityGeometry({
         );
       })}
 
-      {/* Interior Corridor & Cross-Wall Partitions */}
+      
       {interiorWalls}
 
-      {/* Hinged Interactive Doors */}
+      
       {allDoors.map((door) => (
         <SwingingDoorUnit
           key={door.id}
@@ -649,14 +640,14 @@ export function UniversityGeometry({
         />
       ))}
 
-      {/* Instanced Ceiling Fluorescent Troffers across Visible Rooms */}
+      
       <InstancedTrofferLights
         rooms={visibleRooms}
         glowIntensity={trofferGlowIntensity}
         isNight={isNight}
       />
 
-      {/* Corridor Institutional Features: Instanced Lockers, Notice Boards, Water Fountain, Clock, Exit Signs */}
+      
       <InstancedLockers startX={-4.0} count={14} z={1.92} facingZ={-1} />
       <group position={[5.6, 0, -2.02]}>
         <mesh position={[0, 1.55, 0]}>
@@ -664,7 +655,7 @@ export function UniversityGeometry({
           <meshStandardMaterial map={bullTex} roughness={0.82} />
         </mesh>
       </group>
-      {/* Wall-mounted stainless steel drinking fountain */}
+      
       <group position={[11.2, 0.85, -2.0]}>
         <mesh castShadow>
           <boxGeometry args={[0.48, 0.36, 0.34]} />
@@ -678,7 +669,7 @@ export function UniversityGeometry({
       <CampusWallClock position={[0, 2.55, -2.04]} />
       <FireExtinguisherMount position={[-8.6, 0, -2.04]} />
 
-      {/* Exit Signs & Stairwell/Elevator Gold Accent Framing */}
+      
       {[
         { x: 14.0, y: 2.55, z: 2.02, ry: 0 },
         { x: 0, y: 2.65, z: 14.78, ry: Math.PI },
@@ -690,9 +681,9 @@ export function UniversityGeometry({
         </mesh>
       ))}
 
-      {/* Core Vertical Circulation: Steel/Concrete Stairs & Twin-Door Campus Elevator */}
+      
       <group position={[14.0, 0, 8.6]}>
-        {/* Stainless Steel & Gold-Trimmed Elevator Bank */}
+        
         <group position={[-1.9, 0, 5.8]} rotation={[0, Math.PI, 0]}>
           <mesh position={[0, 1.4, 0]} castShadow>
             <boxGeometry args={[3.0, 2.8, 0.24]} />
@@ -716,7 +707,7 @@ export function UniversityGeometry({
           </mesh>
         </group>
 
-        {/* Concrete & Brushed Steel Multi-Flight Campus Stairwell */}
+        
         <group position={[2.2, 0, 0.5]}>
           {Array.from({ length: 12 }).map((_, s) => (
             <group key={`st-${s}`} position={[0, s * 0.25 + 0.125, -2.6 + s * 0.48]}>

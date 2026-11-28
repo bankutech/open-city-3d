@@ -12,10 +12,6 @@ export interface CinemaQualityConfig {
   castSeatShadows: boolean;
 }
 
-/**
- * Shared quality tier profile controlling shadow resolution, screen glow intensity,
- * RectAreaLight activation, and total light count inside Grand Cinema.
- */
 export function getCinemaQualityConfig(quality: GraphicsQuality): CinemaQualityConfig {
   switch (quality) {
     case 'LOW':
@@ -66,7 +62,6 @@ export function getCinemaQualityConfig(quality: GraphicsQuality): CinemaQualityC
   }
 }
 
-/** Mutable shared glow sample updated per frame without React re-renders. */
 export const cinemaScreenGlowState = {
   color: new THREE.Color('#fde68a'),
   luminance: 0.45,

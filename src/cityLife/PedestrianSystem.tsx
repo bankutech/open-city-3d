@@ -31,7 +31,7 @@ interface PedAgent {
   crossAxis: 'x' | 'z';
   crossCenter: [number, number];
   crossSide: 1 | -1;
-  crossPos: number; // -8.5 .. +8.5 across the 15 m carriageway
+  crossPos: number;
   parkCenter: [number, number];
   parkRadius: number;
   parkAngle: number;
@@ -85,10 +85,10 @@ const PARK_CENTERS: { center: [number, number]; minR: number; maxR: number }[] =
   { center: [-360, -360], minR: 30, maxR: 37 },
 ];
 
-const SIDEWALK_CURB_LANE = ROAD_WIDTH * 0.5 + 1.9; // 9.4 m from road centerline (center of 3.5 m sidewalk)
-const BLOCK_PERIMETER_OFFSET = SIDEWALK_OUTER - 2.2; // 46.8 m from block center (on outer concrete sidewalk)
-const CROSSWALK_OFFSET = 9.4; // matches zebra crosswalk positions in TerrainAndRoads
-const CROSSWALK_HALF_SPAN = ROAD_WIDTH * 0.5 + 1.4; // 8.9 m (curb to curb)
+const SIDEWALK_CURB_LANE = ROAD_WIDTH * 0.5 + 1.9;
+const BLOCK_PERIMETER_OFFSET = SIDEWALK_OUTER - 2.2;
+const CROSSWALK_OFFSET = 9.4;
+const CROSSWALK_HALF_SPAN = ROAD_WIDTH * 0.5 + 1.4;
 
 function createRng(s: number) {
   let seed = s >>> 0;
@@ -132,7 +132,6 @@ export function PedestrianSystem() {
     const out: PedAgent[] = [];
 
     for (let i = 0; i < MAX_PEDS; i++) {
-      // Maya (id 0) + initial downtown cluster walk right along Downtown Plaza Grand Blvd near spawn [0, 56]
       const inDowntownCluster = i < 36;
       const inMidtownSuburbs = i >= 36 && i < 66;
       const onBoardwalk = i >= 66 && i < 84;
@@ -178,7 +177,7 @@ export function PedestrianSystem() {
       } else if (inMidtownSuburbs) {
         roadCoord = roadAxis === 'x'
           ? EW_ROADS[Math.floor(rnd() * EW_ROADS.length)]
-          : ROAD_COORDS[Math.floor(rnd() * 3)]; // -540, -420, -300
+          : ROAD_COORDS[Math.floor(rnd() * 3)];
         roadPos = roadAxis === 'x' ? -520 + rnd() * 320 : -520 + rnd() * 900;
       } else {
         roadCoord = roadAxis === 'x'
@@ -347,7 +346,6 @@ export function PedestrianSystem() {
         livePedestrians.offsetZ[i] *= back;
       }
 
-      // Recycle off-screen walkers (skip Maya id 0 and active conversations/knockdowns)
       p.relocateTimer -= dt;
       if (i > 0 && p.relocateTimer <= 0 && !talking && knockT <= 0 && p.mode !== 'boardwalk' && p.mode !== 'park') {
         p.relocateTimer = 10 + Math.random() * 14;
@@ -376,7 +374,6 @@ export function PedestrianSystem() {
 
       let waitingAtLight = false;
       if (knockT > 0 || talking) {
-        // stay still
       } else if (p.pauseTimer > 0) {
         p.pauseTimer -= dt;
       } else {
@@ -404,7 +401,6 @@ export function PedestrianSystem() {
           }
           p.phase += dt * 7.5;
         } else if (p.mode === 'crosswalk') {
-          // Only step into the roadway when the perpendicular traffic axis has a red light
           const trafficAxis = p.crossAxis === 'x' ? 'z' : 'x';
           const sig = getTrafficSignalPhase(tSec, trafficAxis);
           const onCurb = Math.abs(p.crossPos) >= ROAD_WIDTH * 0.5 + 0.35;
@@ -444,7 +440,6 @@ export function PedestrianSystem() {
         }
       }
 
-      // Compute world position (x, z), yaw, and ground elevation Y
       let groundY = SIDEWALK_HEIGHT;
       if (p.mode === 'sidewalk') {
         const laneOffset = p.roadSide * SIDEWALK_CURB_LANE + p.dir * 0.45;

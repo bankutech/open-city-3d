@@ -41,10 +41,6 @@ function addSurfaceNoise(ctx: CanvasRenderingContext2D, w: number, h: number, am
   ctx.putImageData(img, 0, 0);
 }
 
-/**
- * Generates shared institutional PBR floor materials driven by FloorMaterialKind and room dimensions.
- * Avoids pure white albedos (max ~0.82) to prevent ACES filmic blowout under troffer lights.
- */
 export function getUniversityFloorMaterial(kind: FloorMaterialKind, repeat: [number, number], wear: number): THREE.MeshStandardMaterial {
   const wearBucket = Math.round(wear * 4);
   const key = `ufloor-${kind}-${repeat[0]}-${repeat[1]}-${wearBucket}`;
@@ -57,7 +53,7 @@ export function getUniversityFloorMaterial(kind: FloorMaterialKind, repeat: [num
     256,
     (ctx, w, h) => {
       if (kind === 'linoleum') {
-        ctx.fillStyle = '#b4b1a6'; // muted warm stone vinyl
+        ctx.fillStyle = '#b4b1a6';
         ctx.fillRect(0, 0, w, h);
         const rnd = rng(101);
         for (let i = 0; i < 650; i++) {
@@ -100,7 +96,6 @@ export function getUniversityFloorMaterial(kind: FloorMaterialKind, repeat: [num
           }
         }
       } else {
-        // Polished institutional terrazzo/concrete corridor
         ctx.fillStyle = '#8b8e93';
         ctx.fillRect(0, 0, w, h);
         const rnd = rng(505);
@@ -147,7 +142,6 @@ export function getUniversityFloorMaterial(kind: FloorMaterialKind, repeat: [num
   return mat;
 }
 
-/** Off-white satin plaster wall material clamped <= 0.85 albedo so rooms never blow out to harsh white. */
 export function getUniversityWallMaterial(hexColor = '#cfd2cd', wear = 0.2): THREE.MeshStandardMaterial {
   const bucket = Math.round(wear * 4);
   const key = `uwall-${hexColor}-${bucket}`;
@@ -166,7 +160,6 @@ export function getUniversityWallMaterial(hexColor = '#cfd2cd', wear = 0.2): THR
     (ctx, w, h) => {
       ctx.fillStyle = `rgb(${r},${g},${b})`;
       ctx.fillRect(0, 0, w, h);
-      // Subtle ambient vertical gradient & lower-wall scuff smudge
       const grad = ctx.createLinearGradient(0, 0, 0, h);
       grad.addColorStop(0, 'rgba(0,0,0,0.06)');
       grad.addColorStop(0.25, 'rgba(0,0,0,0)');
@@ -200,7 +193,6 @@ export function getSharedUniMat(
   return m;
 }
 
-/** Realistic static institutional UI monitor (course schedule / portal, NOT abstract waveform). */
 export function getCampusMonitorTexture(variant: 'lms' | 'directory' | 'library' | 'faculty', label: string): THREE.CanvasTexture {
   return createCanvasTex(`umon-${variant}-${label}`, 512, 320, (ctx, w, h) => {
     ctx.fillStyle = '#0f172a';
@@ -243,7 +235,6 @@ export function getCampusMonitorTexture(variant: 'lms' | 'directory' | 'library'
         ctx.fillText(`QA-${204 + i}: Algorithms, Graphics & Architecture [SHELF ${i + 1}]`, 28, 134 + i * 44);
       }
     } else {
-      // Clean faculty / classroom syllabus card UI
       ctx.fillStyle = '#182438';
       ctx.fillRect(18, 56, 150, 236);
       ctx.fillStyle = '#1e293b';
@@ -352,7 +343,6 @@ export function getExitSignTexture(): THREE.CanvasTexture {
 
 export function getWhiteboardContentTexture(variant: 'cs' | 'math' | 'seminar', seed = 1): THREE.CanvasTexture {
   return createCanvasTex(`uwb-${variant}-${seed}`, 512, 256, (ctx, w, h) => {
-    // Soft off-white matte porcelain whiteboard (#e0e3df) so it never blows out
     ctx.fillStyle = '#dee2dc';
     ctx.fillRect(0, 0, w, h);
     ctx.fillStyle = '#1e293b';

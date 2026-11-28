@@ -66,7 +66,7 @@ Edit `src/config/destinations.ts` to change portfolio links, project lists, and 
 
 ## Known limits
 
-See `ENVIRONMENT_LIMITS.md` for features not yet built and what was not verified.
+See `docs/ENVIRONMENT_LIMITS.md` for features not yet built and what was not verified.
 
 ## Licence
 

@@ -83,12 +83,10 @@ describe('Open City SQLite backend API & security controls', () => {
     expect(created.inquiry.message).not.toContain('<script>');
     expect(created.inquiry.deliveryMode).toBe('email-relayed');
 
-    // Owner fetches their inquiries
     const ownerListRes = await fetch(`${baseUrl}/api/inquiries`, { headers: { Cookie: cookieA } });
     const ownerList = (await ownerListRes.json()) as { inquiries: { id: string }[] };
     expect(ownerList.inquiries.map((i) => i.id)).toContain(created.inquiry.id);
 
-    // Unauthenticated / forged visitor B cannot read or delete Visitor A's inquiries
     const intruderListRes = await fetch(`${baseUrl}/api/inquiries`, {
       headers: { Cookie: 'oc_cid=deadbeefdeadbeefdeadbeefdeadbeef.forgedsignature' },
     });
@@ -101,7 +99,6 @@ describe('Open City SQLite backend API & security controls', () => {
     });
     expect(intruderDelRes.status).toBe(404);
 
-    // Owner deletes their own inquiry
     const ownerDelRes = await fetch(`${baseUrl}/api/inquiries/${created.inquiry.id}`, {
       method: 'DELETE',
       headers: { Cookie: cookieA },
@@ -138,7 +135,6 @@ describe('Open City SQLite backend API & security controls', () => {
     });
     expect(bot.status).toBe(400);
 
-    // 2 valid allowed submissions (note bot counted against rate window or valid counts)
     const freshServer = await bootTestServer({ inquiryLimit: 2 });
     const post = () =>
       fetch(`${freshServer.baseUrl}/api/inquiries`, {

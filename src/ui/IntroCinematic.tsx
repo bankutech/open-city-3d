@@ -163,7 +163,7 @@ export function IntroCinematicOverlay() {
     <div
       className="fixed inset-0 z-50 flex flex-col justify-between pointer-events-none"
       role="dialog"
-      aria-label="OPENCITY Introduction"
+      aria-label="FreeCity Introduction"
     >
 
       <div className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-[#05080e]/85 via-[#05080e]/40 to-transparent" />
@@ -239,7 +239,7 @@ export function IntroCinematicOverlay() {
             id="introTitle"
             className="font-display text-[clamp(3.25rem,8vw,6.25rem)] leading-[0.88] font-bold tracking-[-0.02em] text-white uppercase"
           >
-            OPEN<span className="text-[#ffc23a]">CITY</span>
+            FREE<span className="text-[#ffc23a]">CITY</span>
           </h1>
           <p className="mt-3 max-w-md text-sm font-normal tracking-wide text-slate-300 sm:text-base">
             A living coastal metropolis where websites exist as physical places.

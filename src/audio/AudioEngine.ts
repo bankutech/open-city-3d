@@ -6,7 +6,6 @@ function finiteOr(value: number, fallback: number): number {
   return Number.isFinite(value) ? value : fallback;
 }
 
-/** Maps a world-space offset (dx, dz) relative to player camera yaw into a stereo pan [-1, 1]. */
 export function computeStereoPan(dx: number, dz: number, playerYaw: number): number {
   if (!Number.isFinite(dx) || !Number.isFinite(dz) || !Number.isFinite(playerYaw)) return 0;
   const dist = Math.hypot(dx, dz);
@@ -135,7 +134,6 @@ export class ProceduralAudioEngine {
       musicFilter.connect(dryBus);
       dryBus.connect(postFilterTarget);
 
-      // Stereo ping-pong warm echo space for electric piano and synth leads
       if (typeof ctx.createDelay === 'function' && typeof ctx.createStereoPanner === 'function') {
         const delayL = ctx.createDelay(1.0);
         const delayR = ctx.createDelay(1.0);
@@ -437,7 +435,6 @@ export class ProceduralAudioEngine {
       osc.start(time);
       osc.stop(time + 0.25);
 
-      // Subtle midrange transient so small laptop speakers resolve the beat
       clickOsc.type = 'triangle';
       clickOsc.frequency.setValueAtTime(175, time);
       clickOsc.frequency.exponentialRampToValueAtTime(64, time + 0.032);
@@ -491,7 +488,6 @@ export class ProceduralAudioEngine {
     if (typeof document !== 'undefined' && document.hidden) return;
 
     const now = this.ctx.currentTime;
-    // Prevent catch-up note bursts after pause, backgrounding, or AudioContext resume
     if (this.nextMusicStepTime < now - 0.12 || this.nextMusicStepTime > now + 1.0) {
       this.nextMusicStepTime = now + 0.03;
     }

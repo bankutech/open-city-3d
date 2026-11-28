@@ -1,4 +1,3 @@
-// Prices are integer cents so totals never drift through float rounding.
 export interface GroceryProduct {
   id: string;
   name: string;

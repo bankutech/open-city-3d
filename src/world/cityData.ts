@@ -1,4 +1,6 @@
 import { BUILDING_DESTINATIONS, type DistrictId } from '../config/destinations';
+import { CIVIC_LOTS } from '../config/civicLots';
+import { CITY_FACILITIES, type CityFacilitySpec } from '../config/cityPlacesData';
 import {
   BLOCK_COORDS,
   OFFSHORE_ISLETS,
@@ -89,7 +91,6 @@ export interface FenceSegmentSpec {
   lenZ: number;
 }
 
-/** Computes the 5 perimeter fence spans around a suburban house plot, leaving a 7 m driveway/walkway gate open. */
 export function getSuburbanFenceSegments(plot: SuburbanPlotSpec): FenceSegmentSpec[] {
   const half = plot.size * 0.5;
   const minX = plot.x - half;
@@ -104,9 +105,7 @@ export function getSuburbanFenceSegments(plot: SuburbanPlotSpec): FenceSegmentSp
   const backZ = plot.gateSide === 'north' ? maxZ : minZ;
 
   const segs: FenceSegmentSpec[] = [
-    // Back edge (full span)
     { x: plot.x, z: backZ, lenX: plot.size, lenZ: thickness },
-    // West & East edges (full span)
     { x: minX, z: plot.z, lenX: thickness, lenZ: plot.size },
     { x: maxX, z: plot.z, lenX: thickness, lenZ: plot.size },
   ];
@@ -158,6 +157,44 @@ export function getCityBlueprint(): CityWorldBlueprint {
   const towerGlassPalettes = ['#52718f', '#3d5873', '#66829c', '#456173', '#758c9e'];
   const containerColors = ['#c2410c', '#1d4ed8', '#15803d', '#b91c1c', '#0f766e', '#a16207'];
 
+  const styleForFacility = (fac: CityFacilitySpec, district: DistrictId): BuildingFacadeStyle => {
+    if (fac.subType === 'hotel' && district === 'waterfront') return 'waterfront-hotel';
+    if (fac.subType === 'hotel') return 'travertine-office';
+    if (fac.subType === 'apartment' || fac.subType === 'residential-tower') return 'brick-residential';
+    if (district === 'technology') return 'tech-modern';
+    return 'glass-tower';
+  };
+
+  for (const fac of CITY_FACILITIES) {
+    if (!fac.isBuildingShell) continue;
+    const district = getDistrictAt(fac.x, fac.z);
+    const style = styleForFacility(fac, district);
+    buildings.push({
+      id: fac.id,
+      x: fac.x,
+      z: fac.z,
+      w: fac.w,
+      d: fac.d,
+      h: fac.h,
+      district,
+      style,
+      baseColor:
+        fac.color ??
+        (style === 'brick-residential'
+          ? residentialPalettes[0]
+          : style === 'waterfront-hotel'
+            ? artDecoPalettes[0]
+            : towerGlassPalettes[0]),
+      trimColor: fac.trimColor ?? '#1e293b',
+      hasSetback: fac.h > 75,
+      hasRooftopUnit: true,
+      hasHelipad: fac.h >= 100,
+      hasStorefront: true,
+      balconySides: style === 'brick-residential' || style === 'waterfront-hotel',
+      pitchedRoof: false,
+    });
+  }
+
   for (const bx of BLOCK_COORDS) {
     for (const bz of BLOCK_COORDS) {
       if (hasLandmarkOnBlock(bx, bz)) {
@@ -181,7 +218,7 @@ export function getCityBlueprint(): CityWorldBlueprint {
       }
 
       const district = getDistrictAt(bx, bz);
-      const roll = rnd();
+      void rnd();
 
       if (bx === -120 && bz === -240) {
         props.push({
@@ -196,13 +233,23 @@ export function getCityBlueprint(): CityWorldBlueprint {
       }
 
       if (bx === -120 && bz === -120) {
-        props.push({
-          id: 'city-construction',
-          kind: 'construction',
+        buildings.push({
+          id: 'downtown-commerce-exchange',
           x: bx,
           z: bz,
-          rotY: 0,
-          scale: 1,
+          w: 44,
+          d: 44,
+          h: 66,
+          district: 'downtown',
+          style: 'travertine-office',
+          baseColor: artDecoPalettes[1],
+          trimColor: '#1e293b',
+          hasSetback: true,
+          hasRooftopUnit: true,
+          hasHelipad: false,
+          hasStorefront: true,
+          balconySides: false,
+          pitchedRoof: false,
         });
         continue;
       }
@@ -298,95 +345,7 @@ export function getCityBlueprint(): CityWorldBlueprint {
         continue;
       }
 
-      if (district === 'downtown') {
-        const subOffsets =
-          roll < 0.45
-            ? [[0, 0, 62, 62]]
-            : [
-                [-20, -20, 34, 34],
-                [20, -20, 34, 34],
-                [-20, 20, 34, 34],
-                [20, 20, 34, 34],
-              ];
-        subOffsets.forEach(([ox, oz, w, d], idx) => {
-          const distCenter = Math.hypot(bx + ox, bz + oz);
-          const h = Math.round(78 + Math.max(0, 1 - distCenter / 280) * 95 + rnd() * 48);
-          const isGlass = rnd() < 0.68;
-          buildings.push({
-            id: `bld-dt-${bx}-${bz}-${idx}`,
-            x: bx + ox,
-            z: bz + oz,
-            w,
-            d,
-            h,
-            district,
-            style: isGlass ? 'glass-tower' : 'travertine-office',
-            baseColor: isGlass
-              ? towerGlassPalettes[Math.floor(rnd() * towerGlassPalettes.length)]
-              : '#c9bfae',
-            trimColor: isGlass ? '#1e293b' : '#4a453e',
-            hasSetback: h > 105,
-            hasRooftopUnit: true,
-            hasHelipad: h > 145 && idx === 0 && rnd() < 0.45,
-            hasStorefront: true,
-            balconySides: false,
-            pitchedRoof: false,
-          });
-        });
-      } else if (district === 'technology') {
-        const subOffsets = [
-          [-21, 0, 34, 70],
-          [21, 0, 34, 70],
-        ];
-        subOffsets.forEach(([ox, oz, w, d], idx) => {
-          const h = Math.round(34 + rnd() * 68);
-          buildings.push({
-            id: `bld-tech-${bx}-${bz}-${idx}`,
-            x: bx + ox,
-            z: bz + oz,
-            w,
-            d,
-            h,
-            district,
-            style: 'tech-modern',
-            baseColor: rnd() < 0.5 ? '#7ea3b8' : '#b7cad4',
-            trimColor: '#263847',
-            hasSetback: h > 60,
-            hasRooftopUnit: true,
-            hasHelipad: false,
-            hasStorefront: true,
-            balconySides: false,
-            pitchedRoof: false,
-          });
-        });
-      } else if (district === 'entertainment') {
-        const subOffsets = [
-          [-20, -20, 34, 34],
-          [20, -20, 34, 34],
-          [-20, 20, 34, 34],
-          [20, 20, 34, 34],
-        ];
-        subOffsets.forEach(([ox, oz, w, d], idx) => {
-          const h = Math.round(18 + rnd() * 34);
-          buildings.push({
-            id: `bld-ent-${bx}-${bz}-${idx}`,
-            x: bx + ox,
-            z: bz + oz,
-            w,
-            d,
-            h,
-            district,
-            style: 'art-deco-pastel',
-            baseColor: artDecoPalettes[Math.floor(rnd() * artDecoPalettes.length)],
-            trimColor: '#2d3748',
-            hasSetback: h > 36,
-            hasRooftopUnit: true,
-            hasHelipad: false,
-            hasStorefront: true,
-            balconySides: true,
-            pitchedRoof: false,
-          });
-        });
+      if (district === 'entertainment') {
         props.push({
           id: `billboard-${bx}-${bz}`,
           kind: 'billboard',
@@ -396,34 +355,6 @@ export function getCityBlueprint(): CityWorldBlueprint {
           scale: 1,
         });
       } else if (district === 'waterfront') {
-        // Reserve block [-120, 480] as open Bayview West Plaza for the 140m Giant Skywatch Tower
-        if (!(bx === -120 && bz === 480) && rnd() < 0.72) {
-          const subOffsets = [
-            [-21, -8, 34, 48],
-            [21, -8, 34, 48],
-          ];
-          subOffsets.forEach(([ox, oz, w, d], idx) => {
-            const h = Math.round(24 + rnd() * 52);
-            buildings.push({
-              id: `bld-wf-${bx}-${bz}-${idx}`,
-              x: bx + ox,
-              z: bz + oz,
-              w,
-              d,
-              h,
-              district,
-              style: 'waterfront-hotel',
-              baseColor: artDecoPalettes[Math.floor(rnd() * artDecoPalettes.length)],
-              trimColor: '#f8fafc',
-              hasSetback: h > 48,
-              hasRooftopUnit: true,
-              hasHelipad: false,
-              hasStorefront: true,
-              balconySides: true,
-              pitchedRoof: false,
-            });
-          });
-        }
         for (const p of [-34, 0, 34]) {
           if (Math.abs(bx) >= 480 && p * Math.sign(bx) > 0) continue;
           props.push({
@@ -437,94 +368,18 @@ export function getCityBlueprint(): CityWorldBlueprint {
         }
       } else if (district === 'university') {
         campusQuads.push({ x: bx, z: bz });
-        buildings.push({
-          id: `bld-uni-${bx}-${bz}`,
-          x: bx,
-          z: bz,
-          w: 58,
-          d: 46,
-          h: Math.round(22 + rnd() * 18),
-          district,
-          style: 'university-hall',
-          baseColor: '#b58d6b',
-          trimColor: '#d9cbb3',
-          hasSetback: false,
-          hasRooftopUnit: false,
-          hasHelipad: false,
-          hasStorefront: true,
-          balconySides: false,
-          pitchedRoof: true,
-        });
-        for (const [ox, oz] of [
-          [-38, -32],
-          [38, -32],
-          [-38, 32],
-          [38, 32],
-        ]) {
-          props.push({
-            id: `uni-oak-${bx}-${bz}-${ox}-${oz}`,
-            kind: 'oak',
-            x: bx + ox,
-            z: bz + oz,
-            rotY: rnd() * Math.PI * 2,
-            scale: 1.1,
-          });
-        }
-      } else if (district === 'industrial') {
+      } else if (bx === -480 && bz === -360) {
         const subOffsets = [
-          [-21, 0, 36, 72],
-          [21, 0, 36, 72],
-        ];
-        subOffsets.forEach(([ox, oz, w, d], idx) => {
-          buildings.push({
-            id: `bld-ind-${bx}-${bz}-${idx}`,
-            x: bx + ox,
-            z: bz + oz,
-            w,
-            d,
-            h: Math.round(13 + rnd() * 12),
-            district,
-            style: 'industrial-warehouse',
-            baseColor: rnd() < 0.5 ? '#6e7681' : '#7f7265',
-            trimColor: '#374151',
-            hasSetback: false,
-            hasRooftopUnit: true,
-            hasHelipad: false,
-            hasStorefront: false,
-            balconySides: false,
-            pitchedRoof: false,
-          });
-        });
-      } else if (district === 'suburbs') {
-        const subOffsets = [
-          [-21, -21, 20, 18],
-          [21, -21, 20, 18],
-          [-21, 21, 20, 18],
-          [21, 21, 20, 18],
+          [-21, -21, 22, 20],
+          [21, -21, 22, 20],
+          [-21, 21, 22, 20],
+          [21, 21, 22, 20],
         ];
         subOffsets.forEach(([ox, oz, w, d], idx) => {
           const hx = bx + ox;
           const hz = bz + oz;
           const plotX = bx + (ox > 0 ? 24 : -24);
           const plotZ = bz + (oz > 0 ? 24 : -24);
-          buildings.push({
-            id: `bld-sub-${bx}-${bz}-${idx}`,
-            x: hx,
-            z: hz,
-            w,
-            d,
-            h: Math.round(6 + rnd() * 5),
-            district,
-            style: 'suburban-home',
-            baseColor: suburbanPalettes[Math.floor(rnd() * suburbanPalettes.length)],
-            trimColor: '#6b4f3a',
-            hasSetback: false,
-            hasRooftopUnit: false,
-            hasHelipad: false,
-            hasStorefront: false,
-            balconySides: false,
-            pitchedRoof: true,
-          });
           suburbanPlots.push({
             id: `plot-sub-${bx}-${bz}-${idx}`,
             x: plotX,
@@ -537,58 +392,50 @@ export function getCityBlueprint(): CityWorldBlueprint {
             gateSide: oz < 0 ? 'north' : 'south',
             lawnColor: lawnColors[(idx + Math.abs(bx + bz) / 120) % lawnColors.length],
           });
-          props.push({
-            id: `sub-tree-${bx}-${bz}-${idx}`,
-            kind: idx % 2 === 0 ? 'oak' : 'palm',
-            x: hx + (ox > 0 ? 15 : -15),
-            z: hz + (oz > 0 ? -4 : 4),
-            rotY: rnd() * Math.PI * 2,
-            scale: 0.85 + rnd() * 0.25,
-          });
-          props.push({
-            id: `sub-tree-back-${bx}-${bz}-${idx}`,
-            kind: idx % 2 === 0 ? 'palm' : 'oak',
-            x: hx + (ox > 0 ? -14 : 14),
-            z: hz + (oz > 0 ? 13 : -13),
-            rotY: rnd() * Math.PI * 2,
-            scale: 0.8 + rnd() * 0.25,
-          });
-        });
-      } else {
-
-        const subOffsets = [
-          [-20, -20, 32, 32],
-          [20, -20, 32, 32],
-          [-20, 20, 32, 32],
-          [20, 20, 32, 32],
-        ];
-        subOffsets.forEach(([ox, oz, w, d], idx) => {
           buildings.push({
-            id: `bld-res-${bx}-${bz}-${idx}`,
-            x: bx + ox,
-            z: bz + oz,
+            id: `suburban-house-${bx}-${bz}-${idx}`,
+            x: hx,
+            z: hz,
             w,
             d,
-            h: Math.round(16 + rnd() * 24),
-            district,
-            style: 'brick-residential',
-            baseColor: residentialPalettes[Math.floor(rnd() * residentialPalettes.length)],
-            trimColor: '#363b42',
+            h: 9.2,
+            district: 'suburbs',
+            style: 'suburban-home',
+            baseColor: suburbanPalettes[idx % suburbanPalettes.length],
+            trimColor: '#334155',
             hasSetback: false,
-            hasRooftopUnit: true,
+            hasRooftopUnit: false,
             hasHelipad: false,
-            hasStorefront: idx % 2 === 0,
-            balconySides: true,
-            pitchedRoof: false,
+            hasStorefront: false,
+            balconySides: false,
+            pitchedRoof: true,
           });
-          if (district === 'residential') {
-            residentialYards.push({
-              id: `yard-res-${bx}-${bz}-${idx}`,
-              x: bx + (ox > 0 ? 24 : -24),
-              z: bz + (oz > 0 ? 24 : -24),
-              size: 40,
-            });
-          }
+        });
+      } else if (bx === -480 && bz === 0) {
+        residentialYards.push({
+          id: `yard-res-${bx}-${bz}-2`,
+          x: bx - 24,
+          z: bz + 24,
+          size: 40,
+        });
+      } else if ((bx === -240 || bx === 240) && bz === 480) {
+        buildings.push({
+          id: `coastal-pavilion-${bx}-${bz}`,
+          x: bx,
+          z: 472,
+          w: 44,
+          d: 34,
+          h: 24,
+          district: 'waterfront',
+          style: 'waterfront-hotel',
+          baseColor: bx < 0 ? artDecoPalettes[0] : artDecoPalettes[3],
+          trimColor: '#1e3a5f',
+          hasSetback: false,
+          hasRooftopUnit: true,
+          hasHelipad: false,
+          hasStorefront: true,
+          balconySides: true,
+          pitchedRoof: false,
         });
       }
     }
@@ -606,7 +453,6 @@ export function getCityBlueprint(): CityWorldBlueprint {
     });
   }
 
-  // Moored marina yachts placed cleanly in slips alongside the three piers (x = 100, 180, 260)
   const marinaSlips: [number, number][] = [
     [84, 602],
     [84, 636],
@@ -650,7 +496,6 @@ export function getCityBlueprint(): CityWorldBlueprint {
     });
   }
 
-  // Sidewalk cafe patio tables & umbrellas in Downtown, Midtown, Neon Mile & Oceanfront Boardwalk
   const cafeSpots: { x: number; z: number; rotY: number; color: string }[] = [
     { x: -16, z: 45, rotY: 0, color: '#dc2626' },
     { x: 16, z: 45, rotY: 0, color: '#2563eb' },
@@ -755,6 +600,20 @@ export function getCityBlueprint(): CityWorldBlueprint {
     for (const b of buildings) {
       if (Math.abs(tx - b.x) < b.w * 0.5 + 3.0 && Math.abs(tz - b.z) < b.d * 0.5 + 3.0) return false;
     }
+    for (const fac of CITY_FACILITIES) {
+      if (Math.abs(tx - fac.x) < fac.w * 0.5 + 2.8 && Math.abs(tz - fac.z) < fac.d * 0.5 + 2.8) {
+        return false;
+      }
+    }
+    for (const lot of CIVIC_LOTS) {
+      if (
+        Math.abs(tx - lot.blockX) < lot.width * 0.5 + 3.0 &&
+        tz > lot.blockZ - lot.depth * 0.5 - 27 &&
+        tz < lot.blockZ + lot.depth * 0.5 + 3.0
+      ) {
+        return false;
+      }
+    }
     for (const d of BUILDING_DESTINATIONS) {
       if (Math.abs(tx - d.position[0]) < d.size[0] * 0.5 + 3.2 && Math.abs(tz - d.position[2]) < d.size[2] * 0.5 + 3.2) {
         return false;
@@ -789,7 +648,6 @@ export function getCityBlueprint(): CityWorldBlueprint {
     treeCoords.push({ x, z });
   };
 
-  // Boulevard, plaza, and residential courtyard greenery across city blocks
   for (const bx of BLOCK_COORDS) {
     for (const bz of BLOCK_COORDS) {
       if (bz > 420) continue;
@@ -829,7 +687,6 @@ export function getCityBlueprint(): CityWorldBlueprint {
     }
   }
 
-  // Waterfront walkway palm avenues leading from Ocean Drive to the boardwalk
   for (const rx of [-420, -180, -60, 60, 180, 300, 420]) {
     for (const z of [456, 488]) {
       for (const side of [-1, 1]) {
@@ -838,7 +695,6 @@ export function getCityBlueprint(): CityWorldBlueprint {
     }
   }
 
-  // Coastal palms around Bayview Island
   for (let k = 0; k < 8; k++) {
     const ang = (k / 8) * Math.PI * 2 + 0.35;
     const rad = 52 + (k % 2) * 14;

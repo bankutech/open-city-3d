@@ -123,7 +123,6 @@ const STATION_PATTERNS: Record<Exclude<MusicStationId, 'off'>, StationPattern> =
   'skyline-lofi': {
     bpm: 82,
     stepsPerBar: 16,
-    // Fmaj9 -> Em7 -> Dm9 -> Cmaj9 (warm Rhodes downtown feel)
     chords: [
       [53, 60, 64, 67, 69],
       [52, 59, 62, 66, 67],
@@ -144,7 +143,6 @@ const STATION_PATTERNS: Record<Exclude<MusicStationId, 'off'>, StationPattern> =
   'coastal-synth': {
     bpm: 104,
     stepsPerBar: 16,
-    // Am7 -> Fmaj7 -> Cmaj7 -> G6 (golden-hour outrun cruise)
     chords: [
       [57, 60, 64, 67],
       [53, 57, 60, 64],
@@ -165,7 +163,6 @@ const STATION_PATTERNS: Record<Exclude<MusicStationId, 'off'>, StationPattern> =
   'rain-jazz': {
     bpm: 72,
     stepsPerBar: 16,
-    // Dm9 -> G13 -> Cmaj9 -> A7sus
     chords: [
       [50, 57, 60, 64, 65],
       [55, 59, 64, 67, 69],
@@ -186,7 +183,6 @@ const STATION_PATTERNS: Record<Exclude<MusicStationId, 'off'>, StationPattern> =
   'ambient-pulse': {
     bpm: 92,
     stepsPerBar: 16,
-    // Em9 -> Cmaj7#11 -> G6/9 -> Dsus2
     chords: [
       [52, 59, 62, 66, 67],
       [48, 55, 59, 64, 66],
@@ -212,7 +208,7 @@ export function planStationStep(station: MusicStationId, stepIndex: number): Sch
   }
 
   const pat = STATION_PATTERNS[station];
-  const stepDurationSec = 60 / pat.bpm / 4; // 16th-note pulse
+  const stepDurationSec = 60 / pat.bpm / 4;
   const stepInBar = ((stepIndex % pat.stepsPerBar) + pat.stepsPerBar) % pat.stepsPerBar;
   const barIndex = Math.floor(Math.max(0, stepIndex) / pat.stepsPerBar) % pat.chords.length;
 
@@ -220,7 +216,6 @@ export function planStationStep(station: MusicStationId, stepIndex: number): Sch
   const bassRoot = pat.bassRoots[barIndex];
   const notes: SynthVoiceNote[] = [];
 
-  // Pad / Rhodes chord swell on bar downbeat (overlapping slightly with pianist chord roll)
   if (stepInBar === 0) {
     const chordDur = stepDurationSec * 15.6;
     for (let i = 0; i < chord.length; i++) {
@@ -257,7 +252,6 @@ export function planStationStep(station: MusicStationId, stepIndex: number): Sch
     }
   }
 
-  // Warm mono-centered bassline patterns
   if (station === 'coastal-synth') {
     if (stepInBar % 2 === 0) {
       const octaveBump = stepInBar % 4 === 2 ? 12 : 0;
@@ -290,7 +284,6 @@ export function planStationStep(station: MusicStationId, stepIndex: number): Sch
     }
   }
 
-  // Expressive stereo Rhodes / marimba / lead melody
   const arpSlots =
     station === 'ambient-pulse'
       ? [0, 2, 4, 6, 8, 10, 12, 14]

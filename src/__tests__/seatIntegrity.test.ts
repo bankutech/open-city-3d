@@ -3,9 +3,6 @@ import { CINEMA_QUICK_SPOTS } from '../interiors/cinemaLayout';
 import { buildUniversitySeats, type UniversityFloorId } from '../interiors/university/universityConfig';
 import { getBuildingSeats } from '../utils/seating';
 
-// Seat IDs are the keys the interaction system uses to sit a player down.
-// A duplicate or a dangling reference would sit the player in the wrong seat
-// or nowhere at all.
 describe('seat ID integrity', () => {
   const cinemaSeats = getBuildingSeats('grand-cinema', 0);
 

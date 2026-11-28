@@ -9,8 +9,11 @@ import {
   createArchitecturalBoxGeometry,
   createForkedTrunkGeometry,
   createGableRoofGeometry,
+  createHydrantGeometry,
   createOakCanopyGeometry,
   createPalmCanopyGeometry,
+  createStreetLampPoleGeometry,
+  createTrashBinGeometry,
   paintAndTransformGeometry,
 } from './architectureGeo';
 import {
@@ -85,11 +88,23 @@ export function ProceduralCity() {
   const sigZAmber = useMemo(() => new THREE.MeshBasicMaterial({ color: '#2b2416' }), []);
   const sigZGreen = useMemo(() => new THREE.MeshBasicMaterial({ color: '#22c55e' }), []);
 
+  const lampPoleGeo = useMemo(() => createStreetLampPoleGeometry(), []);
+  const hydrantGeo = useMemo(() => createHydrantGeometry(), []);
+  const trashBinGeo = useMemo(() => createTrashBinGeometry(), []);
+
   useEffect(() => {
     return () => {
       [sigXRed, sigXAmber, sigXGreen, sigZRed, sigZAmber, sigZGreen].forEach((m) => m.dispose());
     };
   }, [sigXRed, sigXAmber, sigXGreen, sigZRed, sigZAmber, sigZGreen]);
+
+  useEffect(() => {
+    return () => {
+      lampPoleGeo.dispose();
+      hydrantGeo.dispose();
+      trashBinGeo.dispose();
+    };
+  }, [lampPoleGeo, hydrantGeo, trashBinGeo]);
 
   const {
     mergedFacades,
@@ -328,7 +343,6 @@ export function ProceduralCity() {
   const oakCanopyGeo = useMemo(() => createOakCanopyGeometry(), []);
   const oakTrunkGeo = useMemo(() => createForkedTrunkGeometry(), []);
 
-  // Build merged white-picket fence geometry & gate posts for all suburban house plots + Midtown courtyard hedges
   const { mergedFenceGeo, mergedHedgeGeo } = useMemo(() => {
     const fenceParts: THREE.BufferGeometry[] = [];
     const hedgeParts: THREE.BufferGeometry[] = [];
@@ -340,7 +354,6 @@ export function ProceduralCity() {
         const horizX = seg.lenX >= seg.lenZ;
         const span = horizX ? seg.lenX : seg.lenZ;
 
-        // Top & bottom fence rails
         for (const ry of [0.36, 0.88]) {
           const rail = new THREE.BoxGeometry(
             horizX ? span : 0.1,
@@ -351,7 +364,6 @@ export function ProceduralCity() {
           rail.dispose();
         }
 
-        // Fence posts / pickets every 2.4 m
         const step = 2.4;
         const count = Math.max(2, Math.floor(span / step) + 1);
         for (let k = 0; k < count; k++) {
@@ -364,7 +376,6 @@ export function ProceduralCity() {
         }
       }
 
-      // Gate entry pillars flanking the driveway opening + mailbox by front gate + porch shrubs
       const half = plot.size * 0.5;
       const gateZ = plot.gateSide === 'north' ? plot.z - half : plot.z + half;
       const outDir = plot.gateSide === 'north' ? -1 : 1;
@@ -374,7 +385,6 @@ export function ProceduralCity() {
         fenceParts.push(paintAndTransformGeometry(pillar, pillarX, y0 + 0.62, gateZ, '#cbd5e1'));
         pillar.dispose();
       }
-      // Roadside mailbox post & box next to front gate
       const mbX = Math.min(plot.x + half - 1.2, plot.houseX + 4.3);
       const mbZ = gateZ + outDir * 0.85;
       const mbPost = new THREE.BoxGeometry(0.12, 1.0, 0.12);
@@ -384,7 +394,6 @@ export function ProceduralCity() {
       fenceParts.push(paintAndTransformGeometry(mbBox, mbX, y0 + 1.05, mbZ, '#1d4ed8'));
       mbBox.dispose();
 
-      // Porch shrubs flanking front door
       const frontDoorZ = plot.houseZ + outDir * (plot.houseD * 0.5 + 0.9);
       for (const sSide of [-4.2, 4.2]) {
         const shrub = new THREE.BoxGeometry(1.5, 0.72, 1.1);
@@ -397,7 +406,6 @@ export function ProceduralCity() {
       const y0 = SIDEWALK_HEIGHT;
       const half = yard.size * 0.5;
       const hedgeColor = '#2f5e32';
-      // 4 low manicured garden hedge borders with an open center gap on each side
       for (const side of [-1, 1]) {
         for (const end of [-1, 1]) {
           const hX = new THREE.BoxGeometry(11, 0.65, 0.7);
@@ -446,7 +454,6 @@ export function ProceduralCity() {
     for (const rx of ROAD_COORDS) {
       for (const rz of ROAD_COORDS) {
         if (rz > 430) continue;
-        // Place lamps on the non-signal corners (+x, -z) and (-x, +z) inside sidewalk at 9.2 m from road center
         arr.push({ x: rx + 9.2, z: rz - 9.2, rotY: -Math.PI * 0.25 });
         if (rx % 240 === 0 || rz % 240 === 0) {
           arr.push({ x: rx - 9.2, z: rz + 9.2, rotY: Math.PI * 0.75 });
@@ -510,7 +517,7 @@ export function ProceduralCity() {
 
     if (lampPoleRef.current && lampHeadRef.current) {
       streetLamps.forEach((l, i) => {
-        dummy.position.set(l.x, SIDEWALK_HEIGHT + 3.6, l.z);
+        dummy.position.set(l.x, SIDEWALK_HEIGHT, l.z);
         dummy.rotation.set(0, l.rotY, 0);
         dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
@@ -529,8 +536,7 @@ export function ProceduralCity() {
       streetLamps.forEach((l, i) => {
         if (i % 2 !== 0) return;
         const idx = Math.floor(i / 2);
-        // Sit neatly along the curb edge beside corner lamp, clear of pedestrian lane
-        dummy.position.set(l.x - Math.sin(l.rotY) * 0.85, SIDEWALK_HEIGHT + 0.45, l.z - Math.cos(l.rotY) * 0.85);
+        dummy.position.set(l.x - Math.sin(l.rotY) * 0.85, SIDEWALK_HEIGHT, l.z - Math.cos(l.rotY) * 0.85);
         dummy.rotation.set(0, 0, 0);
         dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
@@ -543,7 +549,7 @@ export function ProceduralCity() {
       streetLamps.forEach((l, i) => {
         if (i % 2 !== 1) return;
         const idx = Math.floor(i / 2);
-        dummy.position.set(l.x + Math.sin(l.rotY) * 0.95, SIDEWALK_HEIGHT + 0.46, l.z + Math.cos(l.rotY) * 0.95);
+        dummy.position.set(l.x + Math.sin(l.rotY) * 0.95, SIDEWALK_HEIGHT, l.z + Math.cos(l.rotY) * 0.95);
         dummy.rotation.set(0, l.rotY, 0);
         dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
@@ -584,7 +590,6 @@ export function ProceduralCity() {
         color.set(plot.lawnColor);
         subLawnRef.current!.setColorAt(i, color);
 
-        // Driveway + walkway from house edge straight out through front gate to street sidewalk
         const houseEdgeZ = plot.gateSide === 'north' ? plot.houseZ - plot.houseD * 0.5 : plot.houseZ + plot.houseD * 0.5;
         const streetEdgeZ = plot.gateSide === 'north' ? plot.z - plot.size * 0.5 - 5.5 : plot.z + plot.size * 0.5 + 5.5;
         const driveCenterZ = (houseEdgeZ + streetEdgeZ) * 0.5;
@@ -946,13 +951,11 @@ export function ProceduralCity() {
 
       {streetLamps.length > 1 && (
         <>
-          <instancedMesh ref={hydrantRef} args={[undefined, undefined, Math.ceil(streetLamps.length / 2)]} frustumCulled={false}>
-            <cylinderGeometry args={[0.18, 0.22, 0.9, 8]} />
-            <meshStandardMaterial color="#dc2626" roughness={0.4} metalness={0.3} />
+          <instancedMesh ref={hydrantRef} args={[hydrantGeo, undefined, Math.ceil(streetLamps.length / 2)]} frustumCulled={false}>
+            <meshStandardMaterial vertexColors roughness={0.4} metalness={0.3} />
           </instancedMesh>
-          <instancedMesh ref={trashBinRef} args={[undefined, undefined, Math.floor(streetLamps.length / 2)]} frustumCulled={false}>
-            <cylinderGeometry args={[0.26, 0.22, 0.92, 10]} />
-            <meshStandardMaterial color="#1f2937" roughness={0.45} metalness={0.55} />
+          <instancedMesh ref={trashBinRef} args={[trashBinGeo, undefined, Math.floor(streetLamps.length / 2)]} frustumCulled={false}>
+            <meshStandardMaterial vertexColors roughness={0.45} metalness={0.55} />
           </instancedMesh>
         </>
       )}
@@ -962,7 +965,7 @@ export function ProceduralCity() {
         <meshStandardMaterial color="#334155" roughness={0.35} metalness={0.75} />
       </instancedMesh>
 
-      {/* Suburban Grass House Plots, Driveways & White Picket Fences */}
+      
       {blueprint.suburbanPlots.length > 0 && (
         <>
           <instancedMesh ref={subLawnRef} args={[undefined, undefined, blueprint.suburbanPlots.length]} receiveShadow frustumCulled={false}>
@@ -982,7 +985,7 @@ export function ProceduralCity() {
         </mesh>
       )}
 
-      {/* Midtown Residential Landscaped Courtyards & Hedges */}
+      
       {blueprint.residentialYards.length > 0 && (
         <instancedMesh ref={resYardRef} args={[undefined, undefined, blueprint.residentialYards.length]} receiveShadow frustumCulled={false}>
           <planeGeometry args={[1, 1]} />
@@ -996,7 +999,7 @@ export function ProceduralCity() {
         </mesh>
       )}
 
-      {/* Open University Campus Grass Quads */}
+      
       {blueprint.campusQuads.map((q) => (
         <mesh key={`quad-${q.x}-${q.z}`} rotation={[-Math.PI / 2, 0, 0]} position={[q.x, SIDEWALK_HEIGHT + 0.025, q.z]} receiveShadow>
           <planeGeometry args={[86, 86]} />
@@ -1017,9 +1020,8 @@ export function ProceduralCity() {
         </mesh>
       ))}
 
-      <instancedMesh ref={lampPoleRef} args={[undefined, undefined, streetLamps.length]} frustumCulled={false}>
-        <cylinderGeometry args={[0.14, 0.22, 7.2, 6]} />
-        <meshStandardMaterial color="#272c35" metalness={0.65} roughness={0.4} />
+      <instancedMesh ref={lampPoleRef} args={[lampPoleGeo, undefined, streetLamps.length]} frustumCulled={false}>
+        <meshStandardMaterial vertexColors metalness={0.65} roughness={0.4} />
       </instancedMesh>
       <instancedMesh ref={lampHeadRef} args={[undefined, undefined, streetLamps.length]} frustumCulled={false}>
         <boxGeometry args={[0.9, 0.22, 0.55]} />
@@ -1140,7 +1142,7 @@ export function ProceduralCity() {
               <mesh position={[0, 0.65, 0]} geometry={heroCylinder([7.4, 7.4, 0.3, 24])} material={heroStandard({ color: "#1d748f", roughness: 0.1, metalness: 0.2 })} />
               <mesh position={[0, 2.2, 0]} castShadow geometry={heroCylinder([0.9, 1.4, 3.6, 12])} material={heroStandard({ color: "#cbd5e1", roughness: 0.5 })} />
               <mesh position={[0, 4.1, 0]} geometry={heroCylinder([2.6, 0.7, 0.4, 16])} material={heroStandard({ color: "#e2e8f0", roughness: 0.4 })} />
-              {/* Park gazebo corner beside fountain */}
+              
               <group position={[18, 0, -16]}>
                 <mesh position={[0, 0.15, 0]} receiveShadow geometry={heroCylinder([4.2, 4.4, 0.3, 8])} material={heroStandard({ color: "#785338", roughness: 0.8 })} />
                 {[0, 1.57, 3.14, 4.71].map((a) => (
@@ -1168,19 +1170,19 @@ export function ProceduralCity() {
         if (p.kind === 'stadium-field') {
           return (
             <group key={p.id} position={[p.x, SIDEWALK_HEIGHT, p.z]}>
-              {/* Terracotta oval athletic running track & green sports pitch */}
+              
               <mesh position={[0, 0.14, 0]} scale={[1.05, 1, 1.25]} receiveShadow geometry={heroCylinder([31, 31.5, 0.18, 40])} material={heroStandard({ color: "#9a4732", roughness: 0.88 })} />
               <mesh position={[0, 0.21, 0]} scale={[0.92, 1, 1.18]} receiveShadow geometry={heroCylinder([24, 24, 0.16, 36])} material={heroStandard({ color: "#2d6a3e", roughness: 0.92 })} />
-              {/* Center pitch line & circle markings */}
+              
               <mesh position={[0, 0.31, 0]} geometry={heroBox([36, 0.03, 0.45])} material={heroStandard({ color: "#f8fafc", roughness: 0.7 })} />
               <mesh position={[0, 0.31, 0]} rotation={[-Math.PI / 2, 0, 0]} material={heroStandard({ color: "#f8fafc", roughness: 0.7 })}>
                 <ringGeometry args={[5.8, 6.25, 28]} />
               </mesh>
-              {/* East & West bleachers */}
+              
               {[-36.5, 36.5].map((bx) => (
                 <mesh key={bx} position={[bx, 2.2, 0]} castShadow receiveShadow geometry={heroBox([5.5, 4.4, 52])} material={heroStandard({ color: "#64748b", roughness: 0.78 })} />
               ))}
-              {/* 4 Corner stadium floodlight masts */}
+              
               {[
                 [-35, -34],
                 [35, -34],
@@ -1227,7 +1229,7 @@ export function ProceduralCity() {
               <mesh position={[0, 7, 0]} castShadow geometry={heroCylinder([0.4, 0.5, 14, 8])} material={heroStandard({ color: "#334155", metalness: 0.6 })} />
               <mesh position={[0, 14, 0]} castShadow geometry={heroBox([14, 6.5, 0.8])} material={heroStandard({ color: "#0f172a", roughness: 0.4 })} />
               <SignBoard
-                text="OPENCITY // NEON MILE"
+                text="FREECITY // NEON MILE"
                 subtext="APEX GT · AI LAB · BAYVIEW MARINA"
                 position={[0, 14, 0.45]}
                 width={13.2}

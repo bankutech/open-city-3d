@@ -122,7 +122,6 @@ export function writeLocalInquiries(list: StoredInquiry[]): StoredInquiry[] {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
     }
   } catch {
-    // Ignore storage quota or private-mode failures.
   }
   return normalized;
 }
@@ -133,6 +132,5 @@ export function clearContactInquiries(): void {
       localStorage.removeItem(STORAGE_KEY);
     }
   } catch {
-    // Ignore storage errors.
   }
 }

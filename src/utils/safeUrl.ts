@@ -1,4 +1,3 @@
-/** Sanitizes external URLs and local asset paths, blocking javascript:/data:/vbscript: XSS URIs. */
 export function safeExternalHref(rawUrl: string | undefined | null, fallback = '#'): string {
   if (typeof rawUrl !== 'string') return fallback;
   const trimmed = rawUrl.trim();

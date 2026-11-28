@@ -353,7 +353,7 @@ function SoundstageRoom({ accent }: { accent: string }) {
       <LedWall texture={screen} w={10} h={3.2} position={[0, 2.9, -13.75]} intensity={1.05} />
       <SignBoard text="AUDIO SOUNDSTAGE" subtext="Open City FM · Live Synth Deck" width={6.2} height={1.25} color={accent} position={[0, 4.95, -13.5]} />
 
-      {/* Studio main monitor speakers */}
+      
       {[-5.6, 5.6].map((x) => (
         <group key={x} position={[x, 0, -11.4]}>
           <mesh position={[0, 1.35, 0]} castShadow>
@@ -372,14 +372,14 @@ function SoundstageRoom({ accent }: { accent: string }) {
         </group>
       ))}
 
-      {/* Mixing desk */}
+      
       <Desk position={[0, 0, -10.4]} w={4.6} d={1.4} top="#1f2937" legs="#111827" />
       <Blocker x={0} z={-10.4} w={4.8} d={1.6} />
       <Monitor screen={screen} position={[-1.0, 0.78, -10.7]} rotation={[0, 0, 0]} w={0.9} h={0.52} />
       <Monitor screen={kiosk} position={[1.0, 0.78, -10.7]} rotation={[0, 0, 0]} w={0.9} h={0.52} />
       <OfficeChair position={[0, 0, -9.2]} rotation={[0, Math.PI, 0]} color="#065f46" />
 
-      {/* Acoustic lounge seating */}
+      
       <Sofa position={[-7.5, 0, 2.5]} rotation={[0, Math.PI / 2, 0]} color="#1e3a2f" w={3.0} />
       <Blocker x={-7.5} z={2.5} w={1.0} d={3.0} />
       <CoffeeTable position={[-5.4, 0, 2.5]} />

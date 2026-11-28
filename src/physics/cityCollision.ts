@@ -1,4 +1,5 @@
 import { CIVIC_LOTS } from '../config/civicLots';
+import { CITY_FACILITIES } from '../config/cityPlacesData';
 import {
   BAYVIEW_ISLAND_CENTER,
   BAYVIEW_ISLAND_RADIUS,
@@ -77,6 +78,7 @@ export function ensureCollisionGrid() {
   }
 
   const { buildings, props, suburbanPlots } = getCityBlueprint();
+  const buildingIds = new Set(buildings.map((b) => b.id));
   for (const b of buildings) {
     insertCollider({
       id: b.id,
@@ -85,6 +87,20 @@ export function ensureCollisionGrid() {
       minZ: b.z - b.d / 2,
       maxZ: b.z + b.d / 2,
       maxY: b.h,
+      stamp: 0,
+    });
+  }
+
+  for (const fac of CITY_FACILITIES) {
+    if (fac.solidCollider === false || buildingIds.has(fac.id)) continue;
+    insertCollider({
+      id: fac.id,
+      minX: fac.x - fac.w * 0.5,
+      maxX: fac.x + fac.w * 0.5,
+      minZ: fac.z - fac.d * 0.5,
+      maxZ: fac.z + fac.d * 0.5,
+      maxY: fac.h,
+      blocksCamera: fac.h >= 14,
       stamp: 0,
     });
   }
@@ -130,7 +146,6 @@ export function ensureCollisionGrid() {
     }
   }
 
-  // Ground structural pylon collider for Giant Skywatch Tower ([-120, 474], clear of North Ladder at z = 465.28)
   insertCollider({
     id: 'skywatch-tower-base',
     minX: -120 - 5.3,
@@ -141,6 +156,194 @@ export function ensureCollisionGrid() {
     blocksCamera: false,
     stamp: 0,
   });
+
+  insertCollider({
+    id: 'raceway-grandstand-block',
+    minX: 662,
+    maxX: 680,
+    minZ: -26,
+    maxZ: 60,
+    maxY: 12,
+    blocksCamera: true,
+    stamp: 0,
+  });
+
+  insertCollider({
+    id: 'west-airport-terminal-main',
+    minX: -746,
+    maxX: -676,
+    minZ: -195,
+    maxZ: 75,
+    maxY: 22,
+    blocksCamera: true,
+    stamp: 0,
+  });
+
+  insertCollider({
+    id: 'west-airport-atc-tower',
+    minX: -684,
+    maxX: -664,
+    minZ: -230,
+    maxZ: -210,
+    maxY: 72,
+    blocksCamera: false,
+    stamp: 0,
+  });
+
+  for (const [hi, hz] of [-420, -345, -270].entries()) {
+    insertCollider({
+      id: `west-airport-hangar-${hi}`,
+      minX: -761.5,
+      maxX: -688.5,
+      minZ: hz - 27.5,
+      maxZ: hz + 27.5,
+      maxY: 24,
+      blocksCamera: true,
+      stamp: 0,
+    });
+  }
+
+  for (const [gi, gz] of [-165, -120, -75, -30, 15, 60].entries()) {
+    insertCollider({
+      id: `west-airport-jetbridge-${gi}`,
+      minX: -774,
+      maxX: -746,
+      minZ: gz - 1.6,
+      maxZ: gz + 1.6,
+      maxY: 5.8,
+      blocksCamera: false,
+      stamp: 0,
+    });
+  }
+
+  for (const [ki, [kx, kz]] of [
+    [-38, 165.5],
+    [38, 165.5],
+    [80, 194.5],
+    [-38, 194.5],
+  ].entries()) {
+    insertCollider({
+      id: `times-square-kiosk-${ki}`,
+      minX: kx - 2.3,
+      maxX: kx + 2.3,
+      minZ: kz - 1.5,
+      maxZ: kz + 1.5,
+      maxY: 3.2,
+      blocksCamera: false,
+      stamp: 0,
+    });
+  }
+
+  insertCollider({
+    id: 'times-square-broadway-steps',
+    minX: -6.2,
+    maxX: 6.2,
+    minZ: 161.1,
+    maxZ: 165.2,
+    maxY: 2.8,
+    blocksCamera: false,
+    stamp: 0,
+  });
+
+  const addLocalBox = (
+    id: string,
+    cx: number,
+    cz: number,
+    facing: 'north' | 'south' | 'east' | 'west',
+    lx: number,
+    lz: number,
+    bw: number,
+    bd: number,
+    maxY: number,
+  ) => {
+    const wx =
+      facing === 'south'
+        ? cx + lx
+        : facing === 'north'
+          ? cx - lx
+          : facing === 'east'
+            ? cx + lz
+            : cx - lz;
+    const wz =
+      facing === 'south'
+        ? cz + lz
+        : facing === 'north'
+          ? cz - lz
+          : facing === 'east'
+            ? cz - lx
+            : cz + lx;
+    const ww = facing === 'east' || facing === 'west' ? bd : bw;
+    const wd = facing === 'east' || facing === 'west' ? bw : bd;
+    insertCollider({
+      id,
+      minX: wx - ww * 0.5,
+      maxX: wx + ww * 0.5,
+      minZ: wz - wd * 0.5,
+      maxZ: wz + wd * 0.5,
+      maxY,
+      blocksCamera: maxY >= 10,
+      stamp: 0,
+    });
+  };
+
+  for (const enclave of [
+    { id: 'palmcrest', x: -480, z: 120, frontZ: 39, facing: 'east' as const },
+    { id: 'palmwood', x: -240, z: -360, frontZ: 34, facing: 'south' as const },
+  ]) {
+    addLocalBox(`${enclave.id}-gatehouse`, enclave.x, enclave.z, enclave.facing, -5, enclave.frontZ - 3, 6, 5, 5);
+    [
+      [-18, -16],
+      [18, -16],
+      [-18, 12],
+      [18, 12],
+    ].forEach(([vx, vz], vi) => {
+      addLocalBox(`${enclave.id}-villa-${vi}`, enclave.x, enclave.z, enclave.facing, vx, vz, 20, 18, 10.5);
+    });
+  }
+
+  addLocalBox('cemetery-chapel', -480, 381, 'south', -24, 0, 10, 9, 6.6);
+  addLocalBox('west-pool-house', -501, 219, 'north', 0, -11.52, 28, 6, 6.6);
+  insertCollider({
+    id: 'school-bus-stop-booth',
+    minX: 240 - 6.6,
+    maxX: 240 + 6.6,
+    minZ: -449 - 2.6,
+    maxZ: -449 + 2.6,
+    maxY: 4.5,
+    blocksCamera: false,
+    stamp: 0,
+  });
+
+  for (const [si, sx] of [360 - 36.5, 360 + 36.5].entries()) {
+    insertCollider({
+      id: `stadium-bleacher-${si}`,
+      minX: sx - 2.8,
+      maxX: sx + 2.8,
+      minZ: 240 - 26,
+      maxZ: 240 + 26,
+      maxY: 4.6,
+      blocksCamera: false,
+      stamp: 0,
+    });
+  }
+
+  for (const p of props) {
+    if (p.kind !== 'crane') continue;
+    for (const end of [-12, 12]) {
+      const lx = p.x + Math.sin(p.rotY) * end;
+      const lz = p.z + Math.cos(p.rotY) * end;
+      insertCollider({
+        id: `${p.id}-leg-${end}`,
+        minX: lx - 1.1,
+        maxX: lx + 1.1,
+        minZ: lz - 1.1,
+        maxZ: lz + 1.1,
+        maxY: 28,
+        blocksCamera: false,
+        stamp: 0,
+      });
+    }
+  }
 }
 
 export function queryNearbyColliders(x: number, z: number, radius: number): BoxCollider[] {
@@ -192,9 +395,87 @@ export function resolveWorldMovement(
   radius: number,
   currentY = 0,
 ): [number, number, boolean] {
-  let nx = Math.max(-605, Math.min(605, x));
+  const onRacewayBridge = x >= 540 && x <= 616 && Math.abs(z) <= 13;
+  const onRacewayPeninsula = x >= 605 && z >= -154 && z <= 214;
+  const onEastHwyBridge = Math.abs(z - HIGHWAY_Z) <= 10.5 && x >= 540 && x <= 905 && (currentY >= 0.45 || x <= 575);
+  const onWestAirportBridge =
+    x >= -586 && x <= -538 && [-300, -180, 0, 180].some((bz) => Math.abs(z - bz) <= 13);
+  const onWestAirportIsland = x <= -574 && x >= -1182 && z >= -522 && z <= 402;
+  const minBoundX = onWestAirportBridge || onWestAirportIsland ? -1172 : -605;
+  const maxBoundX = onEastHwyBridge ? 900 : onRacewayBridge || onRacewayPeninsula ? 778 : 605;
+  let nx = Math.max(minBoundX, Math.min(maxBoundX, x));
   let nz = Math.max(-605, Math.min(915, z));
   let collided = false;
+
+  if (onEastHwyBridge) {
+    if (nz < HIGHWAY_Z - 7.3) {
+      nz = HIGHWAY_Z - 7.3;
+      collided = true;
+    } else if (nz > HIGHWAY_Z + 7.3) {
+      nz = HIGHWAY_Z + 7.3;
+      collided = true;
+    }
+    return [nx, nz, collided];
+  }
+
+  if (onWestAirportBridge && nx < -545 && nx > -576) {
+    let nearestBz = -180;
+    let bestD = Infinity;
+    for (const bz of [-300, -180, 0, 180]) {
+      const d = Math.abs(nz - bz);
+      if (d < bestD) {
+        bestD = d;
+        nearestBz = bz;
+      }
+    }
+    if (nz < nearestBz - 7.4) {
+      nz = nearestBz - 7.4;
+      collided = true;
+    } else if (nz > nearestBz + 7.4) {
+      nz = nearestBz + 7.4;
+      collided = true;
+    }
+  } else if (onWestAirportIsland) {
+    if (nx > -580 && ![-300, -180, 0, 180].some((bz) => Math.abs(nz - bz) <= 7.8)) {
+      nx = -580;
+      collided = true;
+    }
+    if (nz < -514) {
+      nz = -514;
+      collided = true;
+    }
+    if (nz > 394) {
+      nz = 394;
+      collided = true;
+    }
+  }
+
+  if (onRacewayBridge && nx > 548 && nx < 608) {
+    if (nz < -7.4) {
+      nz = -7.4;
+      collided = true;
+    } else if (nz > 7.4) {
+      nz = 7.4;
+      collided = true;
+    }
+  } else if (onRacewayPeninsula) {
+    if (nx < 611 && Math.abs(nz) > 7.4) {
+      nx = 611;
+      collided = true;
+    }
+    if (nx > 778) {
+      nx = 778;
+      collided = true;
+    }
+    if (nz < -148) {
+      nz = -148;
+      collided = true;
+    }
+    if (nz > 208) {
+      nz = 208;
+      collided = true;
+    }
+  }
 
   if (currentY >= 2.2 && Math.abs(nx) <= 410 && Math.abs(nz - HIGHWAY_Z) <= 11.5) {
     if (nz < HIGHWAY_Z - 7.3) {

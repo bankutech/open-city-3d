@@ -1,9 +1,9 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { CivicKind, CivicLot } from '../config/civicLots';
+import { AirplaneModel } from './CityFacilities';
 
-// Materials are cached at module scope so each kind reuses them instead of
-// creating new ones on every mount.
 const matCache = new Map<string, THREE.MeshStandardMaterial>();
 function mat(color: string, roughness = 0.8, metalness = 0, emissive?: string, opacity?: number): THREE.MeshStandardMaterial {
   const key = `${color}|${roughness}|${metalness}|${emissive ?? ''}|${opacity ?? 1}`;
@@ -85,7 +85,6 @@ function Sign({ x, y, z, w, h, text, bg, fg }: { x: number; y: number; z: number
   );
 }
 
-/** Parking apron in front of every lot, drawn on the -Z side. */
 function Apron({ lot }: { lot: CivicLot }) {
   const frontZ = lot.blockZ - lot.depth / 2;
   return (
@@ -118,7 +117,6 @@ function Body({ lot, h, color, roof = 'flat' }: { lot: CivicLot; h: number; colo
   );
 }
 
-/** Glass storefront band across the front wall. */
 function Storefront({ lot, y = 2.4, h = 3.6 }: { lot: CivicLot; y?: number; h?: number }) {
   const frontZ = lot.blockZ - lot.depth / 2;
   return (
@@ -336,6 +334,7 @@ function ShellFor({ lot }: { lot: CivicLot }) {
           <Boxes items={[{ x: x - 20, y: 14, z, w: 6, h: 12, d: 6, m: mat('#e4e8ee') }]} />
           <Cylinders items={[{ x: x + 22, y: 20, z: z + 2, r: 2.4, h: 40, m: mat('#e8ecf1', 0.6), seg: 20 }, { x: x + 22, y: 41, z: z + 2, r: 4, h: 3, m: GLASS, seg: 20 }]} />
           <Sign x={x} y={9} z={frontZ - 0.25} w={30} h={2.8} text="DEPARTURES" bg="#0d1b2a" fg="#f6c343" />
+          <AirportAirplanes x={x} z={z} />
         </group>
       );
     case 'parking-garage': {
@@ -343,11 +342,31 @@ function ShellFor({ lot }: { lot: CivicLot }) {
       return (
         <group>
           <Apron lot={lot} />
-          {Array.from({ length: levels }, (_, i) => (
-            <Boxes key={i} items={[{ x, y: 1.6 + i * 3.1, z, w: lot.width - 6, h: 0.35, d: lot.depth - 6, m: CONCRETE }]} />
-          ))}
-          <Boxes items={[{ x: x - lot.width / 2 + 3, y: 8, z: z, w: 0.6, h: 16, d: lot.depth - 6, m: TRIM }, { x: x + lot.width / 2 - 3, y: 8, z, w: 0.6, h: 16, d: lot.depth - 6, m: TRIM }]} />
-          <Sign x={x} y={15.4} z={frontZ - 0.25} w={26} h={2.4} text="PARKING" bg="#1d4ed8" fg="#ffffff" />
+          <mesh position={[x, 0.15, z]} material={ASPHALT} receiveShadow>
+            <boxGeometry args={[lot.width - 4, 0.3, lot.depth - 4]} />
+          </mesh>
+          {Array.from({ length: levels }, (_, i) => {
+            const ly = (i + 1) * 3.2;
+            return (
+              <group key={i}>
+                <Boxes items={[
+                  { x, y: ly - 0.18, z, w: lot.width - 5, h: 0.38, d: lot.depth - 5, m: CONCRETE },
+                  { x, y: ly + 0.45, z: z - (lot.depth - 5.4) / 2, w: lot.width - 5, h: 1.0, d: 0.45, m: mat('#c8c4b8', 0.85) },
+                  { x, y: ly + 0.45, z: z + (lot.depth - 5.4) / 2, w: lot.width - 5, h: 1.0, d: 0.45, m: mat('#c8c4b8', 0.85) },
+                ]} />
+              </group>
+            );
+          })}
+          <Boxes items={[
+            { x: x - lot.width / 2 + 2.8, y: 8.4, z, w: 0.9, h: 16.8, d: lot.depth - 5, m: TRIM },
+            { x: x + lot.width / 2 - 2.8, y: 8.4, z, w: 0.9, h: 16.8, d: lot.depth - 5, m: TRIM },
+            { x: x - lot.width / 2 + 2.8, y: 8.5, z: z - lot.depth / 2 + 2.8, w: 1.4, h: 17, d: 1.4, m: TRIM },
+            { x: x + lot.width / 2 - 2.8, y: 8.5, z: z - lot.depth / 2 + 2.8, w: 1.4, h: 17, d: 1.4, m: TRIM },
+            { x: x - lot.width / 2 + 2.8, y: 8.5, z: z + lot.depth / 2 - 2.8, w: 1.4, h: 17, d: 1.4, m: TRIM },
+            { x: x + lot.width / 2 - 2.8, y: 8.5, z: z + lot.depth / 2 - 2.8, w: 1.4, h: 17, d: 1.4, m: TRIM },
+            { x: x - lot.width * 0.26, y: 9.2, z, w: 6.2, h: 18.4, d: 6.2, m: CONCRETE },
+          ]} />
+          <Sign x={x} y={16.5} z={frontZ + 2.1} w={26} h={2.4} text="PARKING" bg="#1d4ed8" fg="#ffffff" />
         </group>
       );
     }
@@ -368,7 +387,47 @@ function ShellFor({ lot }: { lot: CivicLot }) {
   }
 }
 
-/** Renders the exterior for any non-grocery civic lot. */
+function AirportAirplanes({ x, z }: { x: number; z: number }) {
+  const skyPlaneRef = useRef<THREE.Group>(null);
+
+  useFrame((state) => {
+    const g = skyPlaneRef.current;
+    if (!g) return;
+    const t = state.clock.elapsedTime * 0.24;
+    const radius = 58;
+    const px = x + Math.cos(t) * radius;
+    const pz = z + 8 + Math.sin(t) * radius;
+    const py = 34 + Math.sin(t * 2) * 2.2;
+    g.position.set(px, py, pz);
+    g.rotation.y = -t - Math.PI / 2;
+  });
+
+  return (
+    <group>
+      
+      <group position={[x - 36, 0.16, z + 3]} rotation={[0, -Math.PI / 2, 0]}>
+        <AirplaneModel scale={0.58} livery="#0284c7" withGear />
+      </group>
+      <mesh position={[x - 31.2, 3.3, z + 1]} material={mat('#dbeafe', 0.35, 0.4)} castShadow>
+        <boxGeometry args={[7.2, 2.0, 2.2]} />
+      </mesh>
+      
+      <group position={[x + 36, 0.16, z + 2]} rotation={[0, Math.PI / 2, 0]}>
+        <AirplaneModel scale={0.56} livery="#e11d48" withGear />
+      </group>
+      <mesh position={[x + 31.2, 3.3, z + 1]} material={mat('#dbeafe', 0.35, 0.4)} castShadow>
+        <boxGeometry args={[7.2, 2.0, 2.2]} />
+      </mesh>
+      
+      <group ref={skyPlaneRef} position={[x + 58, 34, z + 8]}>
+        <group rotation={[0.24, 0, 0.03]}>
+          <AirplaneModel scale={0.95} livery="#0284c7" withGear={false} />
+        </group>
+      </group>
+    </group>
+  );
+}
+
 export function CivicKindShell({ lot }: { lot: CivicLot }) {
   return <ShellFor lot={lot} />;
 }

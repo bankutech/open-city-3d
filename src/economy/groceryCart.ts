@@ -1,6 +1,5 @@
 import { GROCERY_TAX_RATE, findGroceryProduct, type GroceryProduct } from './groceryCatalog';
 
-/** basket: product id -> quantity. Only positive integers are stored. */
 export type Basket = Record<string, number>;
 export type Inventory = Record<string, number>;
 
@@ -61,7 +60,6 @@ export type CheckoutResult =
   | { ok: true; receipt: Receipt; cashCents: number; inventory: Inventory }
   | { ok: false; reason: 'empty-basket' | 'insufficient-funds'; shortfallCents?: number };
 
-/** Pure checkout: validates funds, deducts the total, moves basket items into inventory. */
 export function checkout(
   basket: Basket,
   cashCents: number,

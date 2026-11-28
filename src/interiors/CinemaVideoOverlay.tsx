@@ -2,10 +2,6 @@ import { useEffect, useMemo, useRef } from 'react';
 import { FEATURED_CINEMA_MOVIE } from '../config/destinations';
 import { useGameStore } from '../store/useGameStore';
 
-/**
- * Pure DOM overlay mounting the YouTube feature presentation iframe inside #cinema-video-layer
- * (strictly outside the R3F <Canvas> reconciler) while CinemaScreen drives its projected bounds.
- */
 export function CinemaVideoOverlay() {
   const activeInteriorId = useGameStore((s) => s.activeInteriorId);
   const cinemaCurtainsOpen = useGameStore((s) => s.cinemaCurtainsOpen);
@@ -27,13 +23,11 @@ export function CinemaVideoOverlay() {
     !websiteOverlay &&
     !activeExhibit;
 
-  // Pick initial embed URL per mount so live mute/unmute toggles use postMessage without reloading
   const initialSrc = useMemo(
     () =>
       useGameStore.getState().cinemaMuted
         ? FEATURED_CINEMA_MOVIE.embedMutedLoopUrl
         : FEATURED_CINEMA_MOVIE.embedLoopUrl,
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [showLiveYoutube],
   );
 
@@ -52,7 +46,6 @@ export function CinemaVideoOverlay() {
         );
       }
     } catch {
-      // Ignore cross-origin postMessage errors if player is not initialized yet
     }
   };
 

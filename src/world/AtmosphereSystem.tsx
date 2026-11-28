@@ -45,10 +45,8 @@ const SKY_KEYFRAMES: readonly SkyKeyframe[] = [
   { hour: 24.0, zenith: '#030712', midSky: '#081226', horizon: '#12203b', sunColor: '#6f8ec9', sunIntensity: 0.24, nightFactor: 1.0, warmthFactor: 0.0 },
 ];
 
-/** Computes continuous solar direction (East -> South coastal arc -> West). */
 export function computeSunDirection(hour: number, target = new THREE.Vector3()): THREE.Vector3 {
   const h = ((hour % 24) + 24) % 24;
-  // Sunrise ~05:30 to Sunset ~19:00
   const span = (h - 5.5) / 13.5;
   if (span >= -0.08 && span <= 1.08) {
     const theta = span * Math.PI;
@@ -57,7 +55,6 @@ export function computeSunDirection(hour: number, target = new THREE.Vector3()):
     const z = 0.36 + Math.sin(theta) * 0.14;
     return target.set(x, y, z).normalize();
   }
-  // Moonlight arc during night hours
   const nightSpan = h < 5.5 ? (h + 5.0) / 10.5 : (h - 19.0) / 10.5;
   const moonTheta = Math.max(0.15, Math.min(Math.PI - 0.15, nightSpan * Math.PI));
   return target.set(-Math.cos(moonTheta) * 0.65, Math.sin(moonTheta) * 0.58 + 0.14, 0.45).normalize();
@@ -128,7 +125,6 @@ export function getAtmospherePalette(hour: number, weather: WeatherType): TimePa
   };
 }
 
-/** Live atmosphere snapshot read cleanly by TerrainAndRoads Ocean Shader without React re-renders. */
 export const liveAtmosphere = {
   sunDir: new THREE.Vector3(-0.92, 0.16, 0.36).normalize(),
   horizon: new THREE.Color('#ff6a45'),
@@ -230,28 +226,24 @@ export function AtmosphereSystem() {
           vec3 dir = normalize(vWorldDir);
           float h = clamp(dir.y, 0.0, 1.0);
 
-          // Rich 3-stop atmospheric sky gradient
           vec3 lowerMix = mix(uHorizon, uMidSky, smoothstep(0.0, 0.24, h));
           vec3 sky = mix(lowerMix, uZenith, smoothstep(0.18, 0.85, h));
 
           vec3 sDir = normalize(uSunDir);
           float sunDot = max(dot(dir, sDir), 0.0);
 
-          // Wide horizon sunrise/sunset Rayleigh scattering glow
           vec2 dirHoriz = normalize(dir.xz + vec2(1e-5));
           vec2 sunHoriz = normalize(sDir.xz + vec2(1e-5));
           float azMatch = max(dot(dirHoriz, sunHoriz), 0.0);
           float horizonBand = pow(azMatch, 2.2) * exp(-h * 7.0) * (0.28 + 0.72 * uWarmth);
           sky += uSunColor * horizonBand * (1.0 - uNight * 0.75) * 0.65;
 
-          // Solar / lunar disc & golden atmospheric corona
           float corona = pow(sunDot, 7.0) * (0.36 + 0.34 * uWarmth) * (1.0 - uNight * 0.72);
           float aureole = pow(sunDot, 42.0) * (0.55 + 0.45 * uWarmth) * (1.0 - uNight * 0.7);
           float disc = smoothstep(0.9985, 0.99945, sunDot) * smoothstep(-0.08, 0.04, sDir.y);
           vec3 orbTint = mix(uSunColor, vec3(0.86, 0.92, 1.0), uNight);
           sky += orbTint * (corona + aureole + disc * (2.6 - uNight * 1.4));
 
-          // Multi-layered clouds with fiery sunrise/sunset underlighting
           if (dir.y > 0.025) {
             vec2 uv = dir.xz / (dir.y + 0.17) * 0.88 + vec2(uTime * 0.007, uTime * 0.003);
             float n = fbm(uv * 1.35);
@@ -264,7 +256,6 @@ export function AtmosphereSystem() {
             sky = mix(sky, cloudShade, cloudMask * 0.74);
           }
 
-          // Twinkling night starfield
           if (uNight > 0.25 && dir.y > 0.1) {
             vec2 starCell = floor(dir.xz / (dir.y + 0.2) * 155.0);
             float st = hash(starCell);
@@ -337,7 +328,6 @@ export function AtmosphereSystem() {
     }
 
     computeSunDirection(store.timeOfDay, SUN_DIR);
-    // Keep shadow directional light slightly above grazing angles for smooth crisp shadows
     LIGHT_DIR.copy(SUN_DIR);
     if (LIGHT_DIR.y < 0.14) {
       LIGHT_DIR.y = 0.14;
@@ -408,7 +398,6 @@ export function AtmosphereSystem() {
       scene.fog.density = fogDensityBase * distFactor;
     }
 
-    // Keep setTimeOfDay referenced safely for closure typing
     void setTimeOfDay;
   });
 

@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import { BUILDING_DESTINATIONS } from '../config/destinations';
+import { ALL_CITY_PLACES, getCityPlaceById } from '../config/cityPlaces';
 import { DREAM_HOUSE_ROOMS } from '../config/dreamHouseData';
 import { CINEMA_QUICK_SPOTS } from '../interiors/cinemaLayout';
 import { UNIVERSITY_FLOORS, type UniversityFloorId } from '../interiors/university/universityConfig';
@@ -117,6 +118,11 @@ export function HUD() {
   const setAutoTimeCycle = useGameStore((s) => s.setAutoTimeCycle);
   const setSyncRealTime = useGameStore((s) => s.setSyncRealTime);
   const fps = useGameStore((s) => s.fps);
+  const playerCash = useGameStore((s) => s.playerCash);
+  const wantedLevel = useGameStore((s) => s.wantedLevel);
+  const policePursuitActive = useGameStore((s) => s.policePursuitActive);
+  const pursuitAlert = useGameStore((s) => s.pursuitAlert);
+  const clearWanted = useGameStore((s) => s.clearWanted);
   void fps;
   const cameraPerspective = useGameStore((s) => s.cameraPerspective);
   const activePrompt = useGameStore((s) => s.activePrompt);
@@ -250,6 +256,17 @@ export function HUD() {
             ctx.stroke();
           }
 
+          for (const p of ALL_CITY_PLACES) {
+            if (p.source === 'landmark') continue;
+            const mx = toMapX(p.position[0]);
+            const my = toMapY(p.position[2]);
+            if (Math.abs(mx) > W * 0.6 || Math.abs(my) > H * 0.6) continue;
+            ctx.fillStyle = p.accentColor;
+            ctx.beginPath();
+            ctx.arc(mx, my, p.id === s.gpsDestinationId ? 4.8 : 2.1, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
           for (const d of BUILDING_DESTINATIONS) {
             const mx = toMapX(d.position[0]);
             const my = toMapY(d.position[2]);
@@ -332,7 +349,8 @@ export function HUD() {
   const { clockWithSec, label: timeLabel } = formatClock24h(timeOfDay);
   const districtMeta = DISTRICT_INFO[currentDistrict];
   const activeDest = BUILDING_DESTINATIONS.find((d) => d.id === activeInteriorId);
-  const gpsDest = BUILDING_DESTINATIONS.find((d) => d.id === gpsDestinationId);
+  const gpsPlace = getCityPlaceById(gpsDestinationId);
+  const gpsDestLabel = gpsPlace?.landmarkDest?.signText ?? gpsPlace?.name;
   const activeVehicle = activeVehicleId ? vehicles[activeVehicleId] : null;
   const speedBarPct = Math.min(100, Math.round((vehicleSpeedKmh / 160) * 100));
   const stationMeta = getStationMeta(musicStation);
@@ -358,7 +376,7 @@ export function HUD() {
         <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-[#05080e]/90 backdrop-blur-md">
           <div className="border-l-2 border-[#ffc23a] pl-5 text-left">
             <div className="font-mono-hud text-[11px] font-medium tracking-[0.26em] text-[#ffc23a] uppercase">
-              OPENCITY // TRANSIT
+              FREECITY // TRANSIT
             </div>
             <div className="font-display mt-1 text-2xl font-bold tracking-[0.12em] text-white uppercase sm:text-3xl">
               {transitionLabel}
@@ -433,8 +451,40 @@ export function HUD() {
                   <Sparkles className="h-3 w-3 text-[#ffc23a]" />
                   {visitedLandmarks.length}/11 · {collectedTokens.length}/8
                 </span>
+                <span className="hidden items-center gap-1 text-emerald-300 sm:inline-flex">
+                  <span className="text-white/25">//</span>
+                  ${playerCash.toLocaleString()}
+                </span>
               </div>
             </div>
+
+            {policePursuitActive && (
+              <div
+                role="status"
+                aria-label="FreeCity PD Pursuit Status"
+                className="hud-arch pointer-events-auto flex flex-wrap items-center gap-2 border-l-2 border-l-rose-500 bg-rose-950/85 px-2.5 py-1.5 text-[10px] text-rose-100"
+              >
+                <span className="font-mono-hud animate-pulse font-bold tracking-wider text-rose-300 uppercase">
+                  {'★'.repeat(wantedLevel)}
+                  {'☆'.repeat(Math.max(0, 3 - wantedLevel))} WANTED
+                </span>
+                <span className="font-mono-hud text-[9px] text-white/90 uppercase">
+                  {pursuitAlert ?? 'FREECITY PD IN PURSUIT'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (playerCash >= 500) {
+                      useGameStore.setState((s) => ({ playerCash: Math.max(0, s.playerCash - 500) }));
+                      clearWanted(false);
+                    }
+                  }}
+                  className="font-mono-hud rounded-[2px] border border-white/25 bg-white/10 px-1.5 py-0.5 text-[9px] font-bold text-white uppercase hover:bg-white/20"
+                >
+                  Pay Bail $500
+                </button>
+              </div>
+            )}
 
             <button
               type="button"
@@ -667,7 +717,7 @@ export function HUD() {
                 <button
                   type="button"
                   onClick={() => setMapOpen(true)}
-                  title="Open City Map (M)"
+                  title="FreeCity Map (M)"
                   className="font-mono-hud game-btn !px-2 text-[11px] font-medium tracking-[0.1em] uppercase sm:!px-3"
                 >
                   <MapIcon className="h-4 w-4 text-[#ffc23a] sm:h-3.5 sm:w-3.5" />
@@ -985,11 +1035,11 @@ export function HUD() {
                   M
                 </div>
               </div>
-              {gpsDest && (
+              {gpsPlace && gpsDestLabel && (
                 <div className="font-mono-hud mt-1.5 hidden items-center justify-between gap-2 border-t border-white/10 px-1 pt-1 text-[10px] md:flex">
                   <span className="flex items-center gap-1 truncate font-semibold text-[#ffc23a]">
                     <Compass className="h-3 w-3 shrink-0" />
-                    <span className="max-w-[84px] truncate">{gpsDest.signText}</span>
+                    <span className="max-w-[84px] truncate">{gpsDestLabel}</span>
                   </span>
                   <span className="tabular-nums text-slate-300">
                     {gpsDistanceMeters}m · {gpsEtaSeconds}s

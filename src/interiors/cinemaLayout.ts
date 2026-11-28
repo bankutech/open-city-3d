@@ -18,8 +18,6 @@ export interface CinemaTierRow {
   seatXs: readonly number[];
 }
 
-// 12 seats per standard row: 2 outer-left + 4 center-left + 4 center-right + 2 outer-right
-// Creates a genuine center aisle (|x| <= 1.55) and twin side stepped aisles (7.2 <= |x| <= 9.2)
 const STANDARD_SEAT_XS = [
   -11.6, -10.2,
   -6.3, -5.0, -3.7, -2.4,
@@ -27,7 +25,6 @@ const STANDARD_SEAT_XS = [
   10.2, 11.6,
 ] as const;
 
-// 10 wider luxury VIP recliners in top balcony row
 const VIP_SEAT_XS = [
   -11.4, -9.8,
   -6.0, -4.2, -2.4,
@@ -35,7 +32,6 @@ const VIP_SEAT_XS = [
   9.8, 11.4,
 ] as const;
 
-// 8 standard rows (96 seats) + 1 VIP balcony row (10 seats) = 106 total seats
 export const CINEMA_ROWS: readonly CinemaTierRow[] = [
   { index: 0, label: 'ROW A', vip: false, zMin: -11.4, zMax: -9.2, seatZ: -9.85, standZ: -10.8, y: 0.0, seatXs: STANDARD_SEAT_XS },
   { index: 1, label: 'ROW B', vip: false, zMin: -9.2, zMax: -7.0, seatZ: -7.65, standZ: -8.6, y: 0.32, seatXs: STANDARD_SEAT_XS },
@@ -63,7 +59,6 @@ export interface CinemaPatronSpec {
   headOffset: number;
 }
 
-// 14 seated audience patrons scattered naturally across rows while leaving ~92 seats open for the player
 export const CINEMA_OCCUPIED_PATRONS: readonly CinemaPatronSpec[] = [
   { row: 0, col: 3, jacket: '#1e3a5f', shirt: '#e2e8f0', hair: '#1c1917', hasPopcorn: false, headOffset: 0.05 },
   { row: 1, col: 7, jacket: '#4c1d95', shirt: '#f8fafc', hair: '#292524', hasPopcorn: true, headOffset: -0.06 },
@@ -85,7 +80,6 @@ export function isPatronOccupiedSeat(row: number, col: number): boolean {
   return CINEMA_OCCUPIED_PATRONS.some((p) => p.row === row && p.col === col);
 }
 
-// Giant curved 16:9 IMAX screen dimensions (19.2m x 10.8m) centered high on the front wall
 export const CINEMA_SCREEN_WIDTH = 19.2;
 export const CINEMA_SCREEN_HEIGHT = 10.8;
 export const CINEMA_SCREEN_CENTER_Y = 6.2;
@@ -99,14 +93,9 @@ export const CINEMA_QUICK_SPOTS = [
   { id: 'vip', label: 'VIP ROW J', pos: [2.4, 2.56, 6.65] as [number, number, number], yaw: Math.PI, seatId: 'cinema-8-5' },
 ] as const;
 
-/**
- * Returns the exact floor height in meters at (x, z) inside Grand Cinema so walking along
- * the sloped center/side stepped aisles, flat seating tiers, rear grand stairs, and raised stage is seamless.
- */
 export function getCinemaFloorY(x: number, z: number): number {
   const absX = Math.abs(x);
 
-  // Stage platform & front apron steps
   if (z <= -18.8 && absX <= 13.6) {
     return 0.56;
   }
@@ -115,35 +104,28 @@ export function getCinemaFloorY(x: number, z: number): number {
     return Math.max(0, Math.min(0.56, t * 0.56));
   }
 
-  // Outer flat side poster galleries stay at ground level y = 0
   if (absX > CINEMA_BOWL_HALF_W) {
     return 0;
   }
 
-  // Grand Entry Lobby & Concessions Promenade
   if (z >= 13.6) {
     return 0;
   }
 
-  // Rear grand entry staircases (z = 9.4..13.6) climbing 0.0 -> 2.56m
   if (z >= 9.4 && z < 13.6) {
     const t = Math.max(0, Math.min(1, (13.6 - z) / (13.6 - 9.4)));
     return t * CINEMA_TOP_TIER_Y;
   }
 
-  // Top rear cross-aisle landing
   if (z >= CINEMA_BOWL_Z_MAX && z < 9.4) {
     return CINEMA_TOP_TIER_Y;
   }
 
-  // Stepped auditorium bowl (-11.4 <= z < 9.0)
   if (z >= CINEMA_BOWL_Z_MIN && z < CINEMA_BOWL_Z_MAX) {
-    // Center stepped aisle (|x| <= 1.55) and twin side stepped aisles (7.2 <= |x| <= 9.2)
     if (absX <= 1.55 || (absX >= 7.2 && absX <= 9.2)) {
       const t = Math.max(0, Math.min(1, (z - CINEMA_BOWL_Z_MIN) / (CINEMA_BOWL_Z_MAX - CINEMA_BOWL_Z_MIN)));
       return t * CINEMA_TOP_TIER_Y;
     }
-    // Flat seating tier platforms per row
     for (const row of CINEMA_ROWS) {
       if (z >= row.zMin && z < row.zMax) {
         return row.y;
@@ -155,7 +137,6 @@ export function getCinemaFloorY(x: number, z: number): number {
   return 0;
 }
 
-/** Computes an upward viewing pitch angle (in radians) from a seat eye position toward the cinema screen center. */
 export function computeCinemaScreenPitch(eyeY: number, seatZ: number): number {
   const dz = Math.max(2.5, seatZ - CINEMA_SCREEN_Z);
   const dy = CINEMA_SCREEN_CENTER_Y - eyeY;

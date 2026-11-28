@@ -17,9 +17,14 @@ import {
   SIDEWALK_OUTER,
   STREET_CORRIDOR_WIDTH,
   WATER_START_Z,
+  getRacewayLoopPoints,
   getSurfaceHeight,
+  RACEWAY_PENINSULA_BOUNDS,
+  WEST_AIRPORT_BOUNDS,
+  WEST_AIRPORT_BRIDGES,
   sampleSmoothCoastline,
 } from '../config/cityLayout';
+import { AirplaneModel } from './CityFacilities';
 import { useGameStore } from '../store/useGameStore';
 import { paintAndTransformGeometry } from './architectureGeo';
 import { getCityTextures } from './textures';
@@ -53,9 +58,14 @@ export function TerrainAndRoads() {
     const rough = textures.asphaltRoughness.clone();
     rough.repeat.set(1.2, 6);
     rough.needsUpdate = true;
+    const nrm = textures.asphaltNormalMap.clone();
+    nrm.repeat.set(1.2, 6);
+    nrm.needsUpdate = true;
     return new THREE.MeshStandardMaterial({
       map,
       roughnessMap: rough,
+      normalMap: nrm,
+      normalScale: new THREE.Vector2(0.55, 0.55),
       roughness: 0.86,
       metalness: 0.08,
     });
@@ -68,11 +78,19 @@ export function TerrainAndRoads() {
     const rough = textures.asphaltRoughness.clone();
     rough.repeat.set(1.2, 1.0);
     rough.needsUpdate = true;
+    const nrm = textures.asphaltNormalMap.clone();
+    nrm.repeat.set(1.2, 1.0);
+    nrm.needsUpdate = true;
     return new THREE.MeshStandardMaterial({
       map,
       roughnessMap: rough,
+      normalMap: nrm,
+      normalScale: new THREE.Vector2(0.55, 0.55),
       roughness: 0.86,
       metalness: 0.08,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
     });
   }, [textures]);
 
@@ -80,9 +98,11 @@ export function TerrainAndRoads() {
     return () => {
       roadMaterial.map?.dispose();
       roadMaterial.roughnessMap?.dispose();
+      roadMaterial.normalMap?.dispose();
       roadMaterial.dispose();
       interRoadMaterial.map?.dispose();
       interRoadMaterial.roughnessMap?.dispose();
+      interRoadMaterial.normalMap?.dispose();
       interRoadMaterial.dispose();
     };
   }, [roadMaterial, interRoadMaterial]);
@@ -183,10 +203,10 @@ export function TerrainAndRoads() {
     [],
   );
 
-  const segmentLen = BLOCK_STEP - ROAD_WIDTH; // 105 m roadway between intersections
-  const halfRoad = ROAD_WIDTH * 0.5; // 7.5 m
-  const corridorHalf = STREET_CORRIDOR_WIDTH * 0.5; // 11.0 m
-  const walkStripWidth = corridorHalf - halfRoad; // 3.5 m dedicated walking sidewalk flanking every street
+  const segmentLen = BLOCK_STEP - ROAD_WIDTH;
+  const halfRoad = ROAD_WIDTH * 0.5;
+  const corridorHalf = STREET_CORRIDOR_WIDTH * 0.5;
+  const walkStripWidth = corridorHalf - halfRoad;
 
   const {
     roadNSMatrices,
@@ -208,11 +228,9 @@ export function TerrainAndRoads() {
     const cMats: THREE.Matrix4[] = [];
     const dummy = new THREE.Object3D();
 
-    // 1. Raised city block platforms (clipped cleanly at waterfront boardwalk edge z = 521)
     for (const bx of BLOCK_COORDS) {
       for (const bz of BLOCK_COORDS) {
         if (bz > 420) {
-          // Waterfront blocks stop cleanly at z = 521 (just north of boardwalk z = 526)
           dummy.position.set(bx, SIDEWALK_HEIGHT * 0.5, 476);
           dummy.rotation.set(0, 0, 0);
           dummy.scale.set(SIDEWALK_OUTER * 2, SIDEWALK_HEIGHT, 90);
@@ -226,7 +244,6 @@ export function TerrainAndRoads() {
       }
     }
 
-    // 2. Discrete asphalt street segments & intersection squares (no giant asphalt apron!)
     const ewRoadCoords = ROAD_COORDS.filter((rz) => rz <= 420);
 
     for (const rx of ROAD_COORDS) {
@@ -261,18 +278,16 @@ export function TerrainAndRoads() {
       }
     }
 
-    // 3. Dedicated pedestrian sidewalks ("streets for walking") & curbs flanking every roadway
     const curbWidth = 0.3;
     const curbHeight = SIDEWALK_HEIGHT + 0.04;
     const stripCenterOffset = halfRoad + walkStripWidth * 0.5;
     const curbCenterOffset = halfRoad + curbWidth * 0.5;
-    const blockSidewalkSpan = SIDEWALK_OUTER * 2; // 98 m along each block between intersection corners
+    const blockSidewalkSpan = SIDEWALK_OUTER * 2;
 
     for (const rx of ROAD_COORDS) {
       for (const bz of BLOCK_COORDS) {
         if (bz > 420) continue;
         for (const side of [-1, 1]) {
-          // Skip outer west/east sides? No — keep outer sidewalk along -540/+540 so perimeter roads also have walking paths!
           dummy.position.set(rx + side * stripCenterOffset, SIDEWALK_HEIGHT * 0.5, bz);
           dummy.rotation.set(0, 0, 0);
           dummy.scale.set(walkStripWidth, SIDEWALK_HEIGHT, blockSidewalkSpan);
@@ -306,7 +321,6 @@ export function TerrainAndRoads() {
       }
     }
 
-    // Intersection sidewalk corner aprons (connect N-S and E-W sidewalks around every corner)
     for (const rx of ROAD_COORDS) {
       for (const rz of ewRoadCoords) {
         for (const sx of [-1, 1]) {
@@ -325,7 +339,6 @@ export function TerrainAndRoads() {
       }
     }
 
-    // Waterfront pedestrian promenade walkways connecting Ocean Drive (z = 420) down to the Boardwalk (z = 526)
     for (const rx of ROAD_COORDS) {
       if (rx === -300 || Math.abs(rx) > 420) continue;
       dummy.position.set(rx, SIDEWALK_HEIGHT * 0.5, 474);
@@ -335,7 +348,6 @@ export function TerrainAndRoads() {
       swMats.push(dummy.matrix.clone());
     }
 
-    // 4. Center double yellow dashes strictly inside actual road corridors
     for (const rx of ROAD_COORDS) {
       for (let i = 0; i < ewRoadCoords.length - 1; i++) {
         const zStart = ewRoadCoords[i] + 15;
@@ -368,7 +380,6 @@ export function TerrainAndRoads() {
       }
     }
 
-    // 5. Zebra crosswalks + stop bars fitting neatly across the 15 m carriageway at intersections
     for (const rx of ROAD_COORDS) {
       for (const rz of ewRoadCoords) {
         for (let s = -5.4; s <= 5.4; s += 2.7) {
@@ -387,7 +398,6 @@ export function TerrainAndRoads() {
             cMats.push(dummy.matrix.clone());
           }
         }
-        // White intersection stop bars ahead of crosswalks on the right-hand approach lane
         for (const dir of [-1, 1]) {
           dummy.position.set(rx - dir * 3.4, 0.052, rz + dir * 12.2);
           dummy.rotation.set(-Math.PI / 2, 0, 0);
@@ -404,9 +414,8 @@ export function TerrainAndRoads() {
       }
     }
 
-    // Highway 1 dashed centerline & edge markings along elevated deck + East Bay bridge
     for (let hx = -300; hx <= 900; hx += 16) {
-      const hy = Math.abs(hx) <= 308 ? HIGHWAY_HEIGHT + 0.03 : hx > 540 ? 2.68 : -1;
+      const hy = Math.abs(hx) <= 308 ? HIGHWAY_HEIGHT + 0.03 : hx >= 608 ? 2.68 : -1;
       if (hy < 0) continue;
       dummy.position.set(hx, hy, HIGHWAY_Z);
       dummy.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
@@ -497,7 +506,6 @@ export function TerrainAndRoads() {
     return merged;
   }, []);
 
-  // Taper beach ends cleanly inward inside the sculpted island shoreline so no sharp corners poke into the sea
   const sculptedBeachGeo = useMemo(() => {
     const geo = new THREE.PlaneGeometry(1020, 74, 96, 6);
     geo.rotateX(-Math.PI / 2);
@@ -596,7 +604,7 @@ export function TerrainAndRoads() {
       const shape = new THREE.Shape();
       poly.forEach(([wx, wz], idx) => {
         const sx = wx * scaleFactor;
-        const sy = -wz * scaleFactor; // rotateX(-PI/2) maps shape (x, y) -> world (x, 0, -y)
+        const sy = -wz * scaleFactor;
         if (idx === 0) shape.moveTo(sx, sy);
         else shape.lineTo(sx, sy);
       });
@@ -667,7 +675,7 @@ export function TerrainAndRoads() {
     () =>
       Array.from({ length: 14 }, (_, i) => {
         const a = 0.14 + (i / 13) * (Math.PI - 0.28);
-        if (Math.abs(a - Math.PI * 0.5) < 0.22) return null; // Yacht channel opening
+        if (Math.abs(a - Math.PI * 0.5) < 0.22) return null;
         return a;
       }).filter((v): v is number => v !== null),
     [],
@@ -675,15 +683,15 @@ export function TerrainAndRoads() {
 
   return (
     <group>
-      {/* Sculpted Island Peninsula Upland Grass + Organic Sandy Coastal Shoreline */}
+      
       <mesh position={[0, -0.02, 0]} geometry={sculptedCoastUplandGeo} receiveShadow>
-        <meshStandardMaterial map={textures.grassMap} color="#4d6d47" roughness={0.94} />
+        <meshStandardMaterial map={textures.grassMap} normalMap={textures.grassNormalMap} normalScale={[0.5, 0.5] as unknown as THREE.Vector2} color="#4d6d47" roughness={0.94} />
       </mesh>
       <mesh position={[0, -0.1, 0]} geometry={sculptedCoastSandGeo} receiveShadow>
-        <meshStandardMaterial map={textures.sandMap} roughness={0.92} />
+        <meshStandardMaterial map={textures.sandMap} normalMap={textures.sandNormalMap} normalScale={[0.4, 0.4] as unknown as THREE.Vector2} roughness={0.92} />
       </mesh>
 
-      {/* Southeast Tropical Islets offshore in Pacific Bay */}
+      
       {OFFSHORE_ISLETS.map((isl, idx) => (
         <group key={`islet-${idx}`} position={[isl.x, 0, isl.z]}>
           <mesh position={[0, -0.08, 0]} receiveShadow>
@@ -697,10 +705,10 @@ export function TerrainAndRoads() {
         </group>
       ))}
 
-      {/* Harbor Industrial NE concrete port quay & berths */}
+      
       <mesh position={[585, 0.08, -420]} receiveShadow castShadow>
         <boxGeometry args={[95, 0.9, 280]} />
-        <meshStandardMaterial color="#4a5360" roughness={0.86} />
+        <meshStandardMaterial color="#4a5360" normalMap={textures.concreteNormalMap} normalScale={[0.6, 0.6] as unknown as THREE.Vector2} roughnessMap={textures.concreteRoughness} roughness={0.86} />
       </mesh>
       {[-510, -420, -330].map((pz) => (
         <mesh key={`ind-quay-${pz}`} position={[652, 0.18, pz]} castShadow receiveShadow>
@@ -712,6 +720,8 @@ export function TerrainAndRoads() {
       <mesh position={[0, 0.0, BEACH_START_Z + 19]} geometry={sculptedBeachGeo} receiveShadow>
         <meshStandardMaterial
           map={textures.sandMap}
+          normalMap={textures.sandNormalMap}
+          normalScale={[0.4, 0.4] as unknown as THREE.Vector2}
           roughness={0.92}
           polygonOffset
           polygonOffsetFactor={-1}
@@ -724,7 +734,7 @@ export function TerrainAndRoads() {
         <meshStandardMaterial color="#676e77" roughness={0.92} metalness={0.05} />
       </instancedMesh>
 
-      {/* Full-surround Pacific Ocean around Open City Island & Bayview Key */}
+      
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.42, 180]}>
         <planeGeometry args={[4800, 4800, 72, 72]} />
         <shaderMaterial ref={oceanMatRef} args={[oceanShader]} transparent />
@@ -748,7 +758,7 @@ export function TerrainAndRoads() {
         </mesh>
       </group>
 
-      {/* Discrete Street Carriageways (15 m wide — no giant black asphalt apron) */}
+      
       <instancedMesh
         ref={roadNSRef}
         args={[undefined, roadMaterial, roadNSMatrices.length]}
@@ -774,7 +784,7 @@ export function TerrainAndRoads() {
         <boxGeometry args={[ROAD_WIDTH, 0.08, ROAD_WIDTH]} />
       </instancedMesh>
 
-      {/* Raised City Block Slabs */}
+      
       <instancedMesh
         ref={blockSlabRef}
         args={[undefined, undefined, blockMatrices.length]}
@@ -784,13 +794,15 @@ export function TerrainAndRoads() {
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial
           map={textures.sidewalkMap}
+          normalMap={textures.sidewalkNormalMap}
+          normalScale={[0.5, 0.5] as unknown as THREE.Vector2}
           bumpMap={textures.sidewalkBump}
           bumpScale={0.03}
           roughness={0.88}
         />
       </instancedMesh>
 
-      {/* Dedicated Pedestrian Sidewalk Streets & Corner Aprons */}
+      
       <instancedMesh
         ref={sidewalkStripRef}
         args={[undefined, undefined, sidewalkStripMatrices.length]}
@@ -800,6 +812,8 @@ export function TerrainAndRoads() {
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial
           map={textures.sidewalkMap}
+          normalMap={textures.sidewalkNormalMap}
+          normalScale={[0.45, 0.45] as unknown as THREE.Vector2}
           bumpMap={textures.sidewalkBump}
           bumpScale={0.025}
           color="#b2b8be"
@@ -807,7 +821,7 @@ export function TerrainAndRoads() {
         />
       </instancedMesh>
 
-      {/* Raised Stone Curbs separating vehicles from walking streets */}
+      
       <instancedMesh
         ref={curbRef}
         args={[undefined, undefined, curbMatrices.length]}
@@ -818,7 +832,7 @@ export function TerrainAndRoads() {
         <meshStandardMaterial color="#7d858f" roughness={0.85} />
       </instancedMesh>
 
-      {/* Road Centerlines */}
+      
       <instancedMesh ref={dashRef} args={[undefined, undefined, dashMatrices.length]} frustumCulled={false}>
         <planeGeometry args={[1, 1]} />
         <meshStandardMaterial
@@ -830,7 +844,7 @@ export function TerrainAndRoads() {
         />
       </instancedMesh>
 
-      {/* Zebra Crosswalks */}
+      
       <instancedMesh ref={crosswalkRef} args={[undefined, undefined, crosswalkMatrices.length]} frustumCulled={false}>
         <planeGeometry args={[1, 1]} />
         <meshStandardMaterial
@@ -842,13 +856,13 @@ export function TerrainAndRoads() {
         />
       </instancedMesh>
 
-      {/* Oceanfront Timber Boardwalk (clipped inside curved coast) */}
+      
       <mesh position={[0, 0.28, 526]} receiveShadow>
         <boxGeometry args={[920, 0.25, 10]} />
-        <meshStandardMaterial color="#6e543d" roughness={0.86} />
+        <meshStandardMaterial map={textures.woodMap} normalMap={textures.woodNormalMap} normalScale={[0.5, 0.5] as unknown as THREE.Vector2} roughness={0.82} />
       </mesh>
 
-      {/* Curved Oceanfront Marina Basin Breakwater Seawall (x = 55..305, z = 552..715) */}
+      
       <group position={[180, 0.35, 556]}>
         {marinaSeawallAngles.map((a, idx) => {
           const rx = Math.cos(a) * 144;
@@ -870,9 +884,9 @@ export function TerrainAndRoads() {
         </mesh>
       </group>
 
-      {/* Animated Oceanfront Ferris Wheel at Boardwalk Plaza (x = 14, z = 552) */}
+      
       <group position={[14, 0.35, 552]}>
-        {/* Boardwalk ticket booth & boarding ring */}
+        
         <group position={[0, 0.08, -16]}>
           <mesh position={[0, 1.35, 0]} castShadow>
             <boxGeometry args={[2.6, 2.7, 2.2]} />
@@ -936,7 +950,7 @@ export function TerrainAndRoads() {
         </group>
       </group>
 
-      {/* Three Marina Timber Piers extending cleanly from boardwalk (z = 526..656) */}
+      
       {[100, 180, 260].map((px) => (
         <group key={`pier-${px}`} position={[px, 0.52, 591]}>
           <mesh castShadow receiveShadow>
@@ -958,10 +972,18 @@ export function TerrainAndRoads() {
         </mesh>
       )}
 
-      {/* South Bayview Twin Causeway Span bridging Bayview Key (-300, 900) to South Peninsula Horizon */}
+      
       <group position={[-300, 1.45, 1180]}>
         <mesh castShadow receiveShadow>
           <boxGeometry args={[16, 0.9, 560]} />
+          <meshStandardMaterial color="#4b5360" roughness={0.82} />
+        </mesh>
+        <mesh
+          position={[0, -0.68, -280]}
+          rotation={[Math.atan2(1.38, 32), 0, 0]}
+          receiveShadow
+        >
+          <boxGeometry args={[16, 0.85, 34]} />
           <meshStandardMaterial color="#4b5360" roughness={0.82} />
         </mesh>
         {[-7.6, 7.6].map((rx) => (
@@ -979,7 +1001,7 @@ export function TerrainAndRoads() {
       </group>
 
       <group>
-        {/* Central HWY 1 Rotary / Interchange Ring under Skyline Overpass (0, -180) */}
+        
         <group position={[0, 0.1, HIGHWAY_Z]}>
           <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
             <ringGeometry args={[28, 44, 48]} />
@@ -996,14 +1018,33 @@ export function TerrainAndRoads() {
           <meshStandardMaterial color="#3c424d" roughness={0.8} />
         </mesh>
 
-        {/* Eastern HWY 1 coastal bridge extension across East Pacific bay */}
-        <mesh position={[725, 2.2, HIGHWAY_Z]} castShadow receiveShadow>
-          <boxGeometry args={[370, 0.9, 16.4]} />
+        <mesh position={[759, 1.75, HIGHWAY_Z]} castShadow receiveShadow>
+          <boxGeometry args={[302, 0.9, 16.4]} />
           <meshStandardMaterial color="#464f5c" roughness={0.82} />
         </mesh>
+        {(() => {
+          const eSlope = Math.atan2(2.16, 60);
+          const eLen = Math.hypot(60, 2.16) + 0.6;
+          return (
+            <group position={[578, 0.67, HIGHWAY_Z]} rotation={[0, 0, eSlope]}>
+              <mesh receiveShadow castShadow>
+                <boxGeometry args={[eLen, 0.9, 16.4]} />
+                <meshStandardMaterial color="#424954" roughness={0.82} />
+              </mesh>
+              <mesh position={[0, 0.85, -7.85]}>
+                <boxGeometry args={[eLen, 0.8, 0.6]} />
+                <meshStandardMaterial color="#cbd5e1" roughness={0.7} />
+              </mesh>
+              <mesh position={[0, 0.85, 7.85]}>
+                <boxGeometry args={[eLen, 0.8, 0.6]} />
+                <meshStandardMaterial color="#cbd5e1" roughness={0.7} />
+              </mesh>
+            </group>
+          );
+        })()}
         {[610, 710, 810].map((epx) => (
-          <mesh key={`ebridge-pier-${epx}`} position={[epx, 0.2, HIGHWAY_Z]} castShadow>
-            <boxGeometry args={[3.2, 4.4, 14.5]} />
+          <mesh key={`ebridge-pier-${epx}`} position={[epx, 0.0, HIGHWAY_Z]} castShadow>
+            <boxGeometry args={[3.2, 4.0, 14.5]} />
             <meshStandardMaterial color="#7b8492" roughness={0.88} />
           </mesh>
         ))}
@@ -1097,6 +1138,407 @@ export function TerrainAndRoads() {
             />
           </group>
         ))}
+      </group>
+
+      <FreeCityRaceway />
+      <FreeCityMegaAirport />
+    </group>
+  );
+}
+
+function FreeCityRaceway() {
+  const { trackGeo, curbGeo } = useMemo(() => {
+    const pts = getRacewayLoopPoints(14);
+    const n = pts.length;
+    const halfW = 11.0;
+    const curbOuterW = 12.35;
+
+    const trackPos: number[] = [];
+    const trackNorm: number[] = [];
+    const trackIdx: number[] = [];
+
+    const curbPos: number[] = [];
+    const curbNorm: number[] = [];
+    const curbColors: number[] = [];
+    const curbIdx: number[] = [];
+
+    const nxList: number[] = [];
+    const nzList: number[] = [];
+    for (let i = 0; i < n; i++) {
+      const prev = pts[(i - 1 + n) % n];
+      const next = pts[(i + 1) % n];
+      const tx = next[0] - prev[0];
+      const tz = next[1] - prev[1];
+      const len = Math.hypot(tx, tz) || 1;
+      nxList.push(-tz / len);
+      nzList.push(tx / len);
+    }
+
+    for (let i = 0; i < n; i++) {
+      const [px, pz] = pts[i];
+      const nx = nxList[i];
+      const nz = nzList[i];
+      trackPos.push(
+        px - nx * halfW, 0.055, pz - nz * halfW,
+        px + nx * halfW, 0.055, pz + nz * halfW,
+      );
+      trackNorm.push(0, 1, 0, 0, 1, 0);
+    }
+
+    for (let i = 0; i < n; i++) {
+      const next = (i + 1) % n;
+      const a = i * 2;
+      const b = i * 2 + 1;
+      const c = next * 2;
+      const d = next * 2 + 1;
+      trackIdx.push(a, c, b, b, c, d);
+
+      const p0 = pts[i];
+      const p1 = pts[next];
+      const n0x = nxList[i], n0z = nzList[i];
+      const n1x = nxList[next], n1z = nzList[next];
+      const isRed = Math.floor(i / 2) % 2 === 0;
+      const cr = isRed ? 0.86 : 0.96;
+      const cg = isRed ? 0.16 : 0.96;
+      const cb = isRed ? 0.16 : 0.98;
+
+      for (const sign of [-1, 1]) {
+        const base = curbPos.length / 3;
+        curbPos.push(
+          p0[0] + sign * n0x * halfW, 0.068, p0[1] + sign * n0z * halfW,
+          p0[0] + sign * n0x * curbOuterW, 0.068, p0[1] + sign * n0z * curbOuterW,
+          p1[0] + sign * n1x * halfW, 0.068, p1[1] + sign * n1z * halfW,
+          p1[0] + sign * n1x * curbOuterW, 0.068, p1[1] + sign * n1z * curbOuterW,
+        );
+        for (let k = 0; k < 4; k++) {
+          curbNorm.push(0, 1, 0);
+          curbColors.push(cr, cg, cb);
+        }
+        curbIdx.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
+      }
+    }
+
+    const tGeo = new THREE.BufferGeometry();
+    tGeo.setAttribute('position', new THREE.Float32BufferAttribute(trackPos, 3));
+    tGeo.setAttribute('normal', new THREE.Float32BufferAttribute(trackNorm, 3));
+    tGeo.setIndex(trackIdx);
+
+    const cGeo = new THREE.BufferGeometry();
+    cGeo.setAttribute('position', new THREE.Float32BufferAttribute(curbPos, 3));
+    cGeo.setAttribute('normal', new THREE.Float32BufferAttribute(curbNorm, 3));
+    cGeo.setAttribute('color', new THREE.Float32BufferAttribute(curbColors, 3));
+    cGeo.setIndex(curbIdx);
+
+    return { trackGeo: tGeo, curbGeo: cGeo };
+  }, []);
+
+  const pw = RACEWAY_PENINSULA_BOUNDS.maxX - RACEWAY_PENINSULA_BOUNDS.minX;
+  const pd = RACEWAY_PENINSULA_BOUNDS.maxZ - RACEWAY_PENINSULA_BOUNDS.minZ;
+  const pcx = (RACEWAY_PENINSULA_BOUNDS.minX + RACEWAY_PENINSULA_BOUNDS.maxX) * 0.5;
+  const pcz = (RACEWAY_PENINSULA_BOUNDS.minZ + RACEWAY_PENINSULA_BOUNDS.maxZ) * 0.5;
+
+  return (
+    <group>
+      <mesh position={[578, 0.02, 0]} receiveShadow>
+        <boxGeometry args={[76, 0.45, 18]} />
+        <meshStandardMaterial color="#2a313c" roughness={0.86} />
+      </mesh>
+      <mesh position={[578, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[76, 15]} />
+        <meshStandardMaterial color="#1f252e" roughness={0.92} />
+      </mesh>
+      {[-8.2, 8.2].map((rz) => (
+        <mesh key={rz} position={[578, 0.65, rz]} castShadow>
+          <boxGeometry args={[68, 0.9, 0.55]} />
+          <meshStandardMaterial color="#94a3b8" roughness={0.6} />
+        </mesh>
+      ))}
+      <mesh position={[pcx, -0.35, pcz]} receiveShadow>
+        <boxGeometry args={[pw + 14, 0.72, pd + 14]} />
+        <meshStandardMaterial color="#d8c38e" roughness={0.95} />
+      </mesh>
+      <mesh position={[pcx, 0.02, pcz]} receiveShadow>
+        <boxGeometry args={[pw, 0.08, pd]} />
+        <meshStandardMaterial color="#2d5a34" roughness={0.94} />
+      </mesh>
+
+      <mesh geometry={trackGeo} receiveShadow>
+        <meshStandardMaterial color="#1c212b" roughness={0.84} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh geometry={curbGeo} receiveShadow>
+        <meshStandardMaterial vertexColors roughness={0.78} side={THREE.DoubleSide} />
+      </mesh>
+
+      {Array.from({ length: 8 }, (_, idx) => (
+        <mesh key={idx} position={[628.5 + idx * 2.7, 0.072, -10]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry args={[1.35, 3.2]} />
+          <meshStandardMaterial color={idx % 2 === 0 ? '#f8fafc' : '#0f172a'} roughness={0.7} />
+        </mesh>
+      ))}
+
+      <group position={[638, 0.06, -10]}>
+        <mesh position={[-13.5, 4.8, 0]} castShadow>
+          <cylinderGeometry args={[0.35, 0.42, 9.6, 10]} />
+          <meshStandardMaterial color="#cbd5e1" metalness={0.65} roughness={0.35} />
+        </mesh>
+        <mesh position={[13.5, 4.8, 0]} castShadow>
+          <cylinderGeometry args={[0.35, 0.42, 9.6, 10]} />
+          <meshStandardMaterial color="#cbd5e1" metalness={0.65} roughness={0.35} />
+        </mesh>
+        <mesh position={[0, 8.8, 0]} castShadow>
+          <boxGeometry args={[28.4, 2.4, 1.1]} />
+          <meshStandardMaterial color="#0f172a" roughness={0.4} metalness={0.3} />
+        </mesh>
+        <SignBoard
+          text="FREECITY DRIFT CIRCUIT"
+          subtext="START · FINISH · OPEN PRACTICE GRID"
+          position={[0, 8.8, -0.62]}
+          rotation={[0, Math.PI, 0]}
+          width={25}
+          height={2.1}
+          color="#ffc23a"
+          bgColor="#0b111b"
+          emissiveIntensity={0.75}
+        />
+        <SignBoard
+          text="FREECITY DRIFT CIRCUIT"
+          subtext="START · FINISH · OPEN PRACTICE GRID"
+          position={[0, 8.8, 0.62]}
+          rotation={[0, 0, 0]}
+          width={25}
+          height={2.1}
+          color="#ffc23a"
+          bgColor="#0b111b"
+          emissiveIntensity={0.75}
+        />
+      </group>
+
+      <group position={[671, 0.06, 28]}>
+        {[0, 1, 2, 3].map((tier) => (
+          <mesh key={tier} position={[tier * 2.2, 1.0 + tier * 1.4, 0]} castShadow receiveShadow>
+            <boxGeometry args={[2.4, 1.2 + tier * 1.2, 56]} />
+            <meshStandardMaterial color={tier % 2 === 0 ? '#475569' : '#e11d48'} roughness={0.75} />
+          </mesh>
+        ))}
+        <mesh position={[3.2, 8.2, 0]} castShadow>
+          <boxGeometry args={[12, 0.5, 58]} />
+          <meshStandardMaterial color="#1e293b" roughness={0.5} />
+        </mesh>
+      </group>
+
+      <group position={[671, 0.06, -14]}>
+        <mesh position={[0, 2.6, 0]} castShadow receiveShadow>
+          <boxGeometry args={[14, 5.2, 22]} />
+          <meshStandardMaterial color="#e2e8f0" roughness={0.72} />
+        </mesh>
+        <mesh position={[0, 5.4, 0]} castShadow>
+          <boxGeometry args={[15, 0.5, 23]} />
+          <meshStandardMaterial color="#f97316" roughness={0.45} />
+        </mesh>
+        <SignBoard
+          text="PIT LANE · MEDICAL & DRIFT PADDOCK"
+          position={[-7.08, 3.8, 0]}
+          rotation={[0, -Math.PI / 2, 0]}
+          width={18}
+          height={1.8}
+          color="#ffffff"
+          bgColor="#991b1b"
+          emissiveIntensity={0.5}
+        />
+      </group>
+
+      {[
+        [622, -70],
+        [622, 60],
+        [695, -138],
+        [768, -40],
+        [768, 120],
+        [695, 198],
+      ].map(([lx, lz], idx) => (
+        <group key={idx} position={[lx, 0.06, lz]}>
+          <mesh position={[0, 7, 0]} castShadow>
+            <cylinderGeometry args={[0.24, 0.35, 14, 8]} />
+            <meshStandardMaterial color="#475569" metalness={0.6} />
+          </mesh>
+          <mesh position={[0, 14.1, 0]}>
+            <boxGeometry args={[2.2, 0.7, 0.8]} />
+            <meshBasicMaterial color="#fef9c3" />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+function FreeCityMegaAirport() {
+  const takeoffJetRef = useRef<THREE.Group>(null);
+  useFrame((state) => {
+    const g = takeoffJetRef.current;
+    if (!g) return;
+    const cycle = (state.clock.elapsedTime * 0.085) % 1;
+    const z = 310 - cycle * 720;
+    const liftT = Math.max(0, (cycle - 0.56) / 0.44);
+    const y = liftT * liftT * 48;
+    const pitch = liftT > 0 ? Math.min(0.24, liftT * 0.32) : 0;
+    g.position.set(-1060, y, z);
+    g.rotation.set(0, Math.PI * 0.5, pitch);
+  });
+
+  const aw = WEST_AIRPORT_BOUNDS.maxX - WEST_AIRPORT_BOUNDS.minX;
+  const ad = WEST_AIRPORT_BOUNDS.maxZ - WEST_AIRPORT_BOUNDS.minZ;
+  const acx = (WEST_AIRPORT_BOUNDS.minX + WEST_AIRPORT_BOUNDS.maxX) * 0.5;
+  const acz = (WEST_AIRPORT_BOUNDS.minZ + WEST_AIRPORT_BOUNDS.maxZ) * 0.5;
+
+  return (
+    <group>
+      {WEST_AIRPORT_BRIDGES.map((bz) => (
+        <group key={`ap-bridge-${bz}`} position={[-562, 0.02, bz]}>
+          <mesh receiveShadow>
+            <boxGeometry args={[48, 0.44, 18]} />
+            <meshStandardMaterial color="#2a313c" roughness={0.86} />
+          </mesh>
+          <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+            <planeGeometry args={[48, 15]} />
+            <meshStandardMaterial color="#1f252e" roughness={0.92} />
+          </mesh>
+          {[-8.2, 8.2].map((rz) => (
+            <mesh key={rz} position={[0, 0.6, rz]} castShadow>
+              <boxGeometry args={[36, 0.85, 0.55]} />
+              <meshStandardMaterial color="#94a3b8" roughness={0.6} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+
+      <mesh position={[acx, -0.36, acz]} receiveShadow>
+        <boxGeometry args={[aw + 18, 0.74, ad + 18]} />
+        <meshStandardMaterial color="#d8c38e" roughness={0.95} />
+      </mesh>
+      <mesh position={[acx, 0.02, acz]} receiveShadow>
+        <boxGeometry args={[aw, 0.08, ad]} />
+        <meshStandardMaterial color="#334155" roughness={0.92} />
+      </mesh>
+      <mesh position={[-632, 0.04, -60]} receiveShadow>
+        <boxGeometry args={[96, 0.05, 840]} />
+        <meshStandardMaterial color="#2b333f" roughness={0.88} />
+      </mesh>
+
+      {[-1060, -930].map((rwx, rIdx) => (
+        <group key={rIdx} position={[rwx, 0.05, -60]}>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+            <planeGeometry args={[38, 780]} />
+            <meshStandardMaterial color="#141923" roughness={0.85} />
+          </mesh>
+          {Array.from({ length: 24 }, (_, di) => (
+            <mesh key={di} position={[0, 0.015, -356 + di * 31]} rotation={[-Math.PI / 2, 0, 0]}>
+              <planeGeometry args={[1.4, 14]} />
+              <meshStandardMaterial color="#f8fafc" roughness={0.7} />
+            </mesh>
+          ))}
+          {[-376, 376].map((thz) =>
+            [-12, -7.5, -3, 3, 7.5, 12].map((thx, bi) => (
+              <mesh key={`${thz}-${bi}`} position={[thx, 0.018, thz]} rotation={[-Math.PI / 2, 0, 0]}>
+                <planeGeometry args={[2.2, 16]} />
+                <meshStandardMaterial color="#f8fafc" roughness={0.7} />
+              </mesh>
+            )),
+          )}
+        </group>
+      ))}
+
+      {[-340, -180, -20, 140, 290].map((tz) => (
+        <mesh key={tz} position={[-890, 0.045, tz]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+          <planeGeometry args={[340, 18]} />
+          <meshStandardMaterial color="#232a36" roughness={0.88} />
+        </mesh>
+      ))}
+
+      <group position={[-711, 0.04, -60]}>
+        <mesh position={[0, 8, 0]} castShadow receiveShadow>
+          <boxGeometry args={[70, 16, 270]} />
+          <meshStandardMaterial color="#e2e8f0" roughness={0.62} />
+        </mesh>
+        <mesh position={[35.2, 7.5, 0]}>
+          <planeGeometry args={[1, 10]} />
+          <meshStandardMaterial color="#1e3a5f" roughness={0.2} metalness={0.5} />
+        </mesh>
+        <mesh position={[0, 16.6, 0]} castShadow>
+          <boxGeometry args={[74, 1.2, 274]} />
+          <meshStandardMaterial color="#334155" roughness={0.45} metalness={0.35} />
+        </mesh>
+        <SignBoard
+          text="FREECITY INTERNATIONAL AIRPORT"
+          subtext="TERMINALS 1 – 6 · GLOBAL DEPARTURES & CARGO"
+          position={[35.4, 13.5, 0]}
+          rotation={[0, Math.PI / 2, 0]}
+          width={64}
+          height={4.6}
+          color="#ffc23a"
+          bgColor="#090f1a"
+          emissiveIntensity={0.65}
+        />
+      </group>
+
+      <group position={[-674, 0.04, -220]}>
+        <mesh position={[0, 29, 0]} castShadow>
+          <cylinderGeometry args={[4.2, 5.6, 58, 20]} />
+          <meshStandardMaterial color="#cbd5e1" roughness={0.5} />
+        </mesh>
+        <mesh position={[0, 61, 0]} castShadow>
+          <cylinderGeometry args={[8.4, 6.2, 6.4, 20]} />
+          <meshStandardMaterial color="#0ea5e9" roughness={0.18} metalness={0.55} />
+        </mesh>
+        <mesh position={[0, 65.5, 0]}>
+          <cylinderGeometry args={[9.0, 9.0, 1.4, 20]} />
+          <meshStandardMaterial color="#1e293b" roughness={0.4} />
+        </mesh>
+      </group>
+
+      {[-165, -120, -75, -30, 15, 60].map((gz, gi) => (
+        <group key={gi}>
+          <mesh position={[-760, 4.2, gz]} castShadow>
+            <boxGeometry args={[28, 2.8, 3.0]} />
+            <meshStandardMaterial color="#cbd5e1" roughness={0.45} metalness={0.35} />
+          </mesh>
+          <group position={[-792, 0.08, gz]} rotation={[0, Math.PI, 0]}>
+            <AirplaneModel
+              scale={gi % 2 === 0 ? 1.25 : 0.92}
+              livery={['#0284c7', '#e11d48', '#f59e0b', '#10b981', '#6366f1', '#ef4444'][gi]}
+              withGear
+            />
+          </group>
+        </group>
+      ))}
+
+      {[-420, -345, -270].map((hz, hi) => (
+        <group key={hi} position={[-725, 0.04, hz]}>
+          <mesh position={[0, 11, 0]} castShadow receiveShadow>
+            <boxGeometry args={[72, 22, 54]} />
+            <meshStandardMaterial color="#475569" roughness={0.7} metalness={0.25} />
+          </mesh>
+          <mesh position={[0, 22.8, 0]} castShadow>
+            <boxGeometry args={[74, 2.2, 56]} />
+            <meshStandardMaterial color="#0284c7" roughness={0.45} />
+          </mesh>
+          <mesh position={[-36.1, 8.0, 0]}>
+            <boxGeometry args={[0.4, 15.6, 38]} />
+            <meshStandardMaterial color="#1e293b" roughness={0.5} metalness={0.4} />
+          </mesh>
+          <mesh position={[36.1, 8.0, 0]}>
+            <boxGeometry args={[0.4, 15.6, 38]} />
+            <meshStandardMaterial color="#1e293b" roughness={0.5} metalness={0.4} />
+          </mesh>
+          {[-18, 0, 18].map((rx) => (
+            <mesh key={rx} position={[rx, 24.0, 0]} castShadow>
+              <boxGeometry args={[12, 0.5, 48]} />
+              <meshStandardMaterial color="#94a3b8" roughness={0.35} metalness={0.3} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+
+      <group ref={takeoffJetRef} position={[-1060, 0, 310]} rotation={[0, Math.PI * 0.5, 0]}>
+        <AirplaneModel scale={1.45} livery="#0284c7" withGear />
       </group>
     </group>
   );

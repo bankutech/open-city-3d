@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite';
 function injectBuildCsp(): Plugin {
   const csp = [
     "default-src 'self'",
-    "script-src 'self' 'unsafe-inline'",
+    "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data: https:",
@@ -40,7 +40,7 @@ export default defineConfig({
     },
   },
   build: {
-    sourcemap: false,
+    sourcemap: 'hidden',
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
       output: {

@@ -117,7 +117,6 @@ function getCertTexture(cert: CertificationExhibitConfig): THREE.CanvasTexture {
   ctx.font = '500 16px "JetBrains Mono", monospace';
   ctx.fillText(cert.relatedSkills.join(' · ').slice(0, 44), 42, 286);
 
-  // Seal emblem bottom right
   ctx.strokeStyle = cert.accentColor;
   ctx.lineWidth = 4;
   ctx.beginPath();
@@ -501,32 +500,32 @@ export function SkillTrophyPedestal({
       <ContactShadow x={0} z={0} w={1.15} d={1.15} opacity={0.48} />
       <Blocker x={skill.position[0]} z={skill.position[2]} w={0.98} d={0.98} />
 
-      {/* Interactive selection floor halo */}
+      
       <mesh ref={ringRef} position={[0, 0.025, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[0.52, 0.64, 28]} />
         <meshBasicMaterial color={tier.glowHex} transparent opacity={0.35} side={THREE.DoubleSide} />
       </mesh>
 
-      {/* Architectural Pedestal */}
+      
       <RoundedBox args={[0.76, 0.14, 0.76]} radius={0.02} smoothness={2} position={[0, 0.07, 0]} castShadow receiveShadow>
         <meshStandardMaterial color="#111827" roughness={0.4} metalness={0.45} />
       </RoundedBox>
       <RoundedBox args={[0.62, 0.94, 0.62]} radius={0.02} smoothness={2} position={[0, 0.61, 0]} castShadow receiveShadow>
         <meshStandardMaterial color={tier.plinthHex} roughness={0.35} metalness={0.3} />
       </RoundedBox>
-      {/* Pedestal accent collar */}
+      
       <mesh position={[0, 1.09, 0]}>
         <boxGeometry args={[0.66, 0.04, 0.66]} />
         <meshStandardMaterial color={tier.glowHex} emissive={tier.glowHex} emissiveIntensity={0.7} />
       </mesh>
 
-      {/* Front angled nameplate plaque */}
+      
       <mesh position={[0, 0.68, 0.32]} rotation={[-0.14, 0, 0]}>
         <planeGeometry args={[0.54, 0.2]} />
         <meshStandardMaterial map={plaqueTex} emissive="#ffffff" emissiveMap={plaqueTex} emissiveIntensity={0.48} roughness={0.3} />
       </mesh>
 
-      {/* Multi-tiered Trophy Plinth (steps increase with Level 1..4) */}
+      
       <group position={[0, 1.11, 0]}>
         <mesh position={[0, 0.04, 0]} castShadow>
           <cylinderGeometry args={[0.24, 0.27, 0.08, 8]} />
@@ -545,7 +544,7 @@ export function SkillTrophyPedestal({
           </mesh>
         )}
 
-        {/* Stem + Tier Indicator Rings (1..4 rings matching level) */}
+        
         <mesh position={[0, 0.24, 0]} castShadow>
           <cylinderGeometry args={[0.045, 0.075, 0.24, 14]} />
           <meshStandardMaterial color={tier.metalHex} metalness={0.88} roughness={0.18} />
@@ -563,7 +562,7 @@ export function SkillTrophyPedestal({
           </mesh>
         ))}
 
-        {/* Fluted Trophy Cup Bowl */}
+        
         <mesh position={[0, 0.36 + bowlH * 0.5, 0]} castShadow>
           <cylinderGeometry args={[bowlTopRadius, 0.065, bowlH, 16]} />
           <meshStandardMaterial
@@ -572,13 +571,13 @@ export function SkillTrophyPedestal({
             roughness={effectiveLevel === 4 ? 0.1 : effectiveLevel === 3 ? 0.16 : 0.24}
           />
         </mesh>
-        {/* Cup rim collar */}
+        
         <mesh position={[0, 0.36 + bowlH, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[bowlTopRadius, 0.018, 8, 24]} />
           <meshStandardMaterial color={tier.trimHex} metalness={0.88} roughness={0.16} />
         </mesh>
 
-        {/* Level 2+: Twin Sculpted Trophy Handles */}
+        
         {effectiveLevel >= 2 &&
           [-1, 1].map((side) => (
             <mesh
@@ -593,7 +592,7 @@ export function SkillTrophyPedestal({
             </mesh>
           ))}
 
-        {/* Level 3+: Golden Crown / Wing Collar */}
+        
         {effectiveLevel >= 3 && (
           <mesh position={[0, 0.36 + bowlH + 0.035, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[bowlTopRadius * 0.82, 0.014, 8, 20]} />
@@ -601,7 +600,7 @@ export function SkillTrophyPedestal({
           </mesh>
         )}
 
-        {/* Level 4: Floating Iridescent Platinum Halo Ring */}
+        
         {effectiveLevel === 4 && (
           <mesh position={[0, 0.92, 0]} rotation={[Math.PI / 2, 0, 0]}>
             <torusGeometry args={[0.25, 0.012, 8, 32]} />
@@ -610,7 +609,7 @@ export function SkillTrophyPedestal({
         )}
       </group>
 
-      {/* Floating 3D Technology Symbol Emblem */}
+      
       <group ref={crownRef} position={[0, 2.04, 0]}>
         <TechEmblem emblem={skill.emblem} accent={skill.accentColor} />
       </group>
@@ -679,7 +678,7 @@ export function ProjectDioramaPedestal({ project }: { project: ProjectExhibitCon
         <meshStandardMaterial map={plaqueTex} emissive="#ffffff" emissiveMap={plaqueTex} emissiveIntensity={0.55} roughness={0.25} />
       </mesh>
 
-      {/* Miniature Project 3D Sculpture */}
+      
       <group ref={modelRef} position={[0, 1.35, 0]}>
         {project.diorama === 'bodha' && (
           <group>
@@ -816,7 +815,7 @@ export function CompetitionTrophyPedestal({ award }: { award: AchievementAwardCo
         <meshBasicMaterial color={award.accentColor} transparent opacity={0.4} side={THREE.DoubleSide} />
       </mesh>
 
-      {/* Grand Marble & Steel Pedestal */}
+      
       <RoundedBox args={[1.15, 0.18, 1.15]} radius={0.03} smoothness={2} position={[0, 0.09, 0]} castShadow receiveShadow>
         <meshStandardMaterial color="#0f172a" roughness={0.35} metalness={0.5} />
       </RoundedBox>
@@ -832,7 +831,7 @@ export function CompetitionTrophyPedestal({ award }: { award: AchievementAwardCo
         <meshStandardMaterial map={plaqueTex} emissive="#ffffff" emissiveMap={plaqueTex} emissiveIntensity={0.52} roughness={0.25} />
       </mesh>
 
-      {/* Realistic Championship Trophy Sculpture */}
+      
       <group ref={cupRef} position={[0, 1.1, 0]}>
         <mesh position={[0, 0.08, 0]} castShadow>
           <cylinderGeometry args={[0.28, 0.34, 0.16, 12]} />
@@ -860,7 +859,7 @@ export function CompetitionTrophyPedestal({ award }: { award: AchievementAwardCo
             <meshStandardMaterial color={cupColor} metalness={0.92} roughness={0.15} />
           </mesh>
         ))}
-        {/* Crown finial */}
+        
         <mesh position={[0, 1.14, 0]}>
           <octahedronGeometry args={[0.1, 0]} />
           <meshStandardMaterial color={award.accentColor} emissive={award.accentColor} emissiveIntensity={0.85} metalness={0.5} roughness={0.15} />
@@ -896,7 +895,7 @@ export function CertificateWallStand({ cert }: { cert: CertificationExhibitConfi
         <meshBasicMaterial color={cert.accentColor} transparent opacity={0.38} side={THREE.DoubleSide} />
       </mesh>
 
-      {/* Gallery Stand Frame */}
+      
       <RoundedBox args={[1.38, 0.16, 0.68]} radius={0.02} smoothness={2} position={[0, 0.08, 0]} castShadow receiveShadow>
         <meshStandardMaterial color="#111827" roughness={0.35} metalness={0.5} />
       </RoundedBox>
@@ -909,7 +908,7 @@ export function CertificateWallStand({ cert }: { cert: CertificationExhibitConfi
         <meshStandardMaterial color="#94a3b8" metalness={0.85} roughness={0.2} />
       </mesh>
 
-      {/* Illuminated Framed Diploma Display */}
+      
       <group position={[0, 1.42, 0.02]} rotation={[-0.12, 0, 0]}>
         <RoundedBox args={[1.32, 1.02, 0.08]} radius={0.02} smoothness={2} castShadow>
           <meshStandardMaterial color="#1e293b" metalness={0.75} roughness={0.25} />
@@ -920,7 +919,7 @@ export function CertificateWallStand({ cert }: { cert: CertificationExhibitConfi
         </mesh>
       </group>
 
-      {/* 3D Embossed Credential Seal */}
+      
       <mesh ref={sealRef} position={[0, 2.08, 0]}>
         <cylinderGeometry args={[0.12, 0.12, 0.03, 16]} />
         <meshStandardMaterial color={cert.accentColor} emissive={cert.accentColor} emissiveIntensity={0.55} metalness={0.85} roughness={0.2} />

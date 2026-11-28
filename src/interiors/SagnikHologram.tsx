@@ -599,7 +599,7 @@ export function SagnikHologram({
 
   return (
     <group position={position} rotation={rotation} scale={scale}>
-      {/* Floor holographic spill */}
+      
       <mesh position={[0, 0.018, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
         <ringGeometry args={[0.92, 1.48, 48]} />
         <meshBasicMaterial
@@ -612,7 +612,7 @@ export function SagnikHologram({
         />
       </mesh>
 
-      {/* Armored Octagonal Projector Pedestal */}
+      
       <mesh position={[0, 0.11, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[1.02, 1.12, 0.22, 8]} />
         <meshStandardMaterial color="#0b1220" metalness={0.78} roughness={0.28} />
@@ -634,13 +634,13 @@ export function SagnikHologram({
         <meshStandardMaterial color="#22d3ee" emissive="#22d3ee" emissiveIntensity={1.5} />
       </mesh>
 
-      {/* Optical emitter lens dish */}
+      
       <mesh position={[0, 0.675, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[0.72, 40]} />
         <meshBasicMaterial map={lensTex} toneMapped={false} />
       </mesh>
 
-      {/* 8 radial laser emitter vents */}
+      
       {EMITTER_ANGLES.map((angle, i) => (
         <group key={i} position={[Math.cos(angle) * 0.78, 0.67, Math.sin(angle) * 0.78]} rotation={[0, -angle, 0.38]}>
           <mesh>
@@ -654,7 +654,7 @@ export function SagnikHologram({
         </group>
       ))}
 
-      {/* Volumetric projection cones */}
+      
       <mesh position={[0, 2.02, 0]} material={materials.beamOuterMat} renderOrder={2}>
         <cylinderGeometry args={[1.38, 0.68, 2.7, 40, 1, true]} />
       </mesh>
@@ -662,7 +662,7 @@ export function SagnikHologram({
         <cylinderGeometry args={[0.85, 0.42, 2.5, 32, 1, true]} />
       </mesh>
 
-      {/* Traveling laser scan rings */}
+      
       <mesh ref={scanRingLowerRef} position={[0, 1.4, 0]} rotation={[Math.PI / 2, 0, 0]} renderOrder={3}>
         <torusGeometry args={[1, 0.018, 8, 48]} />
         <meshBasicMaterial
@@ -684,7 +684,7 @@ export function SagnikHologram({
         />
       </mesh>
 
-      {/* Gyroscopic orbital telemetry rings */}
+      
       <mesh ref={gyroOuterRef} position={[0, 1.9, 0]} rotation={[0.38, 0.2, 0.25]} renderOrder={3}>
         <torusGeometry args={[1.18, 0.012, 8, 64]} />
         <meshBasicMaterial
@@ -706,7 +706,7 @@ export function SagnikHologram({
         />
       </mesh>
 
-      {/* Rising holographic dust motes */}
+      
       {PARTICLE_SEEDS.map((seed, idx) => (
         <mesh
           key={idx}
@@ -727,9 +727,9 @@ export function SagnikHologram({
         </mesh>
       ))}
 
-      {/* Articulated 3D Holographic Sagnik Figure */}
+      
       <group ref={figureGroupRef} position={[0, 0.88, 0]} rotation={[0, 0.22, 0]} scale={figScale}>
-        {/* Left leg - stepped forward stance */}
+        
         <group position={[-0.1, 0.88, 0.05]} rotation={[-0.08, 0, 0]}>
           <mesh position={[0, -0.21, 0]} material={materials.holoBodyMat} renderOrder={4}>
             <boxGeometry args={[0.135, 0.42, 0.145]} />
@@ -742,7 +742,7 @@ export function SagnikHologram({
           </mesh>
         </group>
 
-        {/* Right leg - grounded support */}
+        
         <group position={[0.1, 0.88, -0.04]} rotation={[0.07, -0.08, 0]}>
           <mesh position={[0, -0.21, 0]} material={materials.holoBodyMat} renderOrder={4}>
             <boxGeometry args={[0.135, 0.42, 0.145]} />
@@ -755,21 +755,21 @@ export function SagnikHologram({
           </mesh>
         </group>
 
-        {/* Torso & Blazer */}
+        
         <group position={[0, 0.94, 0]}>
           <mesh position={[0, -0.02, 0]} material={materials.holoBodyMat} renderOrder={4}>
             <boxGeometry args={[0.31, 0.14, 0.20]} />
           </mesh>
-          {/* Belt trim */}
+          
           <mesh position={[0, 0.02, 0]} material={materials.holoAccentMat} renderOrder={4}>
             <boxGeometry args={[0.33, 0.035, 0.215]} />
           </mesh>
-          {/* Tailored Jacket */}
+          
           <RoundedBox args={[0.37, 0.45, 0.22]} radius={0.03} smoothness={2} position={[0, 0.24, 0]} material={materials.holoBodyMat} renderOrder={4} />
           <mesh position={[0, 0.24, 0]} scale={[1.01, 1.01, 1.01]} material={materials.wireMat} renderOrder={4}>
             <boxGeometry args={[0.37, 0.45, 0.22]} />
           </mesh>
-          {/* Shirt placket + glowing lapels */}
+          
           <mesh position={[0, 0.26, 0.098]} material={materials.holoAccentMat} renderOrder={4}>
             <boxGeometry args={[0.11, 0.34, 0.035]} />
           </mesh>
@@ -779,12 +779,12 @@ export function SagnikHologram({
           <mesh position={[0.08, 0.31, 0.108]} rotation={[0, 0, 0.18]} material={materials.holoBodyMat} renderOrder={4}>
             <boxGeometry args={[0.06, 0.24, 0.025]} />
           </mesh>
-          {/* Collar */}
+          
           <mesh position={[0, 0.46, -0.02]} material={materials.holoBodyMat} renderOrder={4}>
             <boxGeometry args={[0.25, 0.08, 0.19]} />
           </mesh>
 
-          {/* Left Arm - relaxed executive posture */}
+          
           <group position={[-0.24, 0.38, 0]} rotation={[0.08, 0, 0.12]}>
             <mesh position={[0, -0.14, 0]} material={materials.holoBodyMat} renderOrder={4}>
               <boxGeometry args={[0.10, 0.28, 0.11]} />
@@ -799,7 +799,7 @@ export function SagnikHologram({
             </group>
           </group>
 
-          {/* Right Arm - projecting floating holographic orb */}
+          
           <group ref={rightArmRef} position={[0.24, 0.38, 0]} rotation={[-0.78, -0.15, -0.12]}>
             <mesh position={[0, -0.14, 0]} material={materials.holoBodyMat} renderOrder={4}>
               <boxGeometry args={[0.10, 0.28, 0.11]} />
@@ -811,7 +811,7 @@ export function SagnikHologram({
               <mesh position={[0, -0.26, 0]} material={materials.holoBodyMat} renderOrder={4}>
                 <boxGeometry args={[0.08, 0.07, 0.09]} />
               </mesh>
-              {/* Spinning miniature hologram core above palm */}
+              
               <group ref={palmOrbRef} position={[0, -0.26, 0.16]}>
                 <mesh material={materials.holoAccentMat} renderOrder={5}>
                   <icosahedronGeometry args={[0.085, 0]} />
@@ -823,7 +823,7 @@ export function SagnikHologram({
             </group>
           </group>
 
-          {/* Sculpted Head, Hair & Signature Glasses */}
+          
           <group ref={headRef} position={[0, 0.56, 0]}>
             <mesh position={[0, -0.05, 0]} material={materials.holoBodyMat} renderOrder={4}>
               <cylinderGeometry args={[0.056, 0.066, 0.1, 10]} />
@@ -833,7 +833,7 @@ export function SagnikHologram({
               <boxGeometry args={[0.20, 0.23, 0.215]} />
             </mesh>
 
-            {/* Stylized Hair Crown & Swept Fringe */}
+            
             <mesh position={[0, 0.185, -0.008]} material={materials.holoHairMat} renderOrder={4}>
               <boxGeometry args={[0.215, 0.085, 0.235]} />
             </mesh>
@@ -844,7 +844,7 @@ export function SagnikHologram({
               <boxGeometry args={[0.205, 0.13, 0.042]} />
             </mesh>
 
-            {/* Signature Golden-Amber Glasses */}
+            
             <group position={[0, 0.105, 0.112]}>
               <mesh position={[-0.048, 0, 0]} material={materials.holoAccentMat} renderOrder={5}>
                 <boxGeometry args={[0.072, 0.042, 0.022]} />
@@ -866,7 +866,7 @@ export function SagnikHologram({
         </group>
       </group>
 
-      {/* Dual-sided floating Jurassic-style holographic HUD cards */}
+      
       <HoloCard texture={bannerTex} width={2.4} height={0.56} position={[0, 3.28, 0]} />
       <HoloCard
         texture={leftCardTex}
@@ -883,7 +883,7 @@ export function SagnikHologram({
         rotation={[0, -0.36, 0]}
       />
 
-      {/* Local cyan projection fill light */}
+      
       <pointLight position={[0, 2.1, 0]} color={modeSpec.primary} intensity={3.2} distance={8.5} decay={2} />
     </group>
   );

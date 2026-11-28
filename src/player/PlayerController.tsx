@@ -3,6 +3,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { BUILDING_DESTINATIONS } from '../config/destinations';
+import {
+  ALL_CITY_PLACES,
+  getCityPlaceById,
+  pickCityPlaceByRay,
+  placeToRouteTarget,
+} from '../config/cityPlaces';
 import { getDistrictAt, getStreetLabelAt, getSurfaceHeight } from '../config/cityLayout';
 import { getCityBlueprint } from '../world/cityData';
 import { findNearestSeat, getOutdoorSeats, type SeatSpot } from '../utils/seating';
@@ -110,6 +116,9 @@ export function PlayerController() {
   const keysRef = useRef<Set<string>>(new Set());
   const draggingRef = useRef(false);
   const lastPointerRef = useRef({ x: 0, y: 0 });
+  const clickStartRef = useRef({ x: 0, y: 0, down: false });
+  const raycasterRef = useRef(new THREE.Raycaster());
+  const ndcRef = useRef(new THREE.Vector2());
   const gpsTimerRef = useRef(0);
   const storeSyncRef = useRef(0);
   const lastActionTriggerRef = useRef(0);
@@ -148,7 +157,6 @@ export function PlayerController() {
     useGameStore.getState().setSeatedLabel(null);
   };
 
-  /** Safely lands the flyable helicopter onto Dream House Sky Terrace, Bayview Heliport, or clear ground. */
   const exitHelicopterSafely = () => {
     audioEngine.playDoorTransition();
     const hx = liveHelicopterPose.x;
@@ -179,7 +187,6 @@ export function PlayerController() {
     livePlayer.position.copy(posRef.current);
   };
 
-  /** Transitions player onto or off the Giant Skywatch Tower 140m ladder or triggers panoramic photo mode. */
   const handleTowerAction = (targetId: string) => {
     audioEngine.playUiConfirm();
     if (targetId === 'tower-ladder-up') {
@@ -263,6 +270,10 @@ export function PlayerController() {
         }
         if (store.isMapOpen) {
           store.setMapOpen(false);
+          return;
+        }
+        if (store.selectedPlaceId) {
+          store.setSelectedPlaceId(null);
           return;
         }
         if (store.activeNpcDialogue) {
@@ -388,6 +399,9 @@ export function PlayerController() {
         if (prompt?.actionType === 'enter-building') {
           audioEngine.playDoorTransition();
           store.enterBuilding(prompt.targetId);
+        } else if (prompt?.actionType === 'inspect-place') {
+          audioEngine.playUiConfirm();
+          store.setSelectedPlaceId(prompt.targetId);
         } else if (prompt?.actionType === 'sit-seat') {
           const spot = outdoorSeats.find((s) => s.id === prompt.targetId);
           if (spot) {
@@ -465,6 +479,7 @@ export function PlayerController() {
       audioEngine.resume();
       draggingRef.current = true;
       lastPointerRef.current = { x: e.clientX, y: e.clientY };
+      clickStartRef.current = { x: e.clientX, y: e.clientY, down: e.button === 0 };
     };
     const onPointerMove = (e: PointerEvent) => {
       const store = useGameStore.getState();
@@ -482,8 +497,47 @@ export function PlayerController() {
         camPitchRef.current = Math.max(-0.68, Math.min(1.18, camPitchRef.current + dy * sens * 1.15));
       }
     };
-    const onPointerUp = () => {
+    const onPointerUp = (e: PointerEvent) => {
       draggingRef.current = false;
+      const { x: startX, y: startY, down: wasDown } = clickStartRef.current;
+      clickStartRef.current.down = false;
+      if (!wasDown || e.target !== dom) return;
+      if (Math.hypot(e.clientX - startX, e.clientY - startY) >= 5) return;
+
+      const store = useGameStore.getState();
+      if (
+        store.introPlaying ||
+        store.isPaused ||
+        store.isMapOpen ||
+        store.websiteOverlay ||
+        store.activeInteriorId ||
+        store.transitionLabel
+      ) {
+        return;
+      }
+      const rect = dom.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      ndcRef.current.set(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1,
+      );
+      camera.updateMatrixWorld();
+      raycasterRef.current.setFromCamera(ndcRef.current, camera);
+      const ray = raycasterRef.current.ray;
+      const hit = pickCityPlaceByRay(
+        ray.origin.x,
+        ray.origin.y,
+        ray.origin.z,
+        ray.direction.x,
+        ray.direction.y,
+        ray.direction.z,
+      );
+      if (hit) {
+        audioEngine.playUiConfirm();
+        store.setSelectedPlaceId(hit.id);
+      } else if (store.selectedPlaceId) {
+        store.setSelectedPlaceId(null);
+      }
     };
     const onWheel = (e: WheelEvent) => {
       const store = useGameStore.getState();
@@ -524,7 +578,7 @@ export function PlayerController() {
       window.removeEventListener('pointerup', onPointerUp);
       dom.removeEventListener('wheel', onWheel);
     };
-  }, [gl]);
+  }, [gl, camera]);
 
   useFrame((state, rawDelta) => {
     const dt = clampDelta(rawDelta);
@@ -635,6 +689,11 @@ export function PlayerController() {
       if (store.activePrompt?.actionType === 'enter-building') {
         audioEngine.playDoorTransition();
         store.enterBuilding(store.activePrompt.targetId);
+        return;
+      }
+      if (store.activePrompt?.actionType === 'inspect-place') {
+        audioEngine.playUiConfirm();
+        store.setSelectedPlaceId(store.activePrompt.targetId);
         return;
       }
       if (store.activePrompt?.actionType === 'sit-seat') {
@@ -942,7 +1001,6 @@ export function PlayerController() {
         let camY = aerialTarget.current.y + Math.cos(phi) * r;
         const camZ = aerialTarget.current.z + Math.cos(camYawRef.current) * Math.sin(phi) * r;
 
-        // Elevate smoothly above the tallest nearby skyline rooftops across the orbit sweep
         const nearbyTowers = queryNearbyColliders(aerialTarget.current.x, aerialTarget.current.z, r + 42);
         let skylinePeak = 0;
         for (const b of nearbyTowers) {
@@ -1165,6 +1223,21 @@ export function PlayerController() {
         }
       }
 
+      for (const place of ALL_CITY_PLACES) {
+        if (place.source !== 'facility') continue;
+        const d = Math.hypot(px - place.entrance[0], pz - place.entrance[1]);
+        if (d < 4.4 && d < bestDist) {
+          bestDist = d;
+          promptFound = {
+            key: 'E',
+            label: `INSPECT ${place.name.toUpperCase()}`,
+            sublabel: `${place.subTypeLabel} · ${place.categoryLabel}`,
+            actionType: 'inspect-place' as const,
+            targetId: place.id,
+          };
+        }
+      }
+
       for (const id in store.vehicles) {
         const v = store.vehicles[id];
         const d = Math.hypot(px - v.position[0], pz - v.position[2]);
@@ -1330,12 +1403,12 @@ export function PlayerController() {
     gpsTimerRef.current += dt;
     if (gpsTimerRef.current > 0.45 && store.gpsDestinationId) {
       gpsTimerRef.current = 0;
-      const target = BUILDING_DESTINATIONS.find((d) => d.id === store.gpsDestinationId);
-      if (target) {
+      const targetPlace = getCityPlaceById(store.gpsDestinationId);
+      if (targetPlace) {
         const route = computeCityRoute(
           posRef.current.x,
           posRef.current.z,
-          target,
+          placeToRouteTarget(targetPlace),
           Boolean(store.activeVehicleId),
         );
         if (route.distanceMeters <= 12) {

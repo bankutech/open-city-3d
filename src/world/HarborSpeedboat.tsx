@@ -12,7 +12,6 @@ export function clampHarborWaterPos(nx: number, nz: number): [number, number] {
   let x = Math.max(-620, Math.min(620, nx));
   let z = Math.max(WATER_START_Z + 9, Math.min(1220, nz));
 
-  // Keep outside the timber piers
   if (z < 660) {
     for (const px of PIERS_X) {
       if (Math.abs(x - px) < 7.5 && z < 658) {
@@ -25,7 +24,6 @@ export function clampHarborWaterPos(nx: number, nz: number): [number, number] {
     }
   }
 
-  // Keep outside Bayview Island seawalls & causeway
   const dxBay = x + 300;
   const dzBay = z - 820;
   const dBay = Math.hypot(dxBay, dzBay);
@@ -42,7 +40,6 @@ export function clampHarborWaterPos(nx: number, nz: number): [number, number] {
     x = x >= -300 ? -278 : -322;
   }
 
-  // Keep clear of moored East cargo freighter and West Pacific liner
   for (const [sx, sz, sr] of [
     [640, 965, 42],
     [-535, 990, 38],
@@ -142,30 +139,30 @@ export function HarborSpeedboat() {
 
   return (
     <group>
-      {/* Pier boarding beacon ring */}
+      
       <mesh ref={ringRef} position={[180, 0.72, 650]} rotation={[-Math.PI / 2, 0, 0]}>
         <ringGeometry args={[1.6, 2.0, 28]} />
         <meshBasicMaterial color="#22d3ee" transparent opacity={0.85} side={THREE.DoubleSide} />
       </mesh>
 
-      {/* Harbor Cruiser Mesh */}
+      
       <group ref={boatRef} position={[180, 0.28, 666]} rotation={[0, Math.PI, 0]}>
-        {/* White hull */}
+        
         <mesh position={[0, 0.45, 0]} castShadow>
           <boxGeometry args={[3.4, 1.15, 9.6]} />
           <meshStandardMaterial color="#f8fafc" roughness={0.25} metalness={0.18} />
         </mesh>
-        {/* Pointed bow */}
+        
         <mesh position={[0, 0.45, 6.2]} rotation={[Math.PI / 2, 0, Math.PI / 4]} scale={[1, 0.42, 1]} castShadow>
           <coneGeometry args={[2.35, 3.2, 4]} />
           <meshStandardMaterial color="#f8fafc" roughness={0.25} metalness={0.18} />
         </mesh>
-        {/* Cyan racing hull stripe */}
+        
         <mesh position={[0, 0.78, 0]}>
           <boxGeometry args={[3.48, 0.22, 9.4]} />
           <meshStandardMaterial color="#06b6d4" emissive="#22d3ee" emissiveIntensity={0.35} roughness={0.3} />
         </mesh>
-        {/* Sleek tinted cabin & windscreen */}
+        
         <mesh position={[0, 1.35, 0.5]} castShadow>
           <boxGeometry args={[2.5, 0.85, 3.8]} />
           <meshPhysicalMaterial color="#0f172a" roughness={0.1} metalness={0.35} clearcoat={0.8} />
@@ -174,14 +171,14 @@ export function HarborSpeedboat() {
           <boxGeometry args={[2.7, 0.25, 3.2]} />
           <meshStandardMaterial color="#9c7248" roughness={0.75} />
         </mesh>
-        {/* Outboard twin engines */}
+        
         {[-0.65, 0.65].map((ox) => (
           <mesh key={ox} position={[ox, 0.55, -4.95]}>
             <boxGeometry args={[0.55, 0.9, 0.65]} />
             <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.35} />
           </mesh>
         ))}
-        {/* Wake spray foam */}
+        
         <mesh ref={wakeRef} position={[0, 0.08, -7.2]} rotation={[-Math.PI / 2, 0, 0]} visible={false}>
           <coneGeometry args={[2.1, 6.5, 16, 1, true]} />
           <meshBasicMaterial color="#e0f2fe" transparent opacity={0.45} depthWrite={false} side={THREE.DoubleSide} />

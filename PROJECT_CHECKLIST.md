@@ -2,14 +2,14 @@
 
 **Status:** Core city is complete and tested. Several advanced NPC features are partially built. See "Not yet built" before relying on any feature.
 
-Snapshot: 58 source files, about 14159 lines of TypeScript and CSS, 7 test files, 36 unit tests.
+Snapshot: 99 source modules, about 45,000 lines of TypeScript, 25 test files, 160 unit tests.
 
 ## 1. Quick start
 
 ```bash
 node -v          # must be 20.19+ or 22.12+
 npm install
-npm test         # expect: 36 passed
+npm test         # expect: 160 passed
 npm run build    # expect: built with no errors
 npm run dev      # open the printed local address
 ```
@@ -19,7 +19,7 @@ npm run dev      # open the printed local address
 | Area | Feature | Status |
 | --- | --- | --- |
 | Intro | Flyover that stays above towers, closed loop, skip with Enter, Space or Esc | Built and tested |
-| Intro | Smooth handoff from flyover to street | Built, browser-verified |
+| Intro | Smooth handoff from flyover to street | Built, code-checked (not browser-tested) |
 | City | Procedural city, roads, terrain, weather, day/night | Built |
 | City | Landmark buildings with entry prompts | Built |
 | Player | Third-person, first-person, aerial and cinematic cameras | Built |
@@ -37,7 +37,7 @@ npm run dev      # open the printed local address
 
 ## 3. Not yet built
 
-See `ENVIRONMENT_LIMITS.md` for the reason each item is missing.
+See `docs/ENVIRONMENT_LIMITS.md` for the reason each item is missing.
 
 These were requested but are not in this version. Do not expect them.
 
@@ -59,7 +59,7 @@ Mark each item PASS or FAIL.
 - [ ] `node -v` shows 20.19+ or 22.12+
 - [ ] `npm install` finishes with no errors
 - [ ] `npm run typecheck` finishes with no errors
-- [ ] `npm test` reports 36 passed
+- [ ] `npm test` reports 160 passed
 - [ ] `npm run build` finishes with no errors
 
 ### Browser, no errors

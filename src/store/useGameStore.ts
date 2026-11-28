@@ -5,7 +5,12 @@ import {
   type BuildingDestination,
   type DistrictId,
 } from '../config/destinations';
-import { INITIAL_PARKED_VEHICLES, type ParkedVehicleSpec, type VehicleClass } from '../config/cityLayout';
+import {
+  getSurfaceHeight,
+  INITIAL_PARKED_VEHICLES,
+  type ParkedVehicleSpec,
+  type VehicleClass,
+} from '../config/cityLayout';
 import { resolveWorldMovement } from '../physics/cityCollision';
 import {
   DREAM_HOUSE_HELIPAD_POS,
@@ -39,7 +44,6 @@ export type TowerClimbMode = 'none' | 'climbing' | 'deck';
 export type CinemaLightingMode = 'movie' | 'trailers' | 'intermission';
 export type CinemaScreenMode = 'feature' | 'dusk-reel' | 'storm-cut' | 'countdown';
 
-/** Silences Open City background audio whenever the player is inside Grand Cinema or watching an embedded video modal. */
 export function isCityAudioMutedForVideo(state: {
   activeInteriorId: string | null;
   websiteOverlay: InteriorOverlayPayload | null;
@@ -66,7 +70,8 @@ export interface ActivePrompt {
     | 'climb-tower'
     | 'sit-seat'
     | 'stand-up'
-    | 'talk-npc';
+    | 'talk-npc'
+    | 'inspect-place';
   targetId: string;
 }
 
@@ -151,7 +156,17 @@ export interface GameState {
   vehicleGear: string;
   headlightsOn: boolean;
 
+  playerCash: number;
+  bankBalance: number;
+  bankLog: string[];
+  wantedLevel: number;
+  policePursuitActive: boolean;
+  stolenLoot: number;
+  evadeSecondsRemaining: number;
+  pursuitAlert: string | null;
+
   activePrompt: ActivePrompt | null;
+  selectedPlaceId: string | null;
   activeNpcDialogue: NpcDialogueState | null;
   gpsDestinationId: string | null;
   gpsRoutePoints: [number, number][];
@@ -197,6 +212,7 @@ export interface GameState {
   setPlayerPose: (pos: [number, number, number], yaw: number, speed: number, grounded: boolean, district: DistrictId, street: string) => void;
   setCameraAngles: (yaw: number, pitch: number, zoom?: number) => void;
   setActivePrompt: (prompt: ActivePrompt | null) => void;
+  setSelectedPlaceId: (placeId: string | null) => void;
   setActiveNpcDialogue: (dialogue: NpcDialogueState | null) => void;
   enterBuilding: (destId: string) => void;
   exitBuilding: () => void;
@@ -243,6 +259,15 @@ export interface GameState {
   updateVehiclePose: (vehicleId: string, pos: [number, number, number], yaw: number, speed: number, steerAngle: number) => void;
   toggleHeadlights: () => void;
   spawnOrWarpVehicleNearPlayer: (vClass: VehicleClass) => void;
+
+  depositCash: (amount: number) => void;
+  withdrawCash: (amount: number) => void;
+  robBank: (bankName: string) => void;
+  escalateWanted: () => void;
+  tickWantedEvade: (dt: number) => void;
+  setPursuitAlert: (alert: string | null) => void;
+  clearWanted: (escaped: boolean) => void;
+  arrestPlayer: () => void;
 
   setGpsDestination: (destId: string | null) => void;
   setGpsRoute: (points: [number, number][], distanceMeters: number, etaSeconds: number) => void;
@@ -341,6 +366,7 @@ export const useGameStore = create<GameState>()(
   headlightsOn: true,
 
   activePrompt: null,
+  selectedPlaceId: null,
   activeNpcDialogue: null,
   gpsDestinationId: null,
   gpsRoutePoints: [],
@@ -379,6 +405,15 @@ export const useGameStore = create<GameState>()(
   pendingVehicleToggle: 0,
   teleportTarget: null,
 
+  playerCash: 1500,
+  bankBalance: 12500,
+  bankLog: ['ATM ONLINE · CARD READY'],
+  wantedLevel: 0,
+  policePursuitActive: false,
+  stolenLoot: 0,
+  evadeSecondsRemaining: 0,
+  pursuitAlert: null,
+
   finishIntro: () =>
     set({
       introPlaying: false,
@@ -390,6 +425,7 @@ export const useGameStore = create<GameState>()(
 
   setPaused: (isPaused) => set({ isPaused }),
   setMapOpen: (isMapOpen) => set({ isMapOpen }),
+  setSelectedPlaceId: (selectedPlaceId) => set({ selectedPlaceId }),
   setCameraPerspective: (cameraPerspective) => set({ cameraPerspective }),
 
   setPlayerPose: (playerPos, playerYaw, playerSpeed, playerGrounded, currentDistrict, currentStreet) =>
@@ -841,32 +877,142 @@ export const useGameStore = create<GameState>()(
     }),
 
   spawnOrWarpVehicleNearPlayer: (vClass) => {
-    const { vehicles, playerPos, playerYaw } = get();
+    const { vehicles, playerPos, playerYaw, activeVehicleId } = get();
     const match = Object.values(vehicles).find((v) => v.vehicleClass === vClass) ?? Object.values(vehicles)[0];
     if (!match) return;
     const [spawnX, spawnZ] = resolveWorldMovement(
-      playerPos[0] + Math.sin(playerYaw) * 6,
-      playerPos[2] + Math.cos(playerYaw) * 6,
-      2.2,
+      playerPos[0] + Math.sin(playerYaw) * 5.5,
+      playerPos[2] + Math.cos(playerYaw) * 5.5,
+      2.0,
+      playerPos[1],
     );
-    set((s) => ({
+    const spawnY = getSurfaceHeight(spawnX, spawnZ, playerPos[1]) + 0.08;
+    const nextVehicles = { ...vehicles };
+    if (activeVehicleId && nextVehicles[activeVehicleId]) {
+      nextVehicles[activeVehicleId] = { ...nextVehicles[activeVehicleId], occupied: false, speed: 0 };
+    }
+    nextVehicles[match.id] = {
+      ...match,
+      position: [spawnX, spawnY, spawnZ],
+      yaw: playerYaw,
+      speed: 0,
+      occupied: true,
+    };
+    set({
       activeInteriorId: null,
       websiteOverlay: null,
       isMapOpen: false,
       isPaused: false,
       activeVehicleId: match.id,
-      vehicles: {
-        ...s.vehicles,
-        [match.id]: {
-          ...match,
-          position: [spawnX, 0.15, spawnZ],
-          yaw: playerYaw,
-          speed: 0,
-          occupied: true,
-        },
-      },
-    }));
+      vehicles: nextVehicles,
+    });
   },
+
+  depositCash: (amount) =>
+    set((s) => {
+      if (amount <= 0 || s.playerCash < amount) {
+        return { rewardToast: 'INSUFFICIENT POCKET CASH' };
+      }
+      return {
+        playerCash: s.playerCash - amount,
+        bankBalance: s.bankBalance + amount,
+        bankLog: [`DEPOSIT +$${amount.toLocaleString()} · OK`, ...s.bankLog].slice(0, 4),
+        rewardToast: `ATM DEPOSIT +$${amount.toLocaleString()}`,
+      };
+    }),
+
+  withdrawCash: (amount) =>
+    set((s) => {
+      if (amount <= 0 || s.bankBalance < amount) {
+        return { rewardToast: 'INSUFFICIENT BANK FUNDS' };
+      }
+      return {
+        bankBalance: s.bankBalance - amount,
+        playerCash: s.playerCash + amount,
+        bankLog: [`WITHDRAW -$${amount.toLocaleString()} · OK`, ...s.bankLog].slice(0, 4),
+        rewardToast: `ATM CASH DISPENSED +$${amount.toLocaleString()}`,
+      };
+    }),
+
+  robBank: (bankName) =>
+    set((s) => {
+      const loot = 2500;
+      const nextWanted = Math.min(3, Math.max(2, s.wantedLevel + 1));
+      return {
+        playerCash: s.playerCash + loot,
+        stolenLoot: s.stolenLoot + loot,
+        wantedLevel: nextWanted,
+        policePursuitActive: true,
+        evadeSecondsRemaining: 18,
+        pursuitAlert: `${bankName.toUpperCase()} HEIST · POLICE DISPATCHED!`,
+        bankLog: [`ALARM TRIGGERED AT ${bankName.toUpperCase()}`, ...s.bankLog].slice(0, 4),
+        rewardToast: `VAULT BREACHED +$${loot.toLocaleString()} · EVADE POLICE!`,
+        selectedPlaceId: null,
+      };
+    }),
+
+  escalateWanted: () =>
+    set((s) => ({
+      wantedLevel: Math.min(3, Math.max(s.wantedLevel, 2) + (s.wantedLevel < 3 ? 1 : 0)),
+      evadeSecondsRemaining: 18,
+      pursuitAlert: 'SUSPECT RESISTING · LEVEL 3 INTERCEPTOR PURSUIT!',
+    })),
+
+  tickWantedEvade: (dt) => {
+    const s = get();
+    if (!s.policePursuitActive) return;
+    const rem = Math.max(0, s.evadeSecondsRemaining - dt);
+    if (rem <= 0) {
+      get().clearWanted(true);
+      return;
+    }
+    set({
+      evadeSecondsRemaining: rem,
+      pursuitAlert: `EVADING PURSUIT · CLEAR IN ${Math.ceil(rem)}S`,
+    });
+  },
+
+  setPursuitAlert: (pursuitAlert) => set({ pursuitAlert }),
+
+  clearWanted: (escaped) =>
+    set((s) => ({
+      wantedLevel: 0,
+      policePursuitActive: false,
+      evadeSecondsRemaining: 0,
+      pursuitAlert: null,
+      stolenLoot: 0,
+      rewardToast: escaped
+        ? `ESCAPED FREECITY PD · KEPT $${s.stolenLoot.toLocaleString()}`
+        : 'WANTED CLEARED · BAIL PAID',
+    })),
+
+  arrestPlayer: () =>
+    set((s) => {
+      const nextVehicles = { ...s.vehicles };
+      if (s.activeVehicleId && nextVehicles[s.activeVehicleId]) {
+        nextVehicles[s.activeVehicleId] = {
+          ...nextVehicles[s.activeVehicleId],
+          occupied: false,
+          speed: 0,
+        };
+      }
+      const lootPenalty = s.stolenLoot;
+      const fine = 250;
+      return {
+        wantedLevel: 0,
+        policePursuitActive: false,
+        evadeSecondsRemaining: 0,
+        pursuitAlert: null,
+        stolenLoot: 0,
+        playerCash: Math.max(0, s.playerCash - lootPenalty - fine),
+        activeVehicleId: null,
+        activeInteriorId: null,
+        selectedPlaceId: null,
+        vehicles: nextVehicles,
+        teleportTarget: { pos: [99, 0.2, 41], playerYaw: 0 },
+        rewardToast: `BUSTED BY FREECITY PD · LOOT SEIZED (-$${(lootPenalty + fine).toLocaleString()})`,
+      };
+    }),
 
   setGpsDestination: (gpsDestinationId) =>
     set(
@@ -1068,7 +1214,6 @@ function readBoolean(value: unknown, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback;
 }
 
-/** Validates untrusted persisted settings from localStorage before merging into live store state. */
 export function sanitizePersistedSettings(persisted: unknown, current: GameState): GameState {
   if (!persisted || typeof persisted !== 'object' || Array.isArray(persisted)) {
     return current;

@@ -1,22 +1,16 @@
 import { SKYWATCH_DECK_Y, SKYWATCH_TOWER_POS } from './liveMotion';
 
-// Ladder geometry shared with SkywatchTower.tsx. Rungs sit at FIRST + i * STEP.
 export const TOWER_RUNG_FIRST_Y = 0.35;
 export const TOWER_RUNG_STEP = 0.45;
 
-// Bottom of the ladder: the same threshold that exits the climb back to the plaza.
 export const TOWER_BASE_Y = SKYWATCH_TOWER_POS[1] + 0.08;
 export const TOWER_TOP_Y = SKYWATCH_DECK_Y;
 
-// Metres per second. Walking pace is deliberately brisk so a 140 m climb
-// takes about a minute; sprint is a short burst. Descent is slower on the way
-// down than sprinting up, as a real climber would be.
 export const TOWER_CLIMB_UP = 2.4;
 export const TOWER_CLIMB_UP_SPRINT = 4.2;
 export const TOWER_CLIMB_DOWN = 3.1;
 export const TOWER_CLIMB_DOWN_SPRINT = 5.0;
 
-/** Rate at which a released climber settles onto the nearest rung. */
 const RUNG_SETTLE_RATE = 7;
 const INPUT_DEADZONE = 0.05;
 
@@ -28,7 +22,6 @@ export interface TowerClimbStep {
   reachedBase: boolean;
 }
 
-/** Index of the rung nearest to a given altitude, never below the first rung. */
 export function nearestRungIndex(y: number): number {
   return Math.max(0, Math.round((y - TOWER_RUNG_FIRST_Y) / TOWER_RUNG_STEP));
 }
@@ -37,16 +30,10 @@ export function rungY(index: number): number {
   return TOWER_RUNG_FIRST_Y + index * TOWER_RUNG_STEP;
 }
 
-/** Limb-cycle phase in radians, one full cycle per rung. */
 export function ladderPhase(y: number): number {
   return (2 * Math.PI * (y - TOWER_RUNG_FIRST_Y)) / TOWER_RUNG_STEP;
 }
 
-/**
- * Advances the climber by one frame. Input is -1 (descend) to 1 (ascend).
- * Released input eases the climber onto the nearest rung rather than stopping
- * mid-air. Altitude is clamped to [base, top] and the flags report the ends.
- */
 export function stepTowerClimb(y: number, input: number, sprint: boolean, dt: number): TowerClimbStep {
   const clamped = Math.max(-1, Math.min(1, input));
   let velocity = 0;
@@ -76,7 +63,6 @@ export function stepTowerClimb(y: number, input: number, sprint: boolean, dt: nu
   };
 }
 
-/** Limb angles written each frame into a reused object (no per-frame allocation). */
 export interface LadderLimbPose {
   torso: number;
   leftArm: number;
@@ -103,10 +89,6 @@ export function createLadderLimbPose(): LadderLimbPose {
   };
 }
 
-/**
- * Hands and feet alternate: while one arm reaches up the opposite leg steps.
- * A held climber hangs with small breathing-scale motion instead of a full swing.
- */
 export function writeLadderLimbPose(out: LadderLimbPose, phase: number, moving: boolean): void {
   const amp = moving ? 1 : 0.18;
   const s = Math.sin(phase) * amp;
@@ -124,7 +106,6 @@ export function writeLadderLimbPose(out: LadderLimbPose, phase: number, moving: 
   out.rightShin = 0.3 + liftR * 0.55;
 }
 
-/** Shared between the controller (writes) and the avatar (reads). */
 export const towerClimbPose = {
   phase: 0,
   moving: false,

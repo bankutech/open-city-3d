@@ -32,15 +32,9 @@ function ensureRectAreaInit() {
     RectAreaLightUniformsLib.init();
     rectAreaInitialized = true;
   } catch {
-    // No-op in headless/mock test environments
   }
 }
 
-/**
- * Computes contain-style [scaleX, scaleY, 1] factors so a source frame with
- * `sourceWidth x sourceHeight` fits completely inside `targetAspect` with zero
- * stretching or cropping (leaving black letterbox/pillarbox bars on excess axes).
- */
 export function computeContainFitScale(
   sourceWidth: number,
   sourceHeight: number,
@@ -54,10 +48,8 @@ export function computeContainFitScale(
     return [1, 1, 1];
   }
   if (srcAspect > targetAspect) {
-    // Wider than 16:9 -> letterbox top/bottom
     return [1, targetAspect / srcAspect, 1];
   }
-  // Narrower than 16:9 -> pillarbox left/right
   return [srcAspect / targetAspect, 1, 1];
 }
 
@@ -182,7 +174,6 @@ function paintCinemaReelFrame(
     ctx.font = '800 156px "Oswald", system-ui, sans-serif';
     ctx.fillText(sec === 5 ? '★' : String(num), w / 2, h / 2 + 6);
   } else {
-    // Feature mode ambient glow synthesis canvas (synced warm/cool film palette for 16x9 glow sampler)
     const phase = t * 0.35;
     const warm = 0.5 + 0.5 * Math.sin(phase);
     const bg = ctx.createRadialGradient(w / 2, h / 2, 30, w / 2, h / 2, w * 0.65);
@@ -274,14 +265,6 @@ function CinemaCurtains({ open }: { open: boolean }) {
   );
 }
 
-/**
- * Planar 16:9 IMAX screen centered squarely with zero Y rotation relative to seats:
- * - Registers screen mesh world position & normal for skew-free seated camera aiming
- * - Supports metadata-driven contain fitting with black letterbox matte backing (sRGB, flipY=true)
- * - Samples active video/canvas into a 16x9 WebGLRenderTarget once per frame to tint a cheap
- *   RectAreaLight + emissive proscenium spill backdrop scaled by graphics quality
- * - Plays YouTube feature presentation with audio unmuted by default (`cinemaMuted = false`)
- */
 export function CinemaScreen({ hideHtml, videoSourceUrl }: { hideHtml: boolean; videoSourceUrl?: string }) {
   const { gl, camera, size } = useThree();
   const cinemaCurtainsOpen = useGameStore((s) => s.cinemaCurtainsOpen);
@@ -316,18 +299,15 @@ export function CinemaScreen({ hideHtml, videoSourceUrl }: { hideHtml: boolean; 
     return () => registerCinemaScreenMesh(null);
   }, [showLiveYoutube]);
 
-  // Orient RectAreaLight forward along +Z into the auditorium (RectAreaLight emits along local -Z)
   useLayoutEffect(() => {
     if (rectLightRef.current) {
       rectLightRef.current.lookAt(0, CINEMA_SCREEN_CENTER_Y - 0.9, 4);
     }
   }, [qualityCfg.enableAreaLight]);
 
-  // Exact planar 16:9 screen planes (zero curvature parallax shear & zero Y rotation)
   const screenGeo = useMemo(() => new THREE.PlaneGeometry(INNER_SCREEN_W, INNER_SCREEN_H), []);
   const maskGeo = useMemo(() => new THREE.PlaneGeometry(CINEMA_SCREEN_WIDTH + 1.2, CINEMA_SCREEN_HEIGHT + 1.0), []);
 
-  // Alpha-0 depth cutout allowing behind-canvas live YouTube video to show strictly within screen frame
   const cutoutMat = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -349,7 +329,6 @@ export function CinemaScreen({ hideHtml, videoSourceUrl }: { hideHtml: boolean; 
     [],
   );
 
-  // sRGB 16:9 procedural CanvasTexture (flipY = true so image is upright)
   const canvasData = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = 960;
@@ -363,7 +342,6 @@ export function CinemaScreen({ hideHtml, videoSourceUrl }: { hideHtml: boolean; 
     return { canvas, ctx, tex };
   }, []);
 
-  // Optional HTML5 video texture loader: scales plane from actual video metadata & uses sRGB/flipY=true
   useEffect(() => {
     if (!videoSourceUrl) {
       setHtmlVideoTex(null);
@@ -398,7 +376,6 @@ export function CinemaScreen({ hideHtml, videoSourceUrl }: { hideHtml: boolean; 
     };
   }, [videoSourceUrl]);
 
-  // 16x9 offscreen RenderTarget + pre-allocated readback buffer for once-per-frame video tint sampling
   const rtSampler = useMemo(() => {
     const rt = new THREE.WebGLRenderTarget(SAMPLE_W, SAMPLE_H, {
       minFilter: THREE.LinearFilter,
@@ -450,7 +427,6 @@ export function CinemaScreen({ hideHtml, videoSourceUrl }: { hideHtml: boolean; 
     const t = state.clock.elapsedTime;
     const playingReel = cinemaCurtainsOpen && cinemaScreenMode !== 'feature';
 
-    // Project 3D screen corners cleanly onto a flat 2D backdrop behind WebGL canvas (zero preserve-3d bugs)
     const boxEl = typeof document !== 'undefined' ? document.getElementById('cinema-video-box') : null;
     if (boxEl && showLiveYoutube) {
       camera.getWorldDirection(camDirScratch);
@@ -483,7 +459,6 @@ export function CinemaScreen({ hideHtml, videoSourceUrl }: { hideHtml: boolean; 
         if (rawW < 4 || rawH < 4 || maxX < 0 || minX > size.width || maxY < 0 || minY > size.height) {
           boxEl.style.display = 'none';
         } else {
-          // Maintain contain-safe 16:9 ratio matching physical screen so WebGL cutout trims only occluded edges
           const targetAspect = 16 / 9;
           let boxW = rawW;
           let boxH = rawH;
@@ -519,7 +494,6 @@ export function CinemaScreen({ hideHtml, videoSourceUrl }: { hideHtml: boolean; 
 
     frameCountRef.current += 1;
     if (cinemaCurtainsOpen && frameCountRef.current % qualityCfg.sampleIntervalFrames === 0) {
-      // Sample current video/reel frame into 16x9 render target once per frame cadence
       if (rtSampler.mat.map !== activeTex) {
         rtSampler.mat.map = activeTex;
         rtSampler.mat.needsUpdate = true;
@@ -569,12 +543,12 @@ export function CinemaScreen({ hideHtml, videoSourceUrl }: { hideHtml: boolean; 
 
   return (
     <group>
-      {/* Pure matte-black proscenium letterbox & masking border */}
+      
       <mesh position={[0, CINEMA_SCREEN_CENTER_Y, CINEMA_SCREEN_Z - 0.12]} geometry={maskGeo}>
         <meshStandardMaterial color="#020306" roughness={0.92} metalness={0.08} />
       </mesh>
 
-      {/* Single cheap emissive screen spill halo tinted by the sampled video average color */}
+      
       <mesh position={[0, CINEMA_SCREEN_CENTER_Y, CINEMA_SCREEN_Z - 0.18]}>
         <planeGeometry args={[CINEMA_SCREEN_WIDTH + 2.4, CINEMA_SCREEN_HEIGHT + 2.0]} />
         <meshBasicMaterial
@@ -586,7 +560,7 @@ export function CinemaScreen({ hideHtml, videoSourceUrl }: { hideHtml: boolean; 
         />
       </mesh>
 
-      {/* Gold & Obsidian Proscenium Fluted Side Columns */}
+      
       {[-11.2, 11.2].map((px) => (
         <group key={`prosc-${px}`} position={[px, 6.4, CINEMA_SCREEN_Z + 0.55]}>
           <mesh castShadow>
@@ -600,7 +574,7 @@ export function CinemaScreen({ hideHtml, videoSourceUrl }: { hideHtml: boolean; 
         </group>
       ))}
 
-      {/* Main Front Speaker Towers beside Proscenium */}
+      
       {[-13.4, 13.4].map((sx) => (
         <group key={`spk-${sx}`} position={[sx, 4.4, CINEMA_SCREEN_Z + 0.7]}>
           <mesh castShadow>
@@ -616,7 +590,7 @@ export function CinemaScreen({ hideHtml, videoSourceUrl }: { hideHtml: boolean; 
         </group>
       ))}
 
-      {/* Planar 16:9 Screen Surface: zero Y rotation relative to seats & registered for camera aiming */}
+      
       {showLiveYoutube ? (
         <mesh
           ref={screenMeshRef}
@@ -627,11 +601,11 @@ export function CinemaScreen({ hideHtml, videoSourceUrl }: { hideHtml: boolean; 
         />
       ) : (
         <group position={[0, CINEMA_SCREEN_CENTER_Y, CINEMA_SCREEN_Z]}>
-          {/* Solid black letterbox/pillarbox backing fills unused screen frame cleanly */}
+          
           <mesh position={[0, 0, -0.02]} geometry={screenGeo}>
             <meshBasicMaterial color="#000000" />
           </mesh>
-          {/* Contain-fitted video/canvas surface scaled dynamically from source metadata */}
+          
           <mesh ref={screenMeshRef} scale={containScale} rotation={[0, 0, 0]} geometry={screenGeo}>
             <meshStandardMaterial
               color="#000000"
@@ -644,10 +618,10 @@ export function CinemaScreen({ hideHtml, videoSourceUrl }: { hideHtml: boolean; 
         </group>
       )}
 
-      {/* Motorized Velvet Proscenium Curtains */}
+      
       <CinemaCurtains open={cinemaCurtainsOpen} />
 
-      {/* Cheap sampled RectAreaLight washing walls, stage apron, and seat tops (0 extra point lights) */}
+      
       {qualityCfg.enableAreaLight && (
         <rectAreaLight
           ref={rectLightRef}

@@ -16,14 +16,15 @@ describe('cartographic map projection and world atlas landmarks', () => {
   it('maintains square 1:1 world meters across X and Z axes for circular minimap alignment', () => {
     expect(MAP_WORLD_MAX_X - MAP_WORLD_MIN_X).toBe(MAP_WORLD_SPAN);
     expect(MAP_WORLD_MAX_Z - MAP_WORLD_MIN_Z).toBe(MAP_WORLD_SPAN);
-    expect(MAP_WORLD_SPAN).toBe(1580);
+    expect(MAP_WORLD_SPAN).toBe(2080);
   });
 
   it('round-trips world coordinates to map pixels cleanly', () => {
     for (const [wx, wz] of [
       [0, 0],
       [-300, 820],
-      [360, 240],
+      [-1050, -60],
+      [695, 30],
       [480, 0],
     ] as const) {
       const [px, py] = worldToMapPx(wx, wz);
@@ -72,7 +73,6 @@ describe('2D map helpers', () => {
   });
 
   it('chooses a scale bar whose width is geographically proportional', () => {
-    // At 0.5 CSS px per metre, a 200 m bar must be 100 px wide.
     const bar = pickScaleBar(0.5, 100);
     expect(bar.widthPx).toBeCloseTo(bar.meters * 0.5, 6);
     expect(bar.widthPx).toBeGreaterThanOrEqual(40);

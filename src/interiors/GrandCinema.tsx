@@ -37,7 +37,7 @@ function ConcessionsCounter({ showLight }: { showLight: boolean }) {
   return (
     <group position={[-13.8, 0, 17.6]} rotation={[0, Math.PI / 2, 0]}>
       <Blocker x={-13.8} z={17.6} w={2.1} d={6.2} />
-      {/* Walnut & Brass Art Deco Counter */}
+      
       <RoundedBox args={[6.0, 1.06, 1.4]} radius={0.04} smoothness={3} position={[0, 0.53, 0]} castShadow receiveShadow>
         <meshStandardMaterial color="#2a1612" roughness={0.42} />
       </RoundedBox>
@@ -48,7 +48,7 @@ function ConcessionsCounter({ showLight }: { showLight: boolean }) {
         <boxGeometry args={[5.9, 0.14, 0.02]} />
         <meshStandardMaterial color="#d4af37" metalness={0.85} roughness={0.25} />
       </mesh>
-      {/* Glass Popcorn Popper Machine */}
+      
       <group position={[-1.7, 1.13, 0.05]}>
         <mesh position={[0, 0.48, 0]}>
           <boxGeometry args={[0.92, 0.96, 0.72]} />
@@ -70,11 +70,11 @@ function ConcessionsCounter({ showLight }: { showLight: boolean }) {
           <pointLight position={[0, 0.75, 0.1]} intensity={1.8} distance={5} color="#fde68a" />
         )}
       </group>
-      {/* Stacked Popcorn Buckets */}
+      
       {[-0.5, -0.12, 0.26].map((bx, idx) => (
         <CinemaSnackCombo key={idx} position={[bx, 1.13, 0.2]} />
       ))}
-      {/* Soda Fountain Tower */}
+      
       <group position={[1.55, 1.13, -0.05]}>
         <RoundedBox args={[1.05, 0.85, 0.64]} radius={0.03} smoothness={2} position={[0, 0.42, 0]}>
           <meshStandardMaterial color="#1f2937" metalness={0.55} roughness={0.35} />
@@ -103,12 +103,6 @@ function ConcessionsCounter({ showLight }: { showLight: boolean }) {
   );
 }
 
-/**
- * Grand Cinema Palace Interior (36m x 44m x 13.2m):
- * - 106-seat stadium-raked auditorium with center aisle and twin side stepped aisles
- * - Curved 19.2m x 10.8m 16:9 IMAX screen with bloom edge & live YouTube/reel playback
- * - Instanced seats & audience patrons, Art Deco concessions lobby, posters & volumetric projection booth
- */
 export function GrandCinema({ accent }: { accent: string }) {
   const kioskTex = useMemo(() => screenTexture('dashboard', accent, 13), [accent]);
   const carpetTex = useMemo(() => cinemaCarpetTexture([9, 11], 42), []);
@@ -160,7 +154,6 @@ export function GrandCinema({ accent }: { accent: string }) {
     };
   }, []);
 
-  // Build stepped tiers with dark vertical risers, rounded brushed-aluminum nosings & subtle guide trim
   const tierStructures: ReactNode[] = [];
   for (const row of CINEMA_ROWS) {
     const tierDepth = row.zMax - row.zMin;
@@ -177,7 +170,6 @@ export function GrandCinema({ accent }: { accent: string }) {
           <boxGeometry args={[CINEMA_BOWL_HALF_W * 2, row.y, tierDepth]} />
         </mesh>,
       );
-      // Dark riser fascia + rounded brushed nosing trim per seating bank (no raw yellow block)
       for (const [lx, lw] of [
         [-10.9, 2.2],
         [-4.35, 4.7],
@@ -210,7 +202,6 @@ export function GrandCinema({ accent }: { accent: string }) {
       }
     }
 
-    // Seat bank blockers leaving center & twin side aisles + row walkways unobstructed
     const bankDepth = row.vip ? 0.86 : 0.72;
     const banks: readonly [number, number][] = row.vip
       ? [
@@ -232,7 +223,6 @@ export function GrandCinema({ accent }: { accent: string }) {
     });
   }
 
-  // Stepped center & twin side aisles inside bowl: dark risers + rounded nosings + excluded trim layer
   const aisleSteps: ReactNode[] = [];
   const bowlSpan = CINEMA_BOWL_Z_MAX - CINEMA_BOWL_Z_MIN;
   const bowlStepCount = 16;
@@ -275,7 +265,6 @@ export function GrandCinema({ accent }: { accent: string }) {
     }
   }
 
-  // Grand Rear Entry Staircases (z = 9.4..13.6 climbing 0 -> 2.56m)
   const rearSpan = 13.6 - 9.4;
   const rearStepCount = 12;
   const rearStepH = CINEMA_TOP_TIER_Y / rearStepCount;
@@ -328,10 +317,10 @@ export function GrandCinema({ accent }: { accent: string }) {
       ceilingColor="#07050c"
       walls={{ south: CINEMA_SOUTH }}
     >
-      {/* Royal Crimson & Gold Patterned Carpet across Auditorium & Foyer */}
+      
       <Rug texture={carpetTex} w={35.5} d={43.5} position={[0, 0.01, 0]} />
 
-      {/* Lobby Red Carpet Runner & Gold Brass Trim */}
+      
       <mesh position={[0, 0.022, 17.8]} receiveShadow>
         <boxGeometry args={[3.6, 0.015, 8.4]} />
         <meshStandardMaterial color="#7f1d1d" roughness={0.92} />
@@ -343,7 +332,7 @@ export function GrandCinema({ accent }: { accent: string }) {
         </mesh>
       ))}
 
-      {/* Raised Proscenium Stage & Apron Steps */}
+      
       <mesh position={[0, 0.28, -20.3]} receiveShadow castShadow>
         <boxGeometry args={[27.2, 0.56, 3.0]} />
         <meshStandardMaterial color="#1f1113" roughness={0.48} />
@@ -359,16 +348,16 @@ export function GrandCinema({ accent }: { accent: string }) {
         </mesh>
       ))}
 
-      {/* Curved IMAX Screen, Curtains & Light Falloff */}
+      
       <CinemaScreen hideHtml={hide3dScreen} />
 
-      {/* Stage Director's Control Lectern */}
+      
       <group position={[9.6, 0, -15.8]}>
         <TerminalKiosk position={[0, 0, 0]} rotation={[0, 0.35, 0]} screen={kioskTex} accent="#fbbf24" />
         <Blocker x={9.6} z={-15.8} w={1.2} d={0.9} />
       </group>
 
-      {/* Top Cross-Aisle Landing & Rear Smoked-Glass Balcony Parapet with Balustrade Posts */}
+      
       <mesh position={[0, CINEMA_TOP_TIER_Y * 0.5, 9.2]} material={cinemaMats.carpetTier} receiveShadow>
         <boxGeometry args={[CINEMA_BOWL_HALF_W * 2, CINEMA_TOP_TIER_Y, 0.44]} />
       </mesh>
@@ -398,7 +387,7 @@ export function GrandCinema({ accent }: { accent: string }) {
         </group>
       ))}
 
-      {/* Side Bowl Balustrades separating stepped stadium aisles from flat outer poster galleries */}
+      
       {[-12.7, 12.7].map((bx) => (
         <group key={`side-rail-${bx}`} position={[bx, 0, 1.1]}>
           <Blocker x={bx} z={1.1} w={0.36} d={25.0} />
@@ -411,15 +400,15 @@ export function GrandCinema({ accent }: { accent: string }) {
         </group>
       ))}
 
-      {/* Stadium Tiers, Stepped LED Aisles & Instanced 106-Seat Auditorium */}
+      
       {tierStructures}
       {aisleSteps}
       <CinemaSeats castShadows={shadowsEnabled && qualityCfg.castSeatShadows} />
 
-      {/* Atmospheric Lighting, Acoustic Walls, Starfield Ceiling & Volumetric Booth */}
+      
       <CinemaLighting />
 
-      {/* Illuminated Green Emergency EXIT Signs on Side Fire Alcoves */}
+      
       {[-17.65, 17.65].map((ex) => (
         <group
           key={`exit-side-${ex}`}
@@ -442,7 +431,7 @@ export function GrandCinema({ accent }: { accent: string }) {
         </group>
       ))}
 
-      {/* Backlit Art Deco Movie Poster Lightboxes in Lobby & Side Galleries */}
+      
       {[
         { x: -17.68, z: 16.0, rotY: Math.PI / 2, tex: posters[0] },
         { x: -17.68, z: 19.4, rotY: Math.PI / 2, tex: posters[1] },
@@ -468,10 +457,10 @@ export function GrandCinema({ accent }: { accent: string }) {
         </group>
       ))}
 
-      {/* West Foyer Concessions & Popcorn Counter */}
+      
       <ConcessionsCounter showLight={qualityCfg.maxHouseLights >= 3} />
 
-      {/* East Foyer Box Office Showreel Terminal & Waiting Lounge */}
+      
       <group position={[12.0, 0, 16.4]}>
         <TerminalKiosk position={[0, 0, 0]} rotation={[0, -0.5, 0]} screen={kioskTex} accent="#fbbf24" />
         <Blocker x={12.0} z={16.4} w={1.2} d={0.9} />
@@ -489,7 +478,7 @@ export function GrandCinema({ accent }: { accent: string }) {
       <Sofa w={2.6} position={[15.4, 0, 18.8]} rotation={[0, -Math.PI / 2, 0]} color="#6b1426" />
       <Blocker x={15.4} z={18.8} w={1.0} d={2.7} />
 
-      {/* Brass Stanchions & Velvet Ropes framing Lobby Red Carpet with cross-walkway gap */}
+      
       {[-2.8, 2.8].map((sx) =>
         [14.4, 15.8, 19.6, 20.8].map((sz, idx) => (
           <group key={`stan-${sx}-${sz}`} position={[sx, 0, sz]}>

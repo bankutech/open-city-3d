@@ -17,7 +17,6 @@ export function isOutboundRelayConfigured(): boolean {
   return hasResend || hasWebhook;
 }
 
-/** Optionally forwards a validated inquiry to Resend or an HTTPS webhook if configured. */
 export async function relayInquiryNotification(
   payload: RelayInquiryPayload,
 ): Promise<InquiryDeliveryMode> {
@@ -44,7 +43,6 @@ export async function relayInquiryNotification(
       });
       if (response.ok) return 'email-relayed';
     } catch {
-      // Fall back cleanly to SQLite persistence
     }
   }
 
@@ -62,7 +60,6 @@ export async function relayInquiryNotification(
       });
       if (response.ok) return 'webhook-relayed';
     } catch {
-      // Fall back cleanly to SQLite persistence
     }
   }
 

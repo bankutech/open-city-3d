@@ -10,7 +10,6 @@ const YACHT_ROUTES = [
   { cx: -60, cz: 725, rx: 90, rz: 44, speed: 0.18, phase: 4.3, hull: '#1e3a8a', sail: '#ffffff' },
 ] as const;
 
-/** Renders ambient coastal & sky life: sailing bay yachts, skyline news helicopter, distant jetliner, and coastal gulls. */
 export function AmbientLifeSystem() {
   const activeInteriorId = useGameStore((s) => s.activeInteriorId);
   const yachtRefs = useRef<(THREE.Group | null)[]>([]);
@@ -40,7 +39,6 @@ export function AmbientLifeSystem() {
     const dt = clampDelta(rawDelta);
     const t = state.clock.elapsedTime;
 
-    // 1. Sailing yachts gliding cleanly across Pacific Bay
     YACHT_ROUTES.forEach((yr, i) => {
       const grp = yachtRefs.current[i];
       if (!grp) return;
@@ -53,7 +51,6 @@ export function AmbientLifeSystem() {
       grp.rotation.set(Math.sin(t * 1.6 + i) * 0.03, Math.atan2(vx, vz), Math.cos(t * 1.8 + i) * 0.04);
     });
 
-    // 2. Skyline news helicopter orbiting high over Downtown (y = 222 m, well above 184 m spire)
     if (heliRef.current) {
       const hAng = t * 0.19;
       const hx = Math.cos(hAng) * 260;
@@ -66,14 +63,12 @@ export function AmbientLifeSystem() {
     if (rotorRef.current) rotorRef.current.rotation.y += dt * 28;
     if (tailRotorRef.current) tailRotorRef.current.rotation.x += dt * 34;
 
-    // 3. High-altitude jetliner crossing the coastal sky
     if (jetRef.current) {
       const jetX = ((t * 48 + 900) % 2600) - 1300;
       jetRef.current.position.set(jetX, 365, -420 + jetX * 0.18);
       jetRef.current.rotation.y = Math.PI * 0.44;
     }
 
-    // 4. Coastal seagulls circling over beach & marina
     gulls.forEach((g, i) => {
       const grp = gullRefs.current[i];
       if (!grp) return;
@@ -94,7 +89,7 @@ export function AmbientLifeSystem() {
 
   return (
     <group>
-      {/* Offshore Cruising Sailboats */}
+      
       {YACHT_ROUTES.map((yr, idx) => (
         <group
           key={`sail-${idx}`}
@@ -125,7 +120,7 @@ export function AmbientLifeSystem() {
         </group>
       ))}
 
-      {/* Skyline News Helicopter */}
+      
       <group ref={heliRef} position={[260, 224, 0]}>
         <mesh>
           <boxGeometry args={[1.8, 1.6, 4.4]} />
@@ -153,7 +148,7 @@ export function AmbientLifeSystem() {
         </mesh>
       </group>
 
-      {/* High-Altitude Airliner */}
+      
       <group ref={jetRef} position={[0, 365, -420]}>
         <mesh rotation={[0, 0, Math.PI / 2]}>
           <cylinderGeometry args={[1.1, 1.3, 20, 8]} />
@@ -177,7 +172,7 @@ export function AmbientLifeSystem() {
         </mesh>
       </group>
 
-      {/* Coastal Seagulls */}
+      
       {gulls.map((g, idx) => (
         <group
           key={`gull-${idx}`}

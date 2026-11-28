@@ -24,6 +24,8 @@ import {
 } from './validation.ts';
 
 const MAX_JSON_BYTES = 16 * 1024;
+const VISIT_DEDUPE_MS = 60 * 60 * 1000;
+const recentVisitCounts = new Map<string, number>();
 const STARTED_AT_MS = Date.now();
 const HIDDEN_ROUTE_RE =
   /^\/(?:api\/)?(?:admin|wp-admin|wp-login|phpmyadmin|server|src|data|node_modules)(?:\/|$)/i;
@@ -316,6 +318,17 @@ export function createOpenCityApp(options: CreateAppOptions): Server {
 
         const id = `inq-${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`;
         const createdAt = new Date().toISOString();
+        const inquiry = db.insertInquiry({
+          id,
+          clientId,
+          name: validation.name,
+          email: validation.email,
+          message: validation.message,
+          deliveryMode: 'database-stored',
+          ipHash,
+          createdAt,
+        });
+
         const deliveryMode = await relayInquiry({
           id,
           name: validation.name,
@@ -323,17 +336,10 @@ export function createOpenCityApp(options: CreateAppOptions): Server {
           message: validation.message,
           createdAt,
         });
-
-        const inquiry = db.insertInquiry({
-          id,
-          clientId,
-          name: validation.name,
-          email: validation.email,
-          message: validation.message,
-          deliveryMode,
-          ipHash,
-          createdAt,
-        });
+        if (deliveryMode !== 'database-stored') {
+          db.updateInquiryDelivery(id, deliveryMode);
+          inquiry.deliveryMode = deliveryMode;
+        }
 
         sendJson(res, req, 201, {
           ok: true,
@@ -406,9 +412,18 @@ export function createOpenCityApp(options: CreateAppOptions): Server {
           return;
         }
 
-        const stat = db.recordLandmarkVisit(buildingId);
+        const dedupeKey = `${ipHash}:${buildingId}`;
+        const lastCountedAt = recentVisitCounts.get(dedupeKey) ?? 0;
+        const counted = Date.now() - lastCountedAt > VISIT_DEDUPE_MS;
+        if (counted) {
+          if (recentVisitCounts.size > 5000) recentVisitCounts.clear();
+          recentVisitCounts.set(dedupeKey, Date.now());
+        }
+        const stat = counted
+          ? db.recordLandmarkVisit(buildingId)
+          : db.getLandmarkStats().find((s) => s.buildingId === buildingId) ?? null;
         const profile = db.upsertProfile(clientId, { visitedBuildings: [buildingId] });
-        sendJson(res, req, 200, { ok: true, stat, profile });
+        sendJson(res, req, 200, { ok: true, stat, counted, profile });
         return;
       }
 
@@ -418,6 +433,7 @@ export function createOpenCityApp(options: CreateAppOptions): Server {
         sendJson(res, req, err.statusCode, { ok: false, error: err.message });
         return;
       }
+      console.error('[open-city] request failed', err);
       sendJson(res, req, 500, { ok: false, error: 'Internal server error.' });
     }
   });

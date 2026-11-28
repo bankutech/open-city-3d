@@ -110,7 +110,6 @@ describe('interactive NPC dialogue', () => {
     expect(activeConversationCount()).toBe(0);
     expect(livePedestrians.talking[1]).toBe(1);
 
-    // Pinned NPC stays stopped and faces the player across updates
     updateConversations(0.5, 3, 0, 0, () => 0.9);
     expect(livePedestrians.talking[1]).toBe(1);
     expect(livePedestrians.faceYaw[1]).toBeCloseTo(-Math.PI / 2, 5);
@@ -126,7 +125,6 @@ describe('interactive NPC dialogue', () => {
     replyToNpcInteraction('bye');
     expect(useGameStore.getState().activeNpcDialogue).toBeNull();
 
-    // Speak farewell clears shortly and frees the NPC
     setPinnedDialogueSpeaker(null);
     speakToPlayer(2, 'Quick test', 0.2);
     updateConversations(0.3, 3, 0, 0, () => 0.9);

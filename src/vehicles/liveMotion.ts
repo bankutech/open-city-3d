@@ -68,7 +68,6 @@ export const liveHelicopterPose = {
   origin: 'bayview' as 'bayview' | 'dreamhouse',
 };
 
-/** Clamps a walking player on top of the 140m Skywatch Observation Deck inside its glass balustrade and outside the central spire. */
 export function clampTowerDeckPos(x: number, z: number): [number, number] {
   const dx = x - SKYWATCH_TOWER_POS[0];
   const dz = z - SKYWATCH_TOWER_POS[2];
@@ -87,7 +86,6 @@ export function clampTowerDeckPos(x: number, z: number): [number, number] {
   return [x, z];
 }
 
-/** Clamps helicopter coordinates inside open-city airspace above ground, rooftop decks, and clear of Skywatch Tower. */
 export function clampHelicopterAirspace(x: number, y: number, z: number, surfaceY: number): [number, number, number] {
   let cx = Math.max(-760, Math.min(760, x));
   let cz = Math.max(-760, Math.min(1240, z));

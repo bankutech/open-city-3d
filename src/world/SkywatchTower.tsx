@@ -18,7 +18,6 @@ const TRUSS_CORNERS: readonly [number, number][] = [
   [1, 1],
 ];
 
-// 24 curved glass balustrade chords leaving a 1.9m open North Ladder Gate around angle -PI/2 (-Z)
 const RAIL_SEGMENTS = Array.from({ length: 24 }, (_, i) => (i / 24) * Math.PI * 2).filter((ang) => {
   const sinA = Math.sin(ang);
   const cosA = Math.cos(ang);
@@ -32,7 +31,6 @@ const VIEW_POSTS = [
   { pos: [-4.5, 0, 4.5] as const, yaw: Math.PI * 0.25 },
 ];
 
-/** 140m Giant Skywatch Observation Tower with instanced climbable steel ladder and 360-degree glass sky-deck. */
 export function SkywatchTower() {
   const introPlaying = useGameStore((s) => s.introPlaying);
   const towerClimbMode = useGameStore((s) => s.towerClimbMode);
@@ -110,7 +108,7 @@ export function SkywatchTower() {
 
   return (
     <group position={[SKYWATCH_TOWER_POS[0], SKYWATCH_TOWER_POS[1], SKYWATCH_TOWER_POS[2]]}>
-      {/* Ground Plaza Foundation Podium */}
+      
       <mesh position={[0, 0.14, 0]} receiveShadow castShadow>
         <cylinderGeometry args={[7.2, 7.6, 0.28, 8]} />
         <meshStandardMaterial color="#1f2937" metalness={0.5} roughness={0.45} />
@@ -120,7 +118,7 @@ export function SkywatchTower() {
         <meshStandardMaterial color="#0f172a" emissive="#0ea5e9" emissiveIntensity={0.22} roughness={0.35} />
       </mesh>
 
-      {/* North Ladder Approach Deck & Beacon */}
+      
       <mesh position={[0, 0.04, -9.8]} receiveShadow>
         <boxGeometry args={[4.4, 0.14, 4.4]} />
         <meshStandardMaterial color="#1e293b" metalness={0.5} roughness={0.4} />
@@ -142,13 +140,13 @@ export function SkywatchTower() {
         emissiveIntensity={0.85}
       />
 
-      {/* Central Structural Core Shaft */}
+      
       <mesh position={[0, LOCAL_DECK_Y * 0.5, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[1.58, 1.65, LOCAL_DECK_Y - 0.3, 14]} />
         <meshStandardMaterial color="#1e293b" metalness={0.68} roughness={0.34} />
       </mesh>
 
-      {/* 4 Inclined Structural Truss Pylons */}
+      
       {legSpecs.map((leg, idx) => (
         <mesh
           key={`tower-leg-${idx}`}
@@ -161,26 +159,26 @@ export function SkywatchTower() {
         </mesh>
       ))}
 
-      {/* Instanced Structural Collar Braces up the Shaft */}
+      
       <instancedMesh ref={collarMeshRef} args={[undefined, undefined, COLLAR_HEIGHTS.length]} frustumCulled={false}>
         <boxGeometry args={[1, 0.48, 1]} />
         <meshStandardMaterial color="#334155" emissive="#0284c7" emissiveIntensity={0.35} metalness={0.7} roughness={0.3} />
       </instancedMesh>
 
-      {/* Instanced Ladder Spine Brackets connecting Shaft to North Ladder */}
+      
       <instancedMesh ref={bracketMeshRef} args={[undefined, undefined, BRACKET_HEIGHTS.length]} frustumCulled={false}>
         <boxGeometry args={[0.92, 0.24, 6.9]} />
         <meshStandardMaterial color="#475569" metalness={0.78} roughness={0.3} />
       </instancedMesh>
 
-      {/* Vertical Steel Ladder Rails (rising cleanly from ground to 1.45m above Deck rim) */}
+      
       {[-0.42, 0.42].map((lx) => (
         <group key={`rail-${lx}`}>
           <mesh position={[lx, (LOCAL_DECK_Y + 1.45) * 0.5, -8.72]} castShadow>
             <cylinderGeometry args={[0.055, 0.055, LOCAL_DECK_Y + 1.45, 8]} />
             <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.2} />
           </mesh>
-          {/* Illuminated cyan locator stripe on outer face */}
+          
           <mesh position={[lx, LOCAL_DECK_Y * 0.5, -8.62]}>
             <boxGeometry args={[0.03, LOCAL_DECK_Y - 0.6, 0.03]} />
             <meshBasicMaterial color="#22d3ee" />
@@ -188,27 +186,27 @@ export function SkywatchTower() {
         </group>
       ))}
 
-      {/* Instanced 310+ Steel Ladder Rungs */}
+      
       <instancedMesh ref={rungMeshRef} args={[undefined, undefined, RUNG_COUNT]} frustumCulled={false}>
         <cylinderGeometry args={[0.036, 0.036, 0.84, 6]} />
         <meshStandardMaterial color="#ffc23a" metalness={0.6} roughness={0.3} />
       </instancedMesh>
 
-      {/* Cantilevered Sky Observation Deck (top exact at y = SKYWATCH_DECK_Y = 140m) */}
+      
       <group position={[0, LOCAL_DECK_Y, 0]}>
-        {/* Structural Under-Bowl Collar */}
+        
         <mesh position={[0, -2.2, 0]} castShadow>
           <cylinderGeometry args={[SKYWATCH_DECK_RADIUS - 0.4, 2.75, 4.1, 24]} />
           <meshStandardMaterial color="#0f172a" metalness={0.76} roughness={0.3} />
         </mesh>
 
-        {/* Main Deck Slab (top face = 0 relative to LOCAL_DECK_Y) */}
+        
         <mesh position={[0, -0.25, 0]} receiveShadow castShadow>
           <cylinderGeometry args={[SKYWATCH_DECK_RADIUS, SKYWATCH_DECK_RADIUS + 0.15, 0.5, 32]} />
           <meshStandardMaterial color="#1e293b" metalness={0.55} roughness={0.42} />
         </mesh>
 
-        {/* Illuminated Cyan Rim Ring & Brass Inner Compass Ring */}
+        
         <mesh position={[0, 0.015, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <ringGeometry args={[8.1, 8.45, 48]} />
           <meshBasicMaterial color="#22d3ee" />
@@ -218,7 +216,7 @@ export function SkywatchTower() {
           <meshBasicMaterial color="#ffc23a" transparent opacity={0.78} />
         </mesh>
 
-        {/* North Ladder Gate Stanchions */}
+        
         {[-0.95, 0.95].map((gx) => (
           <mesh key={`gate-post-${gx}`} position={[gx, 0.72, -8.55]} castShadow>
             <cylinderGeometry args={[0.08, 0.09, 1.44, 10]} />
@@ -226,7 +224,7 @@ export function SkywatchTower() {
           </mesh>
         ))}
 
-        {/* 360-Degree Panoramic Glass Balustrade leaving open North Gate */}
+        
         {RAIL_SEGMENTS.map((ang, i) => {
           const r = 8.65;
           const x = Math.cos(ang) * r;
@@ -245,7 +243,7 @@ export function SkywatchTower() {
           );
         })}
 
-        {/* Panoramic Sky-Viewing Binocular Posts & Sky-Benches */}
+        
         {VIEW_POSTS.map((vp, i) => (
           <group key={`bino-${i}`} position={[vp.pos[0], 0, vp.pos[2]]} rotation={[0, vp.yaw, 0]}>
             <mesh position={[0, 0.68, 0]} castShadow>
@@ -263,7 +261,7 @@ export function SkywatchTower() {
           </group>
         ))}
 
-        {/* East & West Observation Sky Benches */}
+        
         {[-4.8, 4.8].map((bx) => (
           <mesh key={`deck-bench-${bx}`} position={[bx, 0.34, 0]} castShadow>
             <boxGeometry args={[1.1, 0.42, 3.2]} />
@@ -271,7 +269,7 @@ export function SkywatchTower() {
           </mesh>
         ))}
 
-        {/* Center Illuminated Spire Crown (rising +28m above deck to y = 168m) */}
+        
         <mesh position={[0, 1.8, 0]} castShadow>
           <cylinderGeometry args={[1.18, 1.48, 3.6, 16]} />
           <meshStandardMaterial color="#0f172a" emissive="#22d3ee" emissiveIntensity={0.28} metalness={0.7} roughness={0.3} />

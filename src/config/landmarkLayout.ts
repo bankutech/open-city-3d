@@ -1,14 +1,3 @@
-/**
- * Single source of truth for landmark positions.
- *
- * `world` is the game position in metres (x, y, z), as used by roads, collisions,
- * pathfinding and the 3D scene. `atlasPct` is the pin position on the illustrated
- * atlas (`public/open-city-atlas.jpg`) in percent of its width and height.
- *
- * Both values are currently the legacy values. The illustration-first relocation is
- * pending the road-grid regeneration described in the Stage 1.2 audit, so do not
- * edit these numbers without re-running the audit.
- */
 export interface LandmarkLayoutEntry {
   world: readonly [number, number, number];
   atlasPct: readonly [number, number];

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { BUILDING_DESTINATIONS } from '../config/destinations';
+import { getCityPlaceById } from '../config/cityPlaces';
 import { getSurfaceHeight } from '../config/cityLayout';
 import { useGameStore } from '../store/useGameStore';
 
@@ -12,8 +12,8 @@ export function NavigationRibbon() {
   const markerRef = useRef<THREE.InstancedMesh>(null);
   const matRef = useRef<THREE.MeshBasicMaterial>(null);
 
-  const targetDest = useMemo(
-    () => BUILDING_DESTINATIONS.find((d) => d.id === gpsDestinationId) ?? null,
+  const targetPlace = useMemo(
+    () => getCityPlaceById(gpsDestinationId) ?? null,
     [gpsDestinationId],
   );
 
@@ -65,9 +65,9 @@ export function NavigationRibbon() {
     }
   });
 
-  if (activeInteriorId || !targetDest || markerMatrices.length === 0) return null;
+  if (activeInteriorId || !targetPlace || markerMatrices.length === 0) return null;
 
-  const topY = targetDest.size[1] + 16;
+  const topY = targetPlace.size[1] + 16;
 
   return (
     <group>
@@ -83,9 +83,9 @@ export function NavigationRibbon() {
         />
       </instancedMesh>
 
-      <mesh position={[targetDest.position[0], topY + 26, targetDest.position[2]]}>
+      <mesh position={[targetPlace.position[0], topY + 26, targetPlace.position[2]]}>
         <cylinderGeometry args={[0.35, 0.9, 52, 10]} />
-        <meshBasicMaterial color={targetDest.accentColor} transparent opacity={0.32} depthWrite={false} />
+        <meshBasicMaterial color={targetPlace.accentColor} transparent opacity={0.32} depthWrite={false} />
       </mesh>
     </group>
   );

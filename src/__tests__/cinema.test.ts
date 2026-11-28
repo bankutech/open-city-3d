@@ -48,20 +48,16 @@ describe('Grand Cinema real auditorium layout, seating & controls', () => {
     expect(totalSeats).toBeGreaterThanOrEqual(80);
     expect(totalSeats).toBeLessThanOrEqual(120);
 
-    // Exact 16:9 aspect ratio on giant curved screen (19.2m x 10.8m)
     expect(CINEMA_SCREEN_WIDTH / CINEMA_SCREEN_HEIGHT).toBeCloseTo(16 / 9, 4);
     expect(CINEMA_FOOTPRINT.height).toBeGreaterThanOrEqual(12);
     expect(CINEMA_FOOTPRINT.depth).toBeGreaterThanOrEqual(40);
   });
 
   it('rises smoothly across stadium rows, stepped center/side aisles, and rear grand stairs', () => {
-    // Foyer floor is level 0
     expect(getCinemaFloorY(0, 18.2)).toBe(0);
-    // Outer side poster galleries stay level 0
     expect(getCinemaFloorY(-15.0, 0)).toBe(0);
     expect(getCinemaFloorY(15.0, 0)).toBe(0);
 
-    // Seating tiers step monotonically upward from Row A (0m) to VIP Row J (2.56m)
     let prevY = -1;
     for (const row of CINEMA_ROWS) {
       const tierY = getCinemaFloorY(row.seatXs[2], row.standZ);
@@ -70,7 +66,6 @@ describe('Grand Cinema real auditorium layout, seating & controls', () => {
       prevY = tierY;
     }
 
-    // Center aisle and both side aisles climb monotonically toward the rear balcony
     for (const aisleX of [0, -8.2, 8.2]) {
       const frontY = getCinemaFloorY(aisleX, -11.4);
       const midY = getCinemaFloorY(aisleX, -1.2);
@@ -80,7 +75,6 @@ describe('Grand Cinema real auditorium layout, seating & controls', () => {
       expect(backY).toBeCloseTo(2.56, 3);
     }
 
-    // Rear stairs descend cleanly from 2.56m landing (z=9.4) back down to 0m lobby (z=13.6)
     expect(getCinemaFloorY(0, 9.4)).toBeCloseTo(2.56, 3);
     expect(getCinemaFloorY(0, 11.5)).toBeCloseTo(1.28, 3);
     expect(getCinemaFloorY(0, 13.6)).toBe(0);
@@ -141,19 +135,16 @@ describe('Grand Cinema real auditorium layout, seating & controls', () => {
       screenNormal: screenNorm,
     });
 
-    // Centered horizontally on screen midpoint & aiming at screen world pos
     expect(thirdPerson.position.x).toBeCloseTo(0, 4);
     expect(firstPerson.position.x).toBeCloseTo(0, 4);
     expect(thirdPerson.target.distanceTo(screenPos)).toBeLessThan(0.01);
     expect(firstPerson.target.distanceTo(screenPos)).toBeLessThan(0.01);
 
-    // Above VIP headrest (row.y + 1.36m = 3.92m) and strictly ahead of rear parapet (z = 9.4)
     expect(thirdPerson.position.y).toBeGreaterThan(vipJ6.y + 1.36);
     expect(firstPerson.position.y).toBeGreaterThan(vipJ6.y + 1.36);
     expect(thirdPerson.position.z).toBeLessThan(9.1);
     expect(firstPerson.position.z).toBeLessThan(vipJ6.z);
 
-    // Zero roll up-vector & FOV within 50..60
     expect(thirdPerson.up.toArray()).toEqual([0, 1, 0]);
     expect(thirdPerson.fov).toBeGreaterThanOrEqual(50);
     expect(thirdPerson.fov).toBeLessThanOrEqual(60);

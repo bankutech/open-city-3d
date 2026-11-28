@@ -7,6 +7,7 @@ export function createArchitecturalBoxGeometry(
   d: number,
   tileMetersW = 14,
   tileMetersH = 26,
+  uvOffsetX = 0,
 ): THREE.BoxGeometry {
   const geo = new THREE.BoxGeometry(w, h, d);
   const pos = geo.attributes.position;
@@ -21,11 +22,11 @@ export function createArchitecturalBoxGeometry(
     const z = pos.getZ(i);
 
     if (ny > 0.5) {
-      uv.setXY(i, 0.01, 0.99);
+      uv.setXY(i, 0.008, 0.008);
     } else if (nx > 0.5) {
-      uv.setXY(i, (z + d * 0.5) / tileMetersW, (y + h * 0.5) / tileMetersH);
+      uv.setXY(i, (z + d * 0.5) / tileMetersW + uvOffsetX, (y + h * 0.5) / tileMetersH);
     } else {
-      uv.setXY(i, (x + w * 0.5) / tileMetersW, (y + h * 0.5) / tileMetersH);
+      uv.setXY(i, (x + w * 0.5) / tileMetersW + uvOffsetX, (y + h * 0.5) / tileMetersH);
     }
   }
   uv.needsUpdate = true;
@@ -85,6 +86,151 @@ export function createGableRoofGeometry(w: number, roofH: number, d: number): TH
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.computeVertexNormals();
   return geo;
+}
+
+export function createRoundedCornerApronGeometry(radius = 3.5, height = 0.2, segments = 8): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.lineTo(-radius, 0);
+  shape.absarc(-radius, -radius, radius, Math.PI * 0.5, 0, true);
+  shape.lineTo(0, 0);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false, curveSegments: segments });
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const uv = geo.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    uv.setXY(i, (pos.getX(i) + radius) / radius, (pos.getZ(i) + radius) / radius);
+  }
+  uv.needsUpdate = true;
+  geo.computeVertexNormals();
+  return geo;
+}
+
+export function createCurvedCornerCurbGeometry(
+  outerR = 3.5,
+  curbW = 0.3,
+  height = 0.24,
+  segments = 8,
+): THREE.BufferGeometry {
+  const innerR = Math.max(0.2, outerR - curbW);
+  const shape = new THREE.Shape();
+  shape.absarc(-outerR, -outerR, outerR, Math.PI * 0.5, 0, true);
+  shape.lineTo(-outerR + innerR, -outerR);
+  shape.absarc(-outerR, -outerR, innerR, 0, Math.PI * 0.5, false);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false, curveSegments: segments });
+  geo.rotateX(-Math.PI / 2);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+export function createCornerAsphaltSpandrelGeometry(radius = 3.5, thickness = 0.08, segments = 8): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(-radius, 0);
+  shape.lineTo(-radius, -radius);
+  shape.lineTo(0, -radius);
+  shape.absarc(-radius, -radius, radius, 0, Math.PI * 0.5, false);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: false, curveSegments: segments });
+  geo.rotateX(-Math.PI / 2);
+  geo.translate(0, -thickness * 0.5, 0);
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const uv = geo.attributes.uv as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    uv.setXY(i, (pos.getX(i) + radius) * 0.1, (pos.getZ(i) + radius) * 0.1);
+  }
+  uv.needsUpdate = true;
+  geo.computeVertexNormals();
+  return geo;
+}
+
+export function createStreetLampPoleGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const basePlinth = new THREE.CylinderGeometry(0.2, 0.28, 0.75, 8);
+  parts.push(paintAndTransformGeometry(basePlinth, 0, 0.375, 0, '#1f2937'));
+  basePlinth.dispose();
+
+  const shaft = new THREE.CylinderGeometry(0.09, 0.15, 6.45, 8);
+  parts.push(paintAndTransformGeometry(shaft, 0, 3.85, 0, '#2c3440'));
+  shaft.dispose();
+
+  const arm = new THREE.CylinderGeometry(0.06, 0.08, 1.45, 6);
+  arm.rotateX(Math.PI * 0.42);
+  parts.push(paintAndTransformGeometry(arm, 0, 7.02, 0.62, '#2c3440'));
+  arm.dispose();
+
+  const collar = new THREE.BoxGeometry(0.45, 0.12, 0.85);
+  parts.push(paintAndTransformGeometry(collar, 0, 7.12, 1.18, '#1e293b'));
+  collar.dispose();
+
+  const merged = mergeGeometries(parts, false);
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
+export function createHydrantGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const base = new THREE.CylinderGeometry(0.2, 0.23, 0.14, 8);
+  parts.push(paintAndTransformGeometry(base, 0, 0.07, 0, '#991b1b'));
+  base.dispose();
+
+  const body = new THREE.CylinderGeometry(0.16, 0.17, 0.62, 8);
+  parts.push(paintAndTransformGeometry(body, 0, 0.45, 0, '#dc2626'));
+  body.dispose();
+
+  const cap = new THREE.SphereGeometry(0.16, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.55);
+  parts.push(paintAndTransformGeometry(cap, 0, 0.75, 0, '#e2e8f0'));
+  cap.dispose();
+
+  const nozzle = new THREE.CylinderGeometry(0.065, 0.065, 0.46, 6);
+  nozzle.rotateZ(Math.PI / 2);
+  parts.push(paintAndTransformGeometry(nozzle, 0, 0.56, 0, '#cbd5e1'));
+  nozzle.dispose();
+
+  const merged = mergeGeometries(parts, false);
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
+export function createTrashBinGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const drum = new THREE.CylinderGeometry(0.25, 0.22, 0.78, 10);
+  parts.push(paintAndTransformGeometry(drum, 0, 0.39, 0, '#1f2937'));
+  drum.dispose();
+
+  const lid = new THREE.CylinderGeometry(0.18, 0.27, 0.18, 10);
+  parts.push(paintAndTransformGeometry(lid, 0, 0.87, 0, '#475569'));
+  lid.dispose();
+
+  const merged = mergeGeometries(parts, false);
+  parts.forEach((p) => p.dispose());
+  return merged;
+}
+
+export function createBenchGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  for (const lx of [-0.72, 0.72]) {
+    const leg = new THREE.BoxGeometry(0.09, 0.48, 0.52);
+    parts.push(paintAndTransformGeometry(leg, lx, 0.24, 0, '#1e293b'));
+    leg.dispose();
+
+    const backPost = new THREE.BoxGeometry(0.08, 0.48, 0.08);
+    backPost.rotateX(-0.18);
+    parts.push(paintAndTransformGeometry(backPost, lx, 0.68, -0.24, '#1e293b'));
+    backPost.dispose();
+  }
+  const seat = new THREE.BoxGeometry(1.72, 0.08, 0.5);
+  parts.push(paintAndTransformGeometry(seat, 0, 0.48, 0.02, '#785134'));
+  seat.dispose();
+
+  const backrest = new THREE.BoxGeometry(1.72, 0.32, 0.07);
+  backrest.rotateX(-0.18);
+  parts.push(paintAndTransformGeometry(backrest, 0, 0.78, -0.22, '#785134'));
+  backrest.dispose();
+
+  const merged = mergeGeometries(parts, false);
+  parts.forEach((p) => p.dispose());
+  return merged;
 }
 
 export function createPalmCanopyGeometry(): THREE.BufferGeometry {
@@ -197,4 +343,15 @@ export function createForkedTrunkGeometry(): THREE.BufferGeometry {
   const merged = mergeGeometries(parts, false);
   parts.forEach((p) => p.dispose());
   return merged;
+}
+
+export function finalizeInstancedMesh(mesh: THREE.InstancedMesh | null, matrices: THREE.Matrix4[]) {
+  if (!mesh || matrices.length === 0) return;
+  for (let i = 0; i < matrices.length; i++) {
+    mesh.setMatrixAt(i, matrices[i]);
+  }
+  mesh.count = matrices.length;
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.computeBoundingBox();
+  mesh.computeBoundingSphere();
 }

@@ -168,9 +168,46 @@ export function hasLandmarkOnBlock(bx: number, bz: number): boolean {
   );
 }
 
+export const WEST_AIRPORT_BOUNDS = {
+  minX: -1180,
+  maxX: -576,
+  minZ: -520,
+  maxZ: 400,
+} as const;
+
+export const WEST_AIRPORT_BRIDGES = [-300, -180, 0, 180] as const;
+
 export function getSurfaceHeight(x: number, z: number, currentY = 0): number {
+  if (x >= 540 && x <= 616 && Math.abs(z) <= 9.2) {
+    return 0.04;
+  }
+
+  if (x >= 608 && x <= 782 && z >= -152 && z <= 212) {
+    return 0.06;
+  }
+
+  if (x >= -584 && x <= -540 && WEST_AIRPORT_BRIDGES.some((bz) => Math.abs(z - bz) <= 9.2)) {
+    return 0.04;
+  }
+
+  if (
+    x >= WEST_AIRPORT_BOUNDS.minX &&
+    x <= WEST_AIRPORT_BOUNDS.maxX &&
+    z >= WEST_AIRPORT_BOUNDS.minZ &&
+    z <= WEST_AIRPORT_BOUNDS.maxZ
+  ) {
+    return 0.04;
+  }
 
   if (Math.abs(z - HIGHWAY_Z) <= 8.2) {
+    if (x >= 548 && x <= 608) {
+      const t = (x - 548) / 60;
+      if (currentY >= 0.4 || t < 0.35) {
+        return 0.04 + t * (2.2 - 0.04);
+      }
+    } else if (x > 608 && x <= 910 && currentY >= 0.9) {
+      return 2.2;
+    }
     if (x >= -410 && x <= -310) {
       const t = (x + 410) / 100;
       if (currentY >= 1.2 || t < 0.35) {
@@ -225,9 +262,12 @@ export type VehicleClass =
   | 'sedan'
   | 'suv'
   | 'motorcycle'
+  | 'bicycle'
   | 'bus'
   | 'truck'
-  | 'police';
+  | 'police'
+  | 'drift'
+  | 'ambulance';
 
 export interface ParkedVehicleSpec {
   id: string;
@@ -319,7 +359,130 @@ export const INITIAL_PARKED_VEHICLES: ParkedVehicleSpec[] = [
     position: [-360, 0.04, -294.0],
     yaw: Math.PI / 2,
   },
+  {
+    id: 'car-raceway-drift-1',
+    name: 'Kuroi RX-7 Drift Spec',
+    vehicleClass: 'drift',
+    color: '#f97316',
+    position: [634, 0.06, 22],
+    yaw: Math.PI,
+  },
+  {
+    id: 'car-raceway-drift-2',
+    name: 'Apex S15 Drift Pro',
+    vehicleClass: 'drift',
+    color: '#06b6d4',
+    position: [643, 0.06, 30],
+    yaw: Math.PI,
+  },
+  {
+    id: 'car-downtown-drift',
+    name: 'Solaris Drift Coupe',
+    vehicleClass: 'drift',
+    color: '#a855f7',
+    position: [54, 0.04, 148],
+    yaw: 0,
+  },
+  {
+    id: 'car-raceway-bike',
+    name: 'Apex GP-1000 Superbike',
+    vehicleClass: 'motorcycle',
+    color: '#ef4444',
+    position: [647, 0.06, 8],
+    yaw: Math.PI,
+  },
+  {
+    id: 'car-palmwood-bike',
+    name: 'Valkyrie 900R Moto',
+    vehicleClass: 'motorcycle',
+    color: '#22d3ee',
+    position: [-206, 0.04, -294],
+    yaw: Math.PI / 2,
+  },
+  {
+    id: 'car-downtown-cycle',
+    name: 'Metro Trail Cycle',
+    vehicleClass: 'bicycle',
+    color: '#10b981',
+    position: [-66, 0.04, 54],
+    yaw: Math.PI / 2,
+  },
+  {
+    id: 'car-uni-cycle',
+    name: 'Campus Cruiser Cycle',
+    vehicleClass: 'bicycle',
+    color: '#f59e0b',
+    position: [294, 0.04, 326],
+    yaw: 0,
+  },
+  {
+    id: 'car-raceway-cycle',
+    name: 'Aero Track Cycle',
+    vehicleClass: 'bicycle',
+    color: '#ec4899',
+    position: [652, 0.06, 14],
+    yaw: Math.PI,
+  },
+  {
+    id: 'car-hospital-van-1',
+    name: 'FreeCity Medivac Van',
+    vehicleClass: 'ambulance',
+    color: '#ffffff',
+    position: [-450, 0.04, -424],
+    yaw: Math.PI / 2,
+  },
+  {
+    id: 'car-hospital-van-2',
+    name: 'Apex Trauma Hospital Van',
+    vehicleClass: 'ambulance',
+    color: '#ffffff',
+    position: [-54, 0.04, -120],
+    yaw: 0,
+  },
+  {
+    id: 'car-raceway-ambulance',
+    name: 'Trackside Medical Van',
+    vehicleClass: 'ambulance',
+    color: '#ffffff',
+    position: [656, 0.06, -4],
+    yaw: Math.PI,
+  },
 ];
+
+export const RACEWAY_CENTER: readonly [number, number] = [695, 30];
+
+export const RACEWAY_PENINSULA_BOUNDS = {
+  minX: 608,
+  maxX: 782,
+  minZ: -152,
+  maxZ: 212,
+} as const;
+
+export const RACEWAY_ACCESS_LINK = {
+  minX: 540,
+  maxX: 616,
+  minZ: -9,
+  maxZ: 9,
+} as const;
+
+export const RACEWAY_CONTROL_POINTS: readonly [number, number][] = [
+  [638, 128],
+  [638, 25],
+  [638, -74],
+  [656, -124],
+  [712, -128],
+  [756, -92],
+  [744, -18],
+  [728, 36],
+  [756, 102],
+  [746, 168],
+  [694, 186],
+  [646, 164],
+];
+
+export function getRacewayLoopPoints(subdivisions = 12): [number, number][] {
+  return sampleSmoothCoastline(RACEWAY_CONTROL_POINTS, subdivisions);
+}
 
 export const OPEN_CITY_COAST_CTRL: readonly [number, number][] = [
   [-595, -420],

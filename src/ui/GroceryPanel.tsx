@@ -13,7 +13,6 @@ const AISLE_LABELS: Record<string, string> = {
   household: 'Household',
 };
 
-/** Shop panel for the City Grocery. Toggled with G, closed with Esc. */
 export function GroceryPanel() {
   const panelOpen = useGroceryStore((s) => s.panelOpen);
   const setPanelOpen = useGroceryStore((s) => s.setPanelOpen);
@@ -140,7 +139,6 @@ export function GroceryPanel() {
   );
 }
 
-/** Shows the entrance prompt near the store door. E opens the panel. */
 export function ShopEntrancePrompt() {
   const nearShop = useGroceryStore((s) => s.nearShop);
   const panelOpen = useGroceryStore((s) => s.panelOpen);

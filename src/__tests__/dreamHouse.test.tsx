@@ -84,7 +84,6 @@ describe('Personal Developer Dream House data, trophies, rooms, and inspector', 
     expect(TROPHY_TIERS[3].title).toBe('Level 3 · Gold Cup');
     expect(TROPHY_TIERS[4].title).toBe('Level 4 · Platinum Cup');
 
-    // Sensible initial defaults: none force-assigned Level 4 Platinum automatically
     expect(SKILL_TROPHIES.every((s) => s.level >= 1 && s.level <= 3)).toBe(true);
 
     useGameStore.getState().setSkillLevelOverride('skill-python', 4);
@@ -195,25 +194,21 @@ describe('Personal Developer Dream House data, trophies, rooms, and inspector', 
   });
 
   it('enforces Skywatch Tower 140m deck bounds, center spire clearance, and ladder climb transitions', () => {
-    // Inner spire core clamp
     const [ix, iz] = clampTowerDeckPos(SKYWATCH_TOWER_POS[0] + 0.2, SKYWATCH_TOWER_POS[2] + 0.2);
     expect(Math.hypot(ix - SKYWATCH_TOWER_POS[0], iz - SKYWATCH_TOWER_POS[2])).toBeCloseTo(
       SKYWATCH_CORE_COLLISION_RADIUS,
       4,
     );
 
-    // Outer glass railing clamp (prevents walking off 140m edge)
     const [ox, oz] = clampTowerDeckPos(SKYWATCH_TOWER_POS[0] + 20, SKYWATCH_TOWER_POS[2] - 20);
     expect(Math.hypot(ox - SKYWATCH_TOWER_POS[0], oz - SKYWATCH_TOWER_POS[2])).toBeCloseTo(
       SKYWATCH_DECK_SAFE_RADIUS,
       4,
     );
 
-    // Helicopter clears Skywatch Tower below peak spire
     const [hx, , hz] = clampHelicopterAirspace(SKYWATCH_TOWER_POS[0] + 2, 120, SKYWATCH_TOWER_POS[2] + 2, 0.16);
     expect(Math.hypot(hx - SKYWATCH_TOWER_POS[0], hz - SKYWATCH_TOWER_POS[2])).toBeGreaterThanOrEqual(11.4);
 
-    // Ladder entry coordinate sits cleanly north outside ground base collider
     expect(SKYWATCH_CLIMB_Z).toBeLessThan(SKYWATCH_TOWER_POS[2] - 8.5);
     expect(SKYWATCH_DECK_Y).toBe(140);
 

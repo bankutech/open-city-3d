@@ -72,13 +72,13 @@ export function SettingsMenu() {
       className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-3 sm:p-6 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
-      aria-label="Open City Settings and World Menu"
+      aria-label="FreeCity Settings and World Menu"
     >
       <div className="hud-arch flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden border border-white/15">
         <div className="flex flex-col-reverse gap-2 border-b border-white/10 bg-black/45 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-3.5">
           <div className="min-w-0 border-l-2 border-[#ffc23a] pl-3">
             <div className="font-mono-hud text-[10px] font-bold uppercase tracking-[0.18em] text-[#ffc23a]">
-              OPENCITY // SYSTEM CONTROL
+              FREECITY // SYSTEM CONTROL
             </div>
             <h2 className="font-display text-sm font-bold tracking-wider text-white uppercase sm:text-lg">
               Graphics, World &amp; Audio Settings

@@ -1,11 +1,9 @@
-// Landmark IDs mirrored from server/validation.ts (inlined for Vercel serverless).
 const VALID_LANDMARK_IDS = new Set([
   'personal-hq', 'youtube-studio', 'ai-research-center', 'project-lab',
   'tech-campus', 'gaming-center', 'grand-cinema', 'social-hub',
   'soundstage', 'open-university', 'harbor-commerce',
 ]);
 
-// Ephemeral landmark visit counters for Vercel (resets on cold start).
 const visitCounts = new Map();
 
 function cors(res) {

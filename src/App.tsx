@@ -39,6 +39,10 @@ const FullMapModal = lazy(() =>
 import { GroceryPanel, ShopEntrancePrompt } from './ui/GroceryPanel';
 import { CivicInfoCard } from './ui/CivicInfoCard';
 import { CivicBuildings } from './world/CivicBuildings';
+import { CityFacilities } from './world/CityFacilities';
+import { TimesSquareDistrict } from './world/TimesSquareDistrict';
+import { PolicePursuitSystem } from './vehicles/PolicePursuitSystem';
+import { PlaceDetailsPanel } from './ui/PlaceDetailsPanel';
 const SettingsMenu = lazy(() =>
   import('./ui/SettingsMenu').then((m) => ({ default: m.SettingsMenu })),
 );
@@ -94,7 +98,6 @@ function FramePacer() {
       return;
     }
 
-    // Preserve monotonic seconds across frameloop resets (R3F resets clock.elapsedTime to 0)
     simTimeRef.current = Math.max(simTimeRef.current, clock.elapsedTime);
     setFrameloop('never');
     clock.elapsedTime = simTimeRef.current;
@@ -215,6 +218,8 @@ function CityWorldScene() {
           <ProceduralCity />
           <LandmarkBuildings />
           <CivicBuildings />
+          <CityFacilities />
+          <TimesSquareDistrict />
           <NavigationRibbon />
           <TrafficSystem />
           <PedestrianSystem />
@@ -225,6 +230,7 @@ function CityWorldScene() {
           <SkywatchTower />
           <SpeechBubbles />
           <VehicleController />
+          <PolicePursuitSystem />
           <PhysicsWorld />
         </>
       ) : (
@@ -284,6 +290,7 @@ export function App() {
         <IntroCinematicOverlay />
         <SpeechBubblesOverlay />
         <HUD />
+        <PlaceDetailsPanel />
         <TouchControls />
         <Suspense fallback={null}>
           <FullMapModal />

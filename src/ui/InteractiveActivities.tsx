@@ -21,7 +21,6 @@ function saveBest(score: number) {
     if (typeof window === 'undefined' || !window.localStorage) return;
     window.localStorage.setItem(BEST_SCORE_KEY, String(Math.floor(score)));
   } catch {
-    // Ignore storage quota errors in sandboxed contexts
   }
 }
 
@@ -331,7 +330,6 @@ export function SoundstageMixer() {
   );
 }
 
-/** Deterministic knowledge response generator backed strictly by observed portfolio & project data. */
 export function answerAiLabQuery(rawQuery: string): string {
   const q = rawQuery.trim().toLowerCase();
   if (!q) {

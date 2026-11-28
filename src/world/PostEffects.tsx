@@ -27,7 +27,6 @@ export function PostEffects() {
     }
   });
 
-  // Skip full-screen post-processing during intro flyover or while Grand Cinema renders its live alpha-cutout video screen
   const cinemaVideoCutoutActive =
     activeInteriorId === 'grand-cinema' && cinemaScreenMode === 'feature' && cinemaCurtainsOpen;
   if (introPlaying || !reflectionsEnabled || quality === 'LOW' || cinemaVideoCutoutActive) return null;

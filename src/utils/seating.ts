@@ -143,7 +143,6 @@ export function getBuildingSeats(buildingId: string, floor: number): SeatSpot[] 
           );
         });
       }
-      // East foyer waiting lounge sofa
       addSofaSpots(seats, 'cinema-foyer-sofa', 'LOBBY LOUNGE SOFA', 15.4, 18.8, -Math.PI / 2, 2.6, 1.0);
       break;
     }
@@ -212,7 +211,6 @@ export function getOutdoorSeats(props: CityPropSpec[]): SeatSpot[] {
       const groundY = SIDEWALK_SEAT_BASE_Y + (p.z > 500 ? 0.205 : 0);
       for (const tx of [-1.5, 1.5]) {
         for (const cx of [-0.85, 0.85]) {
-          // Local forward toward the table center (tx): +X if cx < 0, -X if cx > 0
           const localYaw = cx < 0 ? Math.PI / 2 : -Math.PI / 2;
           const standLx = tx + cx + (cx < 0 ? -0.78 : 0.78);
           seats.push(

@@ -96,9 +96,7 @@ export interface SkillTrophyConfig {
   name: string;
   room: 'programming' | 'web' | 'ai-ml' | 'backend';
   category: string;
-  /** Default configurable mastery tier (1 = Bronze, 2 = Silver, 3 = Gold, 4 = Platinum). */
   level: TrophyLevel;
-  /** Optional configurable skill progress percentage (0-100). */
   progressPct?: number;
   relatedProjects: string[];
   description: string;
@@ -241,7 +239,6 @@ export const DREAM_HOUSE_ROOMS: readonly DreamHouseRoomNav[] = [
 ] as const;
 
 export const SKILL_TROPHIES: readonly SkillTrophyConfig[] = [
-  // Programming Room (NW Wing on Level 2 / Floor 25)
   {
     id: 'skill-python',
     name: 'Python',
@@ -355,7 +352,6 @@ export const SKILL_TROPHIES: readonly SkillTrophyConfig[] = [
     rotationY: Math.PI,
   },
 
-  // Web Development Room (NE Wing on Level 2 / Floor 25)
   {
     id: 'skill-react',
     name: 'React',
@@ -441,7 +437,6 @@ export const SKILL_TROPHIES: readonly SkillTrophyConfig[] = [
     rotationY: Math.PI,
   },
 
-  // AI & Machine Learning Laboratory (SW Wing on Level 2 / Floor 25)
   {
     id: 'skill-gemini',
     name: 'Google Gemini API',
@@ -513,7 +508,6 @@ export const SKILL_TROPHIES: readonly SkillTrophyConfig[] = [
     rotationY: Math.PI,
   },
 
-  // Backend & Systems Room (SE Wing on Level 2 / Floor 25)
   {
     id: 'skill-mysql',
     name: 'MySQL',

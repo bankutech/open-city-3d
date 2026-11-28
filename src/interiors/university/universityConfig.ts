@@ -21,7 +21,7 @@ export interface DoorSpec {
   id: string;
   x: number;
   z: number;
-  axis: 'x' | 'z'; // 'z' = runs along X wall (swing across Z), 'x' = runs along Z wall (swing across X)
+  axis: 'x' | 'z';
   width: number;
   height: number;
   doubleDoor?: boolean;
@@ -57,7 +57,7 @@ export interface RoomConfig {
   bounds: RoomBounds;
   ceilingHeight: number;
   capacity: number;
-  wear: number; // 0..1 drives paint variation, floor scuffs, and subtle fixture dimming
+  wear: number;
   floorKind: FloorMaterialKind;
   doors: DoorSpec[];
   windows: WindowWallSide[];
@@ -112,15 +112,14 @@ export const LECTURE_HALL_TIERS = {
   rowPitch: 2.1,
   stepRise: 0.32,
   rowCount: 8,
-  seatsPerRow: 15, // 8 x 15 = 120 seats
-  walkwayXMin: -12.4, // Flat promenade entrance along east wall connecting doors smoothly
+  seatsPerRow: 15,
+  walkwayXMin: -12.4,
 } as const;
 
-/** Fixed relative X offsets across each 15-seat lecture row creating center & twin side aisles. */
 export const LECTURE_ROW_OFFSETS_X: readonly number[] = [
-  -7.6, -6.7, -5.8, // Left bank (3)
-  -3.6, -2.7, -1.8, -0.9, 0, 0.9, 1.8, 2.7, 3.6, // Center bank (9)
-  5.8, 6.7, 7.6, // Right bank (3)
+  -7.6, -6.7, -5.8,
+  -3.6, -2.7, -1.8, -0.9, 0, 0.9, 1.8, 2.7, 3.6,
+  5.8, 6.7, 7.6,
 ] as const;
 
 export const UNIVERSITY_FLOORS: Record<UniversityFloorId, UniversityFloorConfig> = {
@@ -1017,7 +1016,6 @@ export function getRoomAtPosition(
   return { room: fallback, hudLabel: `${fallback.label} · ${cfg.hudFloorLabel}` };
 }
 
-/** Room-based portal visibility filter keeping only current room + direct neighbors (or wider range on HIGH/ULTRA). */
 export function isUniversityRoomVisible(
   room: RoomConfig,
   activeRoom: RoomConfig,
@@ -1029,7 +1027,6 @@ export function isUniversityRoomVisible(
   }
   const profile = getUniversityQualityProfile(quality);
   if (profile.cullAdjacentOnly) return false;
-  // On HIGH/ULTRA also allow same-side corridor-connected rooms within sight range
   const cx = (room.bounds.xMin + room.bounds.xMax) * 0.5;
   const cz = (room.bounds.zMin + room.bounds.zMax) * 0.5;
   const ax = (activeRoom.bounds.xMin + activeRoom.bounds.xMax) * 0.5;
@@ -1037,7 +1034,6 @@ export function isUniversityRoomVisible(
   return Math.hypot(cx - ax, cz - az) <= profile.detailLodDistance;
 }
 
-/** Computes walkable floor Y across tiered Lecture Hall aisles & flat rooms on any floor. */
 export function getUniversityFloorY(floor: UniversityFloorId, x: number, z: number): number {
   if (floor === 0 && x >= -30 && x <= LECTURE_HALL_TIERS.xMax && z >= LECTURE_HALL_TIERS.firstRowZ - 0.8 && z <= 12.2) {
     const startZ = LECTURE_HALL_TIERS.firstRowZ - 0.8;
@@ -1090,9 +1086,6 @@ function splitWallWithDoors(
   return out;
 }
 
-/**
- * Generates deterministic interior wall, closed-door, and furniture colliders directly from UNIVERSITY_FLOORS config.
- */
 export interface ClassroomLayoutData {
   facingNorth: boolean;
   frontWallZ: number;
@@ -1127,9 +1120,6 @@ export function getClassroomLayout(r: RoomConfig): ClassroomLayoutData {
   };
 }
 
-/**
- * Generates deterministic interior wall, closed-door, and furniture colliders directly from UNIVERSITY_FLOORS config.
- */
 export function buildUniversityColliders(
   floor: UniversityFloorId,
   openDoors: Record<string, boolean>,
@@ -1139,7 +1129,6 @@ export function buildUniversityColliders(
   const cols: UniversityBoxCollider[] = [];
   const allDoors = cfg.rooms.flatMap((r) => r.doors);
 
-  // 1. North & South corridor walls (z = -2.2 and z = +2.2) split cleanly by doorway openings
   const corrStartX = floor === 0 ? -10 : -30;
   const northDoors = allDoors.filter((d) => d.axis === 'z' && Math.abs(d.z + 2.2) < 0.05);
   const southDoors = allDoors.filter((d) => d.axis === 'z' && Math.abs(d.z - 2.2) < 0.05);
@@ -1151,7 +1140,6 @@ export function buildUniversityColliders(
     cols.push({ id: `wc-s-${s}`, x: (s + e) * 0.5, z: 2.2, hw: (e - s) * 0.5, hd: halfT });
   }
 
-  // 2. Interior cross-walls between rooms along each floor
   const xWallsMap = new Map<number, { zMin: number; zMax: number }[]>();
   for (const r of cfg.rooms) {
     if (r.type === 'corridor') continue;
@@ -1172,7 +1160,6 @@ export function buildUniversityColliders(
     }
   });
 
-  // 3. Closed interior doors block movement until swung open via [E] or proximity
   for (const d of allDoors) {
     if (d.id === 'door-lobby-corridor' || d.id === 'door-lobby-south') continue;
     if (openDoors[d.id]) continue;
@@ -1183,7 +1170,6 @@ export function buildUniversityColliders(
     }
   }
 
-  // 4. Room major furniture blockers generated deterministically from room config
   for (const r of cfg.rooms) {
     const cx = (r.bounds.xMin + r.bounds.xMax) * 0.5;
     const cz = (r.bounds.zMin + r.bounds.zMax) * 0.5;
@@ -1191,7 +1177,6 @@ export function buildUniversityColliders(
       cols.push({ id: 'bl-lobby-desk', x: cx + 4.8, z: 7.4, hw: 2.3, hd: 0.65 });
       cols.push({ id: 'bl-lobby-map', x: cx - 5.2, z: 7.4, hw: 0.75, hd: 0.45 });
     } else if (r.type === 'lecture-hall') {
-      // Teacher lectern & row blocks leaving aisles & promenade walkable
       cols.push({ id: 'bl-lh-stage-lectern', x: LECTURE_HALL_TIERS.aisleCenterX, z: -11.4, hw: 0.9, hd: 0.55 });
       for (let row = 0; row < LECTURE_HALL_TIERS.rowCount; row++) {
         const rz = LECTURE_HALL_TIERS.firstRowZ + row * LECTURE_HALL_TIERS.rowPitch;
@@ -1264,10 +1249,6 @@ export function resolveUniversityCollision(
   return [nx, nz];
 }
 
-/**
- * Generates interactive seats across all rooms on a floor, preserving legacy `uni-${x}-${z}` seat IDs
- * on Classroom 101 so existing interactions and seat keys remain compatible.
- */
 export function buildUniversitySeats(floor: UniversityFloorId): SeatSpot[] {
   const cfg = UNIVERSITY_FLOORS[floor];
   const seats: SeatSpot[] = [];

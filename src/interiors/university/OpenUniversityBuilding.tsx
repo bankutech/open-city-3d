@@ -20,12 +20,6 @@ import {
   SeminarRoomFactory,
 } from './UniversityRooms';
 
-/**
- * 3-Floor Config-Driven Open University Campus Building (60m x 30m per floor):
- * - Ground Floor: Main Lobby, 120-Seat Tiered Lecture Hall A, Classroom 101, Commons Cafe, Restroom, Stairs/Elevator
- * - First Floor: University Library (instanced books + lamps + carrels), Seminar 201 & 203, Classroom 202, Quiet Study
- * - Second Floor: 5 Faculty Offices (with nameplates & personal props), Senate Boardroom 302, Archive, Classroom 301
- */
 export function OpenUniversityBuilding({ playerX, playerZ }: { playerX: number; playerZ: number }) {
   const universityFloor = useGameStore((s) => s.universityFloor) as UniversityFloorId;
   const universityOpenDoors = useGameStore((s) => s.universityOpenDoors);

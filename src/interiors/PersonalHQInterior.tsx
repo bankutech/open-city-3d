@@ -147,7 +147,7 @@ function GroundShowcaseFloor({ hologramMode }: { hologramMode: HologramMode }) {
         },
       }}
     >
-      {/* Ceiling lighting grid */}
+      
       {[-15, 0, 15].flatMap((x) =>
         [-11, 0, 11].map((z) => <CeilingPanel key={`${x}-${z}`} x={x} z={z} y={H1} w={2.4} d={0.65} color="#e0f2fe" intensity={2.1} />),
       )}
@@ -155,7 +155,7 @@ function GroundShowcaseFloor({ hologramMode }: { hologramMode: HologramMode }) {
         <Pendant key={x} x={x} z={7.5} y={3.9} ceiling={H1} color="#fde68a" />
       ))}
 
-      {/* Partition wall: West Wing (Project Showcase Room) */}
+      
       <Wall
         start={[-7.5, -HD]}
         end={[-7.5, HD]}
@@ -175,7 +175,7 @@ function GroundShowcaseFloor({ hologramMode }: { hologramMode: HologramMode }) {
         color="#8b5cf6"
       />
 
-      {/* Partition wall: East Wing (Achievement Hall + Certification Gallery) */}
+      
       <Wall
         start={[7.5, -HD]}
         end={[7.5, HD]}
@@ -208,7 +208,7 @@ function GroundShowcaseFloor({ hologramMode }: { hologramMode: HologramMode }) {
         color="#ffc23a"
       />
 
-      {/* Divider between Certification Gallery (North-East) & Achievement Hall (South-East) */}
+      
       <Wall
         start={[7.5, 0]}
         end={[HW, 0]}
@@ -219,7 +219,7 @@ function GroundShowcaseFloor({ hologramMode }: { hologramMode: HologramMode }) {
       <Blocker x={9.75} z={0} w={4.5} d={0.48} />
       <Blocker x={19.75} z={0} w={4.5} d={0.48} />
 
-      {/* Central Smart Foyer */}
+      
       <Rug texture={rugCenter} w={10} d={18} position={[0, 0.01, 2]} />
       <Column x={-5.8} z={-11.5} r={0.42} h={H1} />
       <Blocker x={-5.8} z={-11.5} w={0.9} d={0.9} />
@@ -232,7 +232,7 @@ function GroundShowcaseFloor({ hologramMode }: { hologramMode: HologramMode }) {
       <TerminalKiosk position={[0, 0, -9.8]} screen={kioskTex} accent="#22d3ee" />
       <Blocker x={0} z={-9.8} w={1.2} d={0.8} />
 
-      {/* Foyer Seating (matches seating.ts) */}
+      
       <Sofa w={2.6} position={[-5.2, 0, 7.5]} rotation={[0, Math.PI / 2, 0]} color="#334155" />
       <Blocker x={-5.2} z={7.5} w={1.0} d={2.6} />
       <CoffeeTable position={[-3.3, 0, 7.5]} />
@@ -248,7 +248,7 @@ function GroundShowcaseFloor({ hologramMode }: { hologramMode: HologramMode }) {
       <Armchair position={[4.4, 0, -8.5]} rotation={[0, -Math.PI / 4, 0]} color="#0f766e" />
       <Blocker x={4.4} z={-8.5} w={1.1} d={1.1} />
 
-      {/* Dual Elevators on North Foyer Wall */}
+      
       <ElevatorBank position={[-2.8, 0, -17.7]} w={3.6} h={4.2} accent="#22d3ee" indicator={indicator} />
       <SignBoard text="TO LEVEL 2 · SKILL LABS" position={[-2.8, 4.75, -17.4]} width={3.6} height={0.68} color="#22d3ee" />
       <Blocker x={-2.8} z={-17.1} w={3.8} d={0.8} />
@@ -257,7 +257,7 @@ function GroundShowcaseFloor({ hologramMode }: { hologramMode: HologramMode }) {
       <SignBoard text="TO ROOFTOP SKY TERRACE" position={[2.8, 4.75, -17.4]} width={3.6} height={0.68} color="#ffc23a" />
       <Blocker x={2.8} z={-17.1} w={3.8} d={0.8} />
 
-      {/* Indoor Garden Plants */}
+      
       {[
         [-5.8, 15.2],
         [5.8, 15.2],
@@ -272,7 +272,7 @@ function GroundShowcaseFloor({ hologramMode }: { hologramMode: HologramMode }) {
         </group>
       ))}
 
-      {/* West Wing: Project Showcase Room */}
+      
       <Rug texture={rugWest} w={11.5} d={27} position={[-14.8, 0.01, 0]} />
       <Sofa w={2.8} position={[-8.8, 0, 2.0]} rotation={[0, -Math.PI / 2, 0]} color="#312e81" />
       <Blocker x={-8.8} z={2.0} w={1.0} d={2.8} />
@@ -289,7 +289,7 @@ function GroundShowcaseFloor({ hologramMode }: { hologramMode: HologramMode }) {
         <ProjectDioramaPedestal key={proj.id} project={proj} />
       ))}
 
-      {/* South-East Wing: Achievement Hall */}
+      
       <Rug texture={rugEast} w={11} d={13} position={[14.8, 0.01, 9.2]} />
       <SignBoard
         text="ACHIEVEMENT HALL"
@@ -304,7 +304,7 @@ function GroundShowcaseFloor({ hologramMode }: { hologramMode: HologramMode }) {
         <CompetitionTrophyPedestal key={award.id} award={award} />
       ))}
 
-      {/* North-East Wing: Certification Gallery */}
+      
       <Rug texture={rugCenter} w={11} d={13} position={[14.8, 0.01, -9.2]} />
       <SignBoard
         text="CERTIFICATION GALLERY"
@@ -360,12 +360,12 @@ function UpperSkillLabsFloor({
         },
       }}
     >
-      {/* Quadrant & Atrium Ceiling Lighting */}
+      
       {[-13.5, 0, 13.5].flatMap((x) =>
         [-9, 9].map((z) => <CeilingPanel key={`${x}-${z}`} x={x} z={z} y={H25} w={2.2} d={0.6} color="#f0f9ff" intensity={2.0} />),
       )}
 
-      {/* West Spine Partition Wall: NW Programming Room & SW AI/ML Lab */}
+      
       <Wall
         start={[-5, -HD]}
         end={[-5, HD]}
@@ -380,7 +380,7 @@ function UpperSkillLabsFloor({
       <Blocker x={-5} z={0} w={0.48} d={12.0} />
       <Blocker x={-5} z={14.75} w={0.48} d={6.5} />
 
-      {/* East Spine Partition Wall: NE Web Dev Room & SE Backend Room */}
+      
       <Wall
         start={[5, -HD]}
         end={[5, HD]}
@@ -395,13 +395,13 @@ function UpperSkillLabsFloor({
       <Blocker x={5} z={0} w={0.48} d={12.0} />
       <Blocker x={5} z={14.75} w={0.48} d={6.5} />
 
-      {/* Cross Dividers separating North & South Rooms on West and East Wings */}
+      
       <Wall start={[-HW, 0]} end={[-5, 0]} height={H25} color="#1a2434" />
       <Blocker x={-13.5} z={0} w={17} d={0.48} />
       <Wall start={[5, 0]} end={[HW, 0]} height={H25} color="#1a2434" />
       <Blocker x={13.5} z={0} w={17} d={0.48} />
 
-      {/* Doorway Overhead SignBoards */}
+      
       <SignBoard
         text="PROGRAMMING ROOM"
         subtext="Python · C · C++ · JS · TS · SQL · HTML · CSS"
@@ -439,7 +439,7 @@ function UpperSkillLabsFloor({
         color="#10b981"
       />
 
-      {/* Central Command Atrium */}
+      
       <Rug texture={rugCenter} w={8.4} d={16} position={[0, 0.01, -4]} />
       <Pendant x={0} z={-13.2} y={3.8} ceiling={H25} color="#fde68a" />
 
@@ -458,7 +458,7 @@ function UpperSkillLabsFloor({
       <CoffeeTable position={[0, 0, 0.5]} w={1.6} d={0.8} />
       <Blocker x={0} z={0.5} w={1.7} d={0.9} />
 
-      {/* South Return & Rooftop Elevators */}
+      
       <ElevatorBank position={[-2.6, 0, 17.6]} rotation={[0, Math.PI, 0]} w={2.8} h={3.7} accent="#ffc23a" indicator={indicator} />
       <SignBoard text="TO FL 1 · MAIN FOYER" position={[-2.6, 4.15, 17.4]} rotation={[0, Math.PI, 0]} width={2.8} height={0.58} color="#ffc23a" />
       <Blocker x={-2.6} z={17.0} w={3.0} d={0.9} />
@@ -467,7 +467,7 @@ function UpperSkillLabsFloor({
       <SignBoard text="TO ROOFTOP TERRACE" position={[2.6, 4.15, 17.4]} rotation={[0, Math.PI, 0]} width={2.8} height={0.58} color="#22d3ee" />
       <Blocker x={2.6} z={17.0} w={3.0} d={0.9} />
 
-      {/* NW: Programming Room Props */}
+      
       <Desk position={[-19.8, 0, -9.0]} rotation={[0, Math.PI / 2, 0]} w={2.0} d={0.8} top="#cbd5e1" legs="#1f2937" />
       <Blocker x={-19.8} z={-9.0} w={0.9} d={2.1} />
       <Monitor screen={screenCode} position={[-20.0, 0.75, -9.0]} rotation={[0, Math.PI / 2, 0]} />
@@ -475,7 +475,7 @@ function UpperSkillLabsFloor({
       <Blocker x={-18.4} z={-9.0} w={0.6} d={0.6} />
       <Whiteboard w={3.6} h={1.5} position={[-13.5, 2.3, -0.3]} rotation={[0, Math.PI, 0]} />
 
-      {/* NE: Web Development Room Props */}
+      
       <Desk position={[19.8, 0, -9.0]} rotation={[0, Math.PI / 2, 0]} w={2.0} d={0.8} top="#cbd5e1" legs="#1f2937" />
       <Blocker x={19.8} z={-9.0} w={0.9} d={2.1} />
       <Monitor screen={screenWeb} position={[20.0, 0.75, -9.0]} rotation={[0, -Math.PI / 2, 0]} />
@@ -483,11 +483,11 @@ function UpperSkillLabsFloor({
       <Blocker x={18.4} z={-9.0} w={0.6} d={0.6} />
       <LedWall texture={screenWeb} w={4.4} h={1.8} position={[13.5, 2.3, -0.3]} rotation={[0, Math.PI, 0]} intensity={0.85} />
 
-      {/* SW: AI & Machine Learning Laboratory Props */}
+      
       <NeuralLabCore position={[-13.5, 0, 9.0]} />
       <LedWall texture={screenAi} w={4.4} h={1.8} position={[-13.5, 2.3, 0.3]} intensity={0.9} />
 
-      {/* SE: Backend & Systems Room Props */}
+      
       {[6.2, 9.0, 11.8].map((rz) => (
         <group key={`rack-${rz}`}>
           <ServerRack position={[21.1, 0, rz]} rotation={[0, -Math.PI / 2, 0]} led="#10b981" />
@@ -498,7 +498,7 @@ function UpperSkillLabsFloor({
       <Bookshelf position={[11.2, 0, 0.6]} w={2.2} h={2.2} seed={9} />
       <Blocker x={11.2} z={0.6} w={2.3} d={0.6} />
 
-      {/* All 27 Skill Trophy Pedestals across the 4 Dedicated Rooms */}
+      
       {SKILL_TROPHIES.map((skill) => (
         <SkillTrophyPedestal
           key={skill.id}
@@ -550,7 +550,7 @@ function RooftopTerraceFloor() {
         },
       }}
     >
-      {/* Illuminated Observation Helipad */}
+      
       <group position={[0, 0.02, -3.5]}>
         <mesh position={[0, 0.04, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[6.4, 6.7, 0.09, 8]} />
@@ -586,12 +586,12 @@ function RooftopTerraceFloor() {
             <meshBasicMaterial ref={i === 0 ? beaconMatRef : undefined} color="#ffc23a" />
           </mesh>
         ))}
-        {/* Parked Air-1 Futuristic Developer Helicopter */}
+        
         <DeveloperHelicopterMesh position={[0, 0.09, 0]} rotation={[0, -0.35, 0]} scale={0.92} idleSpin />
       </group>
       <Blocker x={0} z={-3.5} w={4.4} d={6.2} />
 
-      {/* North Skyline Telescope Observation Post */}
+      
       <group position={[0, 0, -15.5]}>
         <mesh position={[0, 0.68, 0]} castShadow>
           <cylinderGeometry args={[0.07, 0.12, 1.36, 12]} />
@@ -608,7 +608,7 @@ function RooftopTerraceFloor() {
       </group>
       <Blocker x={0} z={-15.5} w={0.9} d={0.9} />
 
-      {/* East Rooftop Lounge & Firepit */}
+      
       <Rug texture={rug} w={6.8} d={6.2} position={[11.2, 0.01, 3.8]} />
       <Sofa position={[12.5, 0, 4.0]} rotation={[0, -Math.PI / 2, 0]} color="#1e293b" w={3.4} />
       <Blocker x={12.5} z={4.0} w={1.2} d={3.6} />
@@ -625,13 +625,13 @@ function RooftopTerraceFloor() {
       </group>
       <Blocker x={9.8} z={4.0} w={1.7} d={1.7} />
 
-      {/* West Terrace Garden Lounge Seating */}
+      
       <Armchair position={[-13.5, 0, 1.5]} rotation={[0, Math.PI / 2, 0]} color="#0f766e" />
       <Blocker x={-13.5} z={1.5} w={1.1} d={1.1} />
       <Armchair position={[-13.5, 0, 5.2]} rotation={[0, Math.PI / 2, 0]} color="#0f766e" />
       <Blocker x={-13.5} z={5.2} w={1.1} d={1.1} />
 
-      {/* Rooftop Elevator Bulkhead Wall & Dual Return Lifts */}
+      
       <group position={[0, 0, 17.6]}>
         <mesh position={[-4.8, 2.2, 0.15]} castShadow>
           <boxGeometry args={[4.2, 4.4, 0.55]} />
@@ -649,7 +649,7 @@ function RooftopTerraceFloor() {
       <Blocker x={-4.8} z={16.9} w={3.1} d={1} />
       <Blocker x={4.8} z={16.9} w={3.1} d={1} />
 
-      {/* Rooftop Sky Garden Planters */}
+      
       {[
         [-19.5, -15.5],
         [19.5, -15.5],

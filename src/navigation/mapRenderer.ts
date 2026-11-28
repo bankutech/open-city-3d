@@ -10,15 +10,22 @@ import {
   SIDEWALK_OUTER,
   WATER_START_Z,
   sampleSmoothCoastline,
+  getRacewayLoopPoints,
+  RACEWAY_PENINSULA_BOUNDS,
+  WEST_AIRPORT_BOUNDS,
+  WEST_AIRPORT_BRIDGES,
 } from '../config/cityLayout';
 import { BUILDING_DESTINATIONS } from '../config/destinations';
+import { CATEGORY_MAP, SUBTYPE_META } from '../config/cityCatalog';
+import { CIVIC_LOTS } from '../config/civicLots';
+import { CITY_FACILITIES } from '../config/cityPlacesData';
 import { getCityBlueprint } from '../world/cityData';
 
-export const MAP_WORLD_MIN_X = -790;
-export const MAP_WORLD_MAX_X = 790;
-export const MAP_WORLD_MIN_Z = -640;
-export const MAP_WORLD_MAX_Z = 940;
-export const MAP_WORLD_SPAN = MAP_WORLD_MAX_X - MAP_WORLD_MIN_X; // Exact 1580 x 1580 m square
+export const MAP_WORLD_MIN_X = -1240;
+export const MAP_WORLD_MAX_X = 840;
+export const MAP_WORLD_MIN_Z = -840;
+export const MAP_WORLD_MAX_Z = 1240;
+export const MAP_WORLD_SPAN = MAP_WORLD_MAX_X - MAP_WORLD_MIN_X;
 export const MAP_CANVAS_SIZE = 1536;
 
 export function worldToMapPx(wx: number, wz: number): [number, number] {
@@ -33,26 +40,17 @@ export function mapPxToWorld(px: number, py: number): [number, number] {
   return [wx, wz];
 }
 
-/** Building-height range shown in the legend (metres). */
 export const BUILDING_HEIGHT_MIN_M = 6;
 export const BUILDING_HEIGHT_MAX_M = 184;
-/** Buildings at or above this height get an outline so towers read at a glance. */
 export const TALL_BUILDING_M = 120;
 
-/** Normalised building height in [0, 1] across the legend range. */
 export function buildingHeightT(heightM: number): number {
   const t = (heightM - BUILDING_HEIGHT_MIN_M) / (BUILDING_HEIGHT_MAX_M - BUILDING_HEIGHT_MIN_M);
   return Math.max(0, Math.min(1, t));
 }
 
-/** Map pixels per metre of the square world atlas (1580 m across 1536 px). */
 export const MAP_PX_PER_METER = MAP_CANVAS_SIZE / MAP_WORLD_SPAN;
 
-/**
- * Chooses a round scale-bar length whose on-screen width is close to `targetPx`.
- * `cssPxPerMeter` is the number of CSS pixels one real metre occupies at the current zoom,
- * so the bar is geographically accurate rather than a fixed decoration.
- */
 export function pickScaleBar(
   cssPxPerMeter: number,
   targetPx = 110,
@@ -72,11 +70,6 @@ export function pickScaleBar(
   return best;
 }
 
-/**
- * Keeps the map from being dragged off screen. `view` is the viewport size in CSS px and
- * `mapSize` is the rendered map size in CSS px. When the map is smaller than the view it stays
- * centred, otherwise it may move only until its edge reaches the viewport edge.
- */
 export function clampPanToMap(
   pan: readonly [number, number],
   view: { width: number; height: number },
@@ -84,7 +77,6 @@ export function clampPanToMap(
 ): [number, number] {
   const maxX = Math.max(0, (mapSize - view.width) / 2);
   const maxY = Math.max(0, (mapSize - view.height) / 2);
-  // `|| 0` turns a negative zero into a plain zero so CSS transforms stay clean.
   return [
     Math.max(-maxX, Math.min(maxX, pan[0])) || 0,
     Math.max(-maxY, Math.min(maxY, pan[1])) || 0,
@@ -118,7 +110,6 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
   const scale = MAP_CANVAS_SIZE / MAP_WORLD_SPAN;
   const coastPoly = sampleSmoothCoastline();
 
-  // 1. Vibrant Pacific Ocean gradient (bright turquoise coastal shelf -> sapphire bay)
   const oceanGrad = ctx.createRadialGradient(
     MAP_CANVAS_SIZE * 0.5,
     MAP_CANVAS_SIZE * 0.44,
@@ -133,7 +124,6 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
   ctx.fillStyle = oceanGrad;
   ctx.fillRect(0, 0, MAP_CANVAS_SIZE, MAP_CANVAS_SIZE);
 
-  // Subtle bathymetry ripple contour lines
   ctx.strokeStyle = 'rgba(165, 243, 252, 0.1)';
   ctx.lineWidth = 2;
   for (let rad = 540; rad <= 960; rad += 65) {
@@ -143,7 +133,6 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
     ctx.stroke();
   }
 
-  // 2. Organic Coastal Island Peninsula + Turquoise Reef Glow + Sandy Beaches
   ctx.save();
   ctx.shadowColor = 'rgba(34, 211, 238, 0.34)';
   ctx.shadowBlur = 34;
@@ -152,12 +141,10 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
   ctx.fill();
   ctx.restore();
 
-  // Outer golden sandy shoreline perimeter
   ctx.fillStyle = '#d4bf8d';
   traceScaledPolygon(ctx, coastPoly, 1.028);
   ctx.fill();
 
-  // Sculpted South Oceanfront curved beach coves
   const [, beachY] = worldToMapPx(0, BEACH_START_Z);
   const [beachX0] = worldToMapPx(-560, 0);
   const [beachX1] = worldToMapPx(560, 0);
@@ -173,18 +160,15 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
   ctx.closePath();
   ctx.fill();
 
-  // Lush coastal island green upland fill
   ctx.fillStyle = '#36503a';
   traceScaledPolygon(ctx, coastPoly, 0.985);
   ctx.fill();
 
-  // Curved perimeter coastal scenic avenue silhouette wrapping Palmwood & Midtown
   ctx.strokeStyle = '#252e3a';
   ctx.lineWidth = 10 * scale;
   traceScaledPolygon(ctx, coastPoly, 0.955);
   ctx.stroke();
 
-  // Urban grid core asphalt under-layer
   const [cityX0, cityY0] = worldToMapPx(-548, -548);
   const [cityX1, cityY1] = worldToMapPx(548, 434);
   ctx.fillStyle = '#26303d';
@@ -192,7 +176,6 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
   ctx.roundRect(cityX0, cityY0, cityX1 - cityX0, cityY1 - cityY0, 12);
   ctx.fill();
 
-  // Lush parkland zones: Palmwood Suburbs (NW) & Open University (SE)
   const [subX0, subY0] = worldToMapPx(-545, -545);
   const [subX1, subY1] = worldToMapPx(-175, -175);
   ctx.fillStyle = '#2f4934';
@@ -203,7 +186,6 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
   ctx.fillStyle = '#314c36';
   ctx.fillRect(uniX0, uniY0, uniX1 - uniX0, uniY1 - uniY0);
 
-  // Subtle Neon Mile & Arts district magenta/amber glow
   const [neonCx, neonCy] = worldToMapPx(0, 240);
   const neonGlow = ctx.createRadialGradient(neonCx, neonCy, 20, neonCx, neonCy, 240 * scale);
   neonGlow.addColorStop(0, 'rgba(192, 132, 252, 0.34)');
@@ -214,7 +196,6 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
   ctx.arc(neonCx, neonCy, 245 * scale, 0, Math.PI * 2);
   ctx.fill();
 
-  // Harbor Industrial NE quay apron & three eastern dock piers
   const [portX0, portY0] = worldToMapPx(540, -560);
   const [portX1, portY1] = worldToMapPx(634, -280);
   ctx.fillStyle = '#4e5866';
@@ -225,13 +206,11 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
     ctx.fillRect(px0, py0, 62 * scale, 14 * scale);
   }
 
-  // Crisp surf foam contour outside coastline
   ctx.strokeStyle = 'rgba(224, 247, 250, 0.42)';
   ctx.lineWidth = 2.4;
   traceScaledPolygon(ctx, coastPoly, 1.032);
   ctx.stroke();
 
-  // Boardwalk Promenade & Curved Oceanfront Marina Basin
   const [, bwY] = worldToMapPx(0, 526);
   ctx.fillStyle = '#7e6045';
   ctx.fillRect(beachX0 + 30, bwY - 4, beachX1 - beachX0 - 60, 8);
@@ -258,7 +237,6 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
     ctx.fillRect(mx - 3, my0, 6, my1 - my0);
   }
 
-  // Boardwalk Ferris Wheel circle marker at (14, 552)
   const [fwX, fwY] = worldToMapPx(14, 552);
   ctx.fillStyle = '#715e4b';
   ctx.fillRect(fwX - 12 * scale, fwY - 8 * scale, 24 * scale, 16 * scale);
@@ -268,7 +246,6 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
   ctx.arc(fwX, fwY, 13 * scale, 0, Math.PI * 2);
   ctx.stroke();
 
-  // 3. Bayview Offshore Island & Southeast Tropical Islets
   const [islX, islY] = worldToMapPx(BAYVIEW_ISLAND_CENTER[0], BAYVIEW_ISLAND_CENTER[1]);
   ctx.save();
   ctx.shadowColor = 'rgba(34, 211, 238, 0.36)';
@@ -308,7 +285,6 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
     ctx.fill();
   }
 
-  // 4. City Blocks, Sidewalks & Parks
   const blueprint = getCityBlueprint();
   for (const bx of BLOCK_COORDS) {
     for (const bz of BLOCK_COORDS) {
@@ -323,7 +299,6 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
     ctx.fillRect(x0, y0, 86 * scale, 86 * scale);
   }
 
-  // 5. Streets & Crosswalks
   ctx.fillStyle = '#161c25';
   for (const rx of ROAD_COORDS) {
     const [x0, y0] = worldToMapPx(rx - ROAD_WIDTH / 2, -560);
@@ -359,7 +334,6 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
   }
   ctx.setLineDash([]);
 
-  // Central HWY 1 Rotary Circle at (0, -180)
   const [rotX, rotY] = worldToMapPx(0, HIGHWAY_Z);
   ctx.fillStyle = '#404855';
   ctx.beginPath();
@@ -370,7 +344,6 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
   ctx.arc(rotX, rotY, 27 * scale, 0, Math.PI * 2);
   ctx.fill();
 
-  // Bayview Causeway Main Bridge & South Twin Causeway Span
   const [brX0, brY0] = worldToMapPx(-310, 430);
   const [, brY1] = worldToMapPx(-300, 756);
   ctx.fillStyle = 'rgba(0,0,0,0.4)';
@@ -378,7 +351,6 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
   ctx.fillStyle = '#5c6676';
   ctx.fillRect(brX0, brY0, 20 * scale, brY1 - brY0);
 
-  // South Twin Causeway extending south from Bayview Key Island
   const [tcX0, tcY0] = worldToMapPx(-308, 900);
   const [, tcY1] = worldToMapPx(-300, 1460);
   ctx.fillStyle = 'rgba(0,0,0,0.38)';
@@ -386,14 +358,12 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
   ctx.fillStyle = '#586272';
   ctx.fillRect(tcX0, tcY0, 16 * scale, tcY1 - tcY0);
 
-  // HWY 1 Coast Line Elevated Deck + Eastern Coastal Bridge Extension
   const [hwX0, hwY] = worldToMapPx(-560, HIGHWAY_Z - 9);
   const [hwX1] = worldToMapPx(910, HIGHWAY_Z);
   ctx.fillStyle = 'rgba(0,0,0,0.45)';
   ctx.fillRect(hwX0, hwY + 5, hwX1 - hwX0, 18 * scale);
   ctx.fillStyle = '#475160';
   ctx.fillRect(hwX0, hwY, hwX1 - hwX0, 17 * scale);
-  // Carriageway edges, dashed lane divider and a dark median so the highway reads as a road.
   ctx.strokeStyle = 'rgba(241, 245, 249, 0.7)';
   ctx.lineWidth = 1.2;
   for (const edge of [1.2, 15.8]) {
@@ -411,7 +381,83 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // 6. Park Ponds, Open University Stadium Track & Maritime Ships
+  const [rwX0, rwY0] = worldToMapPx(RACEWAY_PENINSULA_BOUNDS.minX, RACEWAY_PENINSULA_BOUNDS.minZ);
+  const [rwX1, rwY1] = worldToMapPx(RACEWAY_PENINSULA_BOUNDS.maxX, RACEWAY_PENINSULA_BOUNDS.maxZ);
+  ctx.fillStyle = '#d4bf8d';
+  ctx.beginPath();
+  ctx.roundRect(rwX0 - 4, rwY0 - 4, rwX1 - rwX0 + 8, rwY1 - rwY0 + 8, 12);
+  ctx.fill();
+  ctx.fillStyle = '#366b43';
+  ctx.beginPath();
+  ctx.roundRect(rwX0, rwY0, rwX1 - rwX0, rwY1 - rwY0, 10);
+  ctx.fill();
+
+  const [waX0, waY0] = worldToMapPx(WEST_AIRPORT_BOUNDS.minX, WEST_AIRPORT_BOUNDS.minZ);
+  const [waX1, waY1] = worldToMapPx(WEST_AIRPORT_BOUNDS.maxX, WEST_AIRPORT_BOUNDS.maxZ);
+  ctx.fillStyle = '#d4bf8d';
+  ctx.beginPath();
+  ctx.roundRect(waX0 - 6, waY0 - 6, waX1 - waX0 + 12, waY1 - waY0 + 12, 16);
+  ctx.fill();
+  ctx.fillStyle = '#2e404e';
+  ctx.beginPath();
+  ctx.roundRect(waX0, waY0, waX1 - waX0, waY1 - waY0, 12);
+  ctx.fill();
+  for (const rwx of [-1060, -930]) {
+    const [rx0, ry0] = worldToMapPx(rwx - 18, -450);
+    const [, ry1] = worldToMapPx(rwx, 330);
+    ctx.fillStyle = '#141923';
+    ctx.fillRect(rx0, ry0, 36 * scale, ry1 - ry0);
+    ctx.strokeStyle = 'rgba(248, 250, 252, 0.72)';
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([7 * scale, 6 * scale]);
+    ctx.beginPath();
+    ctx.moveTo(rx0 + 18 * scale, ry0 + 10 * scale);
+    ctx.lineTo(rx0 + 18 * scale, ry1 - 10 * scale);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  const [termX0, termY0] = worldToMapPx(-746, -195);
+  const [termX1, termY1] = worldToMapPx(-676, 75);
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillRect(termX0, termY0, termX1 - termX0, termY1 - termY0);
+  for (const bz of WEST_AIRPORT_BRIDGES) {
+    const [bx0, by0] = worldToMapPx(-584, bz - 9);
+    const [bx1] = worldToMapPx(-540, bz);
+    ctx.fillStyle = '#475160';
+    ctx.fillRect(bx0, by0, bx1 - bx0, 18 * scale);
+  }
+
+  const [rbX0, rbY0] = worldToMapPx(540, -9);
+  const [rbX1] = worldToMapPx(620, 9);
+  ctx.fillStyle = '#475160';
+  ctx.fillRect(rbX0, rbY0, rbX1 - rbX0, 18 * scale);
+
+  const trackPts = getRacewayLoopPoints(10);
+  if (trackPts.length > 2) {
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    trackPts.forEach(([tx, tz], idx) => {
+      const [px, py] = worldToMapPx(tx, tz);
+      if (idx === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.closePath();
+    ctx.strokeStyle = '#dc2626';
+    ctx.lineWidth = 24 * scale;
+    ctx.stroke();
+    ctx.strokeStyle = '#1e2430';
+    ctx.lineWidth = 20 * scale;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 1.2;
+    ctx.setLineDash([4, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
   for (const prop of blueprint.props) {
     const [px, py] = worldToMapPx(prop.x, prop.z);
     if (prop.kind === 'park-pond') {
@@ -457,7 +503,6 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
     }
   }
 
-  // 7. Procedural Buildings with 3D Extruded Drop Shadows
   for (const b of blueprint.buildings) {
     const [bx, by] = worldToMapPx(b.x, b.z);
     const bw = b.w * scale;
@@ -478,7 +523,6 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
       ctx.fillRect(bx - bw * 0.2, by - bd * 0.18, bw * 0.3, bd * 0.25);
     }
 
-    // Height cue: low-rise footprints stay soft, towers get a crisp outline so the skyline reads.
     if (b.h < 20) {
       ctx.fillStyle = 'rgba(15, 23, 42, 0.18)';
       ctx.fillRect(bx - bw / 2, by - bd / 2, bw, bd);
@@ -489,7 +533,83 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
     }
   }
 
-  // 8. Landmark Footprints (Tech Observatory Dome & Personal HQ Helipad)
+  for (const lot of CIVIC_LOTS) {
+    const [lx, ly] = worldToMapPx(lot.blockX, lot.blockZ);
+    const lw = lot.width * scale;
+    const ld = lot.depth * scale;
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.fillRect(lx - lw / 2 + 2, ly - ld / 2 + 2, lw, ld);
+    ctx.fillStyle = lot.kind === 'park' ? '#366b43' : '#8b99ab';
+    ctx.fillRect(lx - lw / 2, ly - ld / 2, lw, ld);
+  }
+
+  for (const fac of CITY_FACILITIES) {
+    if (fac.isBuildingShell) continue;
+    const [fx, fy] = worldToMapPx(fac.x, fac.z);
+    const fw = fac.w * scale;
+    const fd = fac.d * scale;
+    const subMeta = SUBTYPE_META[fac.subType];
+    const catMeta = CATEGORY_MAP[subMeta.category];
+
+    if (
+      fac.subType === 'park' ||
+      fac.subType === 'garden' ||
+      fac.subType === 'playground' ||
+      fac.subType === 'cemetery'
+    ) {
+      ctx.fillStyle = fac.subType === 'cemetery' ? '#36533a' : '#366b43';
+      ctx.fillRect(fx - fw / 2, fy - fd / 2, fw, fd);
+      continue;
+    }
+
+    if (fac.subType === 'residential-street' || fac.subType === 'viewpoint') {
+      ctx.fillStyle = fac.subType === 'viewpoint' ? '#78350f' : '#2e5c3e';
+      ctx.fillRect(fx - fw / 2, fy - fd / 2, fw, fd);
+      continue;
+    }
+
+    if (fac.subType === 'amusement-park') {
+      ctx.fillStyle = '#3b0764';
+      ctx.fillRect(fx - fw / 2, fy - fd / 2, fw, fd);
+      ctx.strokeStyle = '#facc15';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(fx, fy, Math.min(fw, fd) * 0.34, 0, Math.PI * 2);
+      ctx.stroke();
+      continue;
+    }
+
+    if (fac.subType === 'water-treatment' || fac.subType === 'swimming-pool') {
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(fx - fw / 2, fy - fd / 2, fw, fd);
+      ctx.fillStyle = '#1491b2';
+      ctx.fillRect(fx - fw * 0.36, fy - fd * 0.28, fw * 0.72, fd * 0.56);
+      continue;
+    }
+
+    if (fac.subType === 'airport') {
+      ctx.fillStyle = '#1f2937';
+      ctx.fillRect(fx - fw / 2, fy - fd / 2, fw, fd);
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(fx - fw * 0.44, fy);
+      ctx.lineTo(fx + fw * 0.44, fy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      continue;
+    }
+
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+    ctx.fillRect(fx - fw / 2 + 2, fy - fd / 2 + 2, fw, fd);
+    ctx.fillStyle = fac.color ?? '#94a3b8';
+    ctx.fillRect(fx - fw / 2, fy - fd / 2, fw, fd);
+    ctx.strokeStyle = catMeta.color;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(fx - fw / 2, fy - fd / 2, fw, fd);
+  }
+
   for (const lm of BUILDING_DESTINATIONS) {
     const [lx, ly] = worldToMapPx(lm.position[0], lm.position[2]);
     const lw = lm.size[0] * scale;
@@ -527,7 +647,6 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
     }
   }
 
-  // Waterfront Bayview Heliport marker [240, 474] & Giant Skywatch Tower [-120, 474]
   {
     const [hx, hy] = worldToMapPx(240, 474);
     const hr = Math.max(7, 9 * scale);
@@ -556,7 +675,6 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
     ctx.fillText('T', tx, ty);
   }
 
-  // 9. Foliage Canopies, Containers & Marina Boats
   for (const prop of blueprint.props) {
     const [px, py] = worldToMapPx(prop.x, prop.z);
     if (prop.kind === 'palm' || prop.kind === 'oak') {

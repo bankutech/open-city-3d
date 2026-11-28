@@ -30,7 +30,6 @@ function composeLocal(
   ry = Math.PI,
   rz = 0,
 ) {
-  // Seat faces -Z (ry = Math.PI), so local X and Z negate in world space
   const cos = Math.cos(ry);
   const sin = Math.sin(ry);
   const wx = baseX + lx * cos + lz * sin;
@@ -41,11 +40,6 @@ function composeLocal(
   return new THREE.Matrix4().compose(pos, quat, scale);
 }
 
-/**
- * Renders all 106 cinema seats (96 contoured standard seats + 10 VIP luxury recliners),
- * 14 seated audience patrons, seat-selection highlight indicator, and player snack tray
- * using InstancedMesh batches to keep draw calls minimal.
- */
 export function CinemaSeats({ castShadows }: { castShadows: boolean }) {
   const activePrompt = useGameStore((s) => s.activePrompt);
   const seatedLabel = useGameStore((s) => s.seatedLabel);
@@ -58,7 +52,6 @@ export function CinemaSeats({ castShadows }: { castShadows: boolean }) {
 
     for (const row of CINEMA_ROWS) {
       row.seatXs.forEach((x, col) => {
-        // Columns bordering center aisle (col 5, 6 in 12-seat row) and side aisles (col 1, 2, 9, 10)
         let aisleSide: 'left' | 'right' | null = null;
         if (!row.vip) {
           if (col === 2 || col === 6 || col === 10) aisleSide = 'left';
@@ -81,7 +74,6 @@ export function CinemaSeats({ castShadows }: { castShadows: boolean }) {
     return { stdSeats: std, vipSeats: vip, aisleLedSeats: leds };
   }, []);
 
-  // Shared geometries & materials for standard seats (6 instanced draw calls total)
   const stdGeos = useMemo(
     () => ({
       cushion: new RoundedBoxGeometry(0.56, 0.13, 0.56, 3, 0.045),
@@ -96,7 +88,6 @@ export function CinemaSeats({ castShadows }: { castShadows: boolean }) {
     [],
   );
 
-  // Shared geometries for VIP Balcony Recliners (5 instanced draw calls total)
   const vipGeos = useMemo(
     () => ({
       plinth: new RoundedBoxGeometry(0.94, 0.26, 0.78, 2, 0.04),
@@ -110,7 +101,6 @@ export function CinemaSeats({ castShadows }: { castShadows: boolean }) {
     [],
   );
 
-  // Consistent luxury velvet-leather tone across standard & VIP rows with subtle rim sheen contrast
   const mats = useMemo(
     () => ({
       upholstery: new THREE.MeshPhysicalMaterial({
@@ -171,7 +161,6 @@ export function CinemaSeats({ castShadows }: { castShadows: boolean }) {
     };
   }, [stdGeos, vipGeos, mats]);
 
-  // Standard seat instanced refs
   const stdCushionRef = useRef<THREE.InstancedMesh>(null);
   const stdBackRef = useRef<THREE.InstancedMesh>(null);
   const stdHeadRef = useRef<THREE.InstancedMesh>(null);
@@ -181,7 +170,6 @@ export function CinemaSeats({ castShadows }: { castShadows: boolean }) {
   const stdCupRef = useRef<THREE.InstancedMesh>(null);
   const aisleLedRef = useRef<THREE.InstancedMesh>(null);
 
-  // VIP seat instanced refs
   const vipPlinthRef = useRef<THREE.InstancedMesh>(null);
   const vipCushionRef = useRef<THREE.InstancedMesh>(null);
   const vipFootRef = useRef<THREE.InstancedMesh>(null);
@@ -209,7 +197,6 @@ export function CinemaSeats({ castShadows }: { castShadows: boolean }) {
       stdShellRef.current?.setMatrixAt(i, composeLocal(s.x, s.y, s.z, 0, 0.92, -0.29, -0.1));
       stdCupRef.current?.setMatrixAt(i, composeLocal(s.x, s.y, s.z, 0.31, 0.61, 0.25));
 
-      // Two legs and two armrests per seat
       stdFrameRef.current?.setMatrixAt(i * 2, composeLocal(s.x, s.y, s.z, -0.29, 0.27, 0.02));
       stdFrameRef.current?.setMatrixAt(i * 2 + 1, composeLocal(s.x, s.y, s.z, 0.29, 0.27, 0.02));
 
@@ -269,7 +256,6 @@ export function CinemaSeats({ castShadows }: { castShadows: boolean }) {
     }
   }, [stdSeats, vipSeats, aisleLedSeats]);
 
-  // Seat-selection highlight ring when player stands near an empty seat
   const hoveredSeat = useMemo(() => {
     if (activePrompt?.actionType !== 'sit-seat' || !activePrompt.targetId.startsWith('cinema-')) return null;
     const parts = activePrompt.targetId.split('-');
@@ -280,7 +266,6 @@ export function CinemaSeats({ castShadows }: { castShadows: boolean }) {
     return { x: row.seatXs[c], y: row.y, z: row.seatZ, vip: row.vip };
   }, [activePrompt]);
 
-  // Player's active seated snack combo placement
   const playerSeatedPos = useMemo(() => {
     if (!cinemaHasSnacks || !seatedLabel) return null;
     for (const row of CINEMA_ROWS) {
@@ -306,7 +291,7 @@ export function CinemaSeats({ castShadows }: { castShadows: boolean }) {
 
   return (
     <group>
-      {/* Standard Stadium Seats (Instanced) */}
+      
       <instancedMesh
         ref={stdCushionRef}
         args={[stdGeos.cushion, mats.upholstery, stdSeats.length]}
@@ -351,7 +336,7 @@ export function CinemaSeats({ castShadows }: { castShadows: boolean }) {
         frustumCulled={false}
       />
 
-      {/* VIP Balcony Recliners (Instanced) */}
+      
       <instancedMesh
         ref={vipPlinthRef}
         args={[vipGeos.plinth, mats.darkMetal, vipSeats.length]}
@@ -391,10 +376,10 @@ export function CinemaSeats({ castShadows }: { castShadows: boolean }) {
         frustumCulled={false}
       />
 
-      {/* Audience Patrons watching the movie */}
+      
       <CinemaPatrons />
 
-      {/* Interactive Golden Seat-Selection Marker */}
+      
       {hoveredSeat && (
         <group position={[hoveredSeat.x, hoveredSeat.y + 0.54, hoveredSeat.z]}>
           <mesh ref={hoverRingRef} rotation={[-Math.PI / 2, 0, 0]}>
@@ -414,7 +399,7 @@ export function CinemaSeats({ castShadows }: { castShadows: boolean }) {
         </group>
       )}
 
-      {/* Player Popcorn & Drink Combo when seated with snacks */}
+      
       {playerSeatedPos && (
         <group position={[playerSeatedPos.x, playerSeatedPos.y, playerSeatedPos.z]} rotation={[0, Math.PI, 0]}>
           <CinemaSnackCombo position={[playerSeatedPos.vip ? -0.44 : -0.31, 0.65, 0.08]} />

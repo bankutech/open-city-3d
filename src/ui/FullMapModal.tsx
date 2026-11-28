@@ -1,6 +1,25 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Compass, ExternalLink, Image as ImageIcon, Layers, MapPin, Navigation, Search, X } from 'lucide-react';
-import { BUILDING_DESTINATIONS, isPersonalDestination, type BuildingDestination } from '../config/destinations';
+import {
+  Compass,
+  DoorOpen,
+  ExternalLink,
+  Image as ImageIcon,
+  Layers,
+  MapPin,
+  Navigation,
+  Search,
+  ShoppingBag,
+  X,
+} from 'lucide-react';
+import { CATEGORY_MAP, PLACE_CATEGORIES, type PlaceCategoryId } from '../config/cityCatalog';
+import {
+  ALL_CITY_PLACES,
+  filterCityPlaces,
+  getCityPlaceById,
+  placeToRouteTarget,
+  type CityPlace,
+} from '../config/cityPlaces';
+import { BUILDING_DESTINATIONS, isPersonalDestination } from '../config/destinations';
 import { LANDMARK_LAYOUT } from '../config/landmarkLayout';
 import { DISTRICT_INFO } from '../config/cityLayout';
 import {
@@ -16,14 +35,15 @@ import {
 } from '../navigation/mapRenderer';
 import { computeCityRoute } from '../navigation/pathfinder';
 import { useGameStore } from '../store/useGameStore';
+import { useGroceryStore } from '../store/useGroceryStore';
 import { audioEngine } from '../audio/AudioEngine';
 import { fetchLandmarkStats } from '../utils/apiClient';
 import { safeExternalHref } from '../utils/safeUrl';
 import { getCityBlueprint } from '../world/cityData';
 
 type MapViewMode = 'atlas' | 'tactical';
+type CategoryFilter = PlaceCategoryId | 'all' | 'landmarks';
 
-/** Calibrated overlay percentages [left%, top%] matching the 11 buildings on /open-city-atlas.jpg */
 const ATLAS_PIN_COORDS: Record<string, readonly [number, number]> = Object.fromEntries(
   Object.entries(LANDMARK_LAYOUT).map(([id, entry]) => [id, entry.atlasPct]),
 );
@@ -77,17 +97,24 @@ export function FullMapModal() {
   const playerYaw = useGameStore((s) => s.playerYaw);
   const activeVehicleId = useGameStore((s) => s.activeVehicleId);
   const gpsDestinationId = useGameStore((s) => s.gpsDestinationId);
+  const storeSelectedPlaceId = useGameStore((s) => s.selectedPlaceId);
   const vehicles = useGameStore((s) => s.vehicles);
   const setGpsDestination = useGameStore((s) => s.setGpsDestination);
   const setGpsRoute = useGameStore((s) => s.setGpsRoute);
   const fastTravelTo = useGameStore((s) => s.fastTravelTo);
   const fastTravelToCoords = useGameStore((s) => s.fastTravelToCoords);
+  const spawnOrWarpVehicleNearPlayer = useGameStore((s) => s.spawnOrWarpVehicleNearPlayer);
+  const enterBuilding = useGameStore((s) => s.enterBuilding);
   const visitedLandmarks = useGameStore((s) => s.visitedLandmarks);
   const collectedTokens = useGameStore((s) => s.collectedTokens);
+  const setGroceryOpen = useGroceryStore((s) => s.setPanelOpen);
 
-  const [viewMode, setViewMode] = useState<MapViewMode>('atlas');
+  const [viewMode, setViewMode] = useState<MapViewMode>('tactical');
   const [query, setQuery] = useState('');
-  const [selectedId, setSelectedId] = useState<string>(gpsDestinationId ?? 'personal-hq');
+  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
+  const [selectedId, setSelectedId] = useState<string>(
+    storeSelectedPlaceId ?? gpsDestinationId ?? 'personal-hq',
+  );
   const [zoom, setZoom] = useState(1.0);
   const [pan, setPan] = useState<[number, number]>([0, 0]);
   const [viewSize, setViewSize] = useState<{ width: number; height: number }>({ width: 600, height: 600 });
@@ -103,7 +130,23 @@ export function FullMapModal() {
     return m;
   }, []);
 
-  // Track the map stage size so pan limits and the scale bar stay correct on resize.
+  const categoryCounts = useMemo(() => {
+    const counts = Object.fromEntries(
+      PLACE_CATEGORIES.map((c) => [c.id, 0]),
+    ) as Record<PlaceCategoryId, number>;
+    for (const p of ALL_CITY_PLACES) counts[p.category] += 1;
+    return counts;
+  }, []);
+
+  useEffect(() => {
+    if (!isMapOpen) return;
+    if (storeSelectedPlaceId && getCityPlaceById(storeSelectedPlaceId)) {
+      setSelectedId(storeSelectedPlaceId);
+    } else if (gpsDestinationId && getCityPlaceById(gpsDestinationId)) {
+      setSelectedId(gpsDestinationId);
+    }
+  }, [isMapOpen, storeSelectedPlaceId, gpsDestinationId]);
+
   useEffect(() => {
     if (!isMapOpen) return;
     const el = stageRef.current;
@@ -134,30 +177,28 @@ export function FullMapModal() {
     };
   }, [isMapOpen]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return BUILDING_DESTINATIONS;
-    return BUILDING_DESTINATIONS.filter(
-      (d) =>
-        d.name.toLowerCase().includes(q) ||
-        d.district.toLowerCase().includes(q) ||
-        d.category.toLowerCase().includes(q),
-    );
-  }, [query]);
+  const filteredPlaces = useMemo(
+    () => filterCityPlaces(query, categoryFilter),
+    [query, categoryFilter],
+  );
 
-  const selectedDest = useMemo(
-    () => BUILDING_DESTINATIONS.find((d) => d.id === selectedId) ?? BUILDING_DESTINATIONS[0],
-    [selectedId],
+  const selectedPlace = useMemo<CityPlace>(
+    () => getCityPlaceById(selectedId) ?? filteredPlaces[0] ?? ALL_CITY_PLACES[0],
+    [selectedId, filteredPlaces],
   );
 
   const routePreview = useMemo(
-    () => computeCityRoute(playerPos[0], playerPos[2], selectedDest, Boolean(activeVehicleId)),
-    [playerPos, selectedDest, activeVehicleId],
+    () =>
+      computeCityRoute(
+        playerPos[0],
+        playerPos[2],
+        placeToRouteTarget(selectedPlace),
+        Boolean(activeVehicleId),
+      ),
+    [playerPos, selectedPlace, activeVehicleId],
   );
 
-  // Rendered map side in CSS px. The map is square and fits the shorter viewport side.
   const mapSideCss = Math.min(viewSize.width, viewSize.height) * zoom;
-  // Pan is clamped on render too, so zooming out can never leave the map stranded off screen.
   const effectivePan = clampPanToMap(pan, viewSize, mapSideCss);
   const cssPxPerMeter = mapSideCss / MAP_WORLD_SPAN;
   const scaleBar = pickScaleBar(cssPxPerMeter);
@@ -237,9 +278,51 @@ export function FullMapModal() {
       ctx.fillRect(vx - 4, vy - 4, 8, 8);
     }
 
-    for (const d of filtered) {
+    for (const p of filteredPlaces) {
+      if (p.source === 'landmark') continue;
+      const [mx, my] = worldToMapPx(p.position[0], p.position[2]);
+      const isSelected = p.id === selectedPlace.id;
+      const catMeta = CATEGORY_MAP[p.category];
+      const radius = isSelected ? 12 : categoryFilter !== 'all' || query.trim() ? 8.5 : 6.5;
+
+      if (isSelected) {
+        ctx.fillStyle = `${catMeta.color}44`;
+        ctx.beginPath();
+        ctx.arc(mx, my, 21, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = isSelected ? '#ffc23a' : catMeta.color;
+      ctx.beginPath();
+      ctx.arc(mx, my, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#070a10';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+
+      if (isSelected || radius >= 8) {
+        ctx.fillStyle = '#070a10';
+        ctx.font = '800 9px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(catMeta.badgeCode, mx, my + 0.5);
+      }
+
+      if (isSelected || (zoom >= 1.9 && (categoryFilter !== 'all' || query.trim()))) {
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        const tw = ctx.measureText(p.name).width + 12;
+        ctx.fillStyle = 'rgba(7, 11, 18, 0.9)';
+        ctx.fillRect(mx - tw / 2, my - 30, tw, 18);
+        ctx.fillStyle = isSelected ? '#ffc23a' : '#f8fafc';
+        ctx.fillText(p.name, mx, my - 21);
+      }
+    }
+
+    for (const p of filteredPlaces) {
+      if (p.source !== 'landmark' || !p.landmarkDest) continue;
+      const d = p.landmarkDest;
       const [mx, my] = worldToMapPx(d.position[0], d.position[2]);
-      const isSelected = d.id === selectedDest.id;
+      const isSelected = d.id === selectedPlace.id;
       const num = landmarkNumberMap.get(d.id) ?? 0;
 
       if (isSelected) {
@@ -292,15 +375,46 @@ export function FullMapModal() {
     ctx.restore();
 
     ctx.restore();
-  }, [isMapOpen, viewMode, zoom, effectivePan, filtered, selectedDest, routePreview, playerPos, playerYaw, vehicles, landmarkNumberMap]);
+  }, [
+    isMapOpen,
+    viewMode,
+    zoom,
+    effectivePan,
+    filteredPlaces,
+    selectedPlace,
+    routePreview,
+    playerPos,
+    playerYaw,
+    vehicles,
+    landmarkNumberMap,
+    categoryFilter,
+    query,
+  ]);
 
   if (!isMapOpen) return null;
 
-  const handleSetRoute = (dest: BuildingDestination) => {
+  const handleSetRoute = (place: CityPlace) => {
     audioEngine.playUiConfirm();
-    setGpsDestination(dest.id);
-    setGpsRoute(routePreview.points, routePreview.distanceMeters, routePreview.etaSeconds);
+    const r = computeCityRoute(
+      playerPos[0],
+      playerPos[2],
+      placeToRouteTarget(place),
+      Boolean(activeVehicleId),
+    );
+    setGpsDestination(place.id);
+    setGpsRoute(r.points, r.distanceMeters, r.etaSeconds);
     setMapOpen(false);
+  };
+
+  const handleFastTravel = (place: CityPlace) => {
+    audioEngine.playUiConfirm();
+    if (place.landmarkDest) {
+      fastTravelTo(place.landmarkDest);
+      return;
+    }
+    const dx = place.position[0] - place.entrance[0];
+    const dz = place.position[2] - place.entrance[1];
+    fastTravelToCoords([place.entrance[0], 0.25, place.entrance[1]], Math.atan2(dx, dz));
   };
 
   const handleCanvasClick = (clientX: number, clientY: number) => {
@@ -319,13 +433,13 @@ export function FullMapModal() {
     const mapY = (sy - H / 2 - effectivePan[1] * dpr) / scale + MAP_CANVAS_SIZE / 2;
     const [wx, wz] = mapPxToWorld(mapX, mapY);
 
-    let closest: BuildingDestination | null = null;
-    let bestD = 55;
-    for (const d of filtered) {
-      const dist = Math.hypot(wx - d.position[0], wz - d.position[2]);
+    let closest: CityPlace | null = null;
+    let bestD = Math.max(24, 52 / Math.sqrt(zoom));
+    for (const p of filteredPlaces) {
+      const dist = Math.hypot(wx - p.position[0], wz - p.position[2]);
       if (dist < bestD) {
         bestD = dist;
-        closest = d;
+        closest = p;
       }
     }
     if (closest) {
@@ -335,29 +449,40 @@ export function FullMapModal() {
   };
 
   const [playerAtlasX, playerAtlasY] = projectWorldToAtlasPct(playerPos[0], playerPos[2]);
-  const selectedAtlasCoord = ATLAS_PIN_COORDS[selectedDest.id] ?? projectWorldToAtlasPct(selectedDest.position[0], selectedDest.position[2]);
+  const selectedAtlasCoord =
+    ATLAS_PIN_COORDS[selectedPlace.id] ??
+    projectWorldToAtlasPct(selectedPlace.position[0], selectedPlace.position[2]);
+
+  const personalLandmarks = filteredPlaces.filter(
+    (p) => p.source === 'landmark' && isPersonalDestination(p.id),
+  );
+  const otherLandmarks = filteredPlaces.filter(
+    (p) => p.source === 'landmark' && !isPersonalDestination(p.id),
+  );
+  const nonLandmarkPlaces = filteredPlaces.filter((p) => p.source !== 'landmark');
 
   return (
     <div
       className="fixed inset-0 z-40 flex items-center justify-center bg-black/85 p-3 sm:p-5 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
-      aria-label="Open City Tactical Map"
+      aria-label="FreeCity Tactical Map"
     >
       <div className="hud-arch flex h-[92vh] w-full max-w-6xl flex-col overflow-hidden border border-white/15">
-
-        <div className="flex flex-col gap-2.5 border-b border-white/10 bg-black/55 px-4 py-3 sm:px-6">
+        <div className="flex flex-col gap-2 border-b border-white/10 bg-black/55 px-4 py-3 sm:px-6">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0 border-l-2 border-[#ffc23a] pl-3">
               <div className="font-mono-hud flex flex-wrap items-center gap-x-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#ffc23a]">
                 <span>MAP OF THE LIVING COASTAL METROPOLIS</span>
                 <span className="hidden text-slate-400 sm:inline">
-                  // SECTOR 01 · {blueprint.buildings.length} BUILDINGS · {blueprint.props.length} PROPS · {BUILDING_DESTINATIONS.length} LANDMARKS
+                  · SECTOR 01 · {blueprint.buildings.length} TOWERS · {ALL_CITY_PLACES.length} PLACES · {PLACE_CATEGORIES.length} CATEGORIES · {BUILDING_DESTINATIONS.length} LANDMARKS
                 </span>
               </div>
               <h2 className="font-display text-base font-bold tracking-wider text-white uppercase sm:text-xl">
-                OPEN<span className="text-[#ffc23a]">CITY</span>{' '}
-                <span className="text-xs font-semibold text-slate-300 sm:text-base">· City Districts &amp; Landmarks</span>
+                FREE<span className="text-[#ffc23a]">CITY</span>{' '}
+                <span className="text-xs font-semibold text-slate-300 sm:text-base">
+                  · City Districts, Establishments &amp; Landmarks
+                </span>
               </h2>
             </div>
             <button
@@ -408,7 +533,7 @@ export function FullMapModal() {
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search city…"
+                  placeholder="Search city places or categories…"
                   className="font-mono-hud min-h-[34px] w-full rounded-[2px] border border-white/15 bg-black/55 py-1.5 pr-3 pl-8 text-xs text-white outline-none focus:border-[#ffc23a] sm:w-64"
                 />
               </div>
@@ -438,9 +563,54 @@ export function FullMapModal() {
               </button>
             </div>
           </div>
+
+          
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+            <button
+              type="button"
+              onClick={() => setCategoryFilter('all')}
+              className={`font-mono-hud shrink-0 rounded-[2px] border px-2 py-1 text-[10px] font-bold uppercase transition ${
+                categoryFilter === 'all'
+                  ? 'border-[#ffc23a] bg-[#ffc23a] text-[#070a10]'
+                  : 'border-white/15 bg-white/5 text-slate-300 hover:border-white/30'
+              }`}
+            >
+              All ({ALL_CITY_PLACES.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setCategoryFilter('landmarks')}
+              className={`font-mono-hud shrink-0 rounded-[2px] border px-2 py-1 text-[10px] font-bold uppercase transition ${
+                categoryFilter === 'landmarks'
+                  ? 'border-[#ffc23a] bg-[#ffc23a] text-[#070a10]'
+                  : 'border-white/15 bg-white/5 text-slate-300 hover:border-white/30'
+              }`}
+            >
+              Landmarks ({BUILDING_DESTINATIONS.length})
+            </button>
+            {PLACE_CATEGORIES.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setCategoryFilter(cat.id)}
+                className={`font-mono-hud inline-flex shrink-0 items-center gap-1.5 rounded-[2px] border px-2 py-1 text-[10px] font-bold uppercase transition ${
+                  categoryFilter === cat.id
+                    ? 'border-[#ffc23a] bg-[#ffc23a]/20 text-white'
+                    : 'border-white/10 bg-white/5 text-slate-300 hover:border-white/30'
+                }`}
+              >
+                <span
+                  className="inline-block h-2 w-2 rounded-full"
+                  style={{ backgroundColor: cat.color }}
+                />
+                <span>{cat.shortLabel}</span>
+                <span className="text-slate-400">({categoryCounts[cat.id]})</span>
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:grid lg:grid-cols-[1fr_340px]">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:grid lg:grid-cols-[1fr_360px]">
           <div ref={stageRef} className="relative h-[42vh] min-h-[240px] shrink-0 overflow-hidden bg-[#051f33] lg:h-full">
             {viewMode === 'tactical' ? (
               <canvas
@@ -504,12 +674,11 @@ export function FullMapModal() {
                 >
                   <img
                     src="/open-city-atlas.jpg"
-                    alt="Open City Illustrated Coastal Metropolis Map"
+                    alt="FreeCity Illustrated Coastal Metropolis Map"
                     draggable={false}
                     className="h-full w-full rounded-[2px] object-contain shadow-2xl"
                   />
 
-                  {/* Subtle dashed GPS preview connector onto selected building */}
                   <svg
                     viewBox="0 0 100 100"
                     className="pointer-events-none absolute inset-0 h-full w-full"
@@ -526,38 +695,72 @@ export function FullMapModal() {
                     />
                   </svg>
 
-                  {/* Interactive clickable numbered landmark pins #1..#11 aligned on the poster */}
-                  {filtered.map((d) => {
-                    const num = landmarkNumberMap.get(d.id) ?? 0;
-                    const [lx, ly] = ATLAS_PIN_COORDS[d.id] ?? projectWorldToAtlasPct(d.position[0], d.position[2]);
-                    const isSelected = d.id === selectedDest.id;
+                  
+                  {nonLandmarkPlaces.map((p) => {
+                    const [lx, ly] = projectWorldToAtlasPct(p.position[0], p.position[2]);
+                    const isSelected = p.id === selectedPlace.id;
+                    const catColor = CATEGORY_MAP[p.category].color;
                     return (
                       <button
-                        key={d.id}
+                        key={p.id}
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           audioEngine.playUiConfirm();
-                          setSelectedId(d.id);
+                          setSelectedId(p.id);
                         }}
-                        title={`#${num} ${d.name}`}
+                        title={`${p.name} · ${p.subTypeLabel}`}
                         style={{
                           left: `${lx}%`,
                           top: `${ly}%`,
-                          backgroundColor: isSelected ? '#ffc23a' : d.accentColor,
+                          backgroundColor: isSelected ? '#ffc23a' : catColor,
                         }}
-                        className={`font-mono-hud absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#070a10] font-extrabold text-[#070a10] shadow-lg transition hover:scale-125 ${
+                        className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#070a10] shadow transition hover:scale-150 ${
                           isSelected
-                            ? 'z-20 h-8 w-8 text-[11px] ring-4 ring-[#ffc23a]/45'
-                            : 'z-10 h-7 w-7 text-[10px]'
+                            ? 'z-25 h-4 w-4 ring-4 ring-[#ffc23a]/50'
+                            : categoryFilter !== 'all' || query.trim()
+                              ? 'z-15 h-3 w-3 opacity-95'
+                              : 'z-5 h-2 w-2 opacity-80'
                         }`}
-                      >
-                        {num}
-                      </button>
+                      />
                     );
                   })}
 
-                  {/* Live player beacon projected onto the illustrated map */}
+                  
+                  {filteredPlaces
+                    .filter((p) => p.source === 'landmark' && p.landmarkDest)
+                    .map((p) => {
+                      const d = p.landmarkDest!;
+                      const num = landmarkNumberMap.get(d.id) ?? 0;
+                      const [lx, ly] =
+                        ATLAS_PIN_COORDS[d.id] ?? projectWorldToAtlasPct(d.position[0], d.position[2]);
+                      const isSelected = d.id === selectedPlace.id;
+                      return (
+                        <button
+                          key={d.id}
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            audioEngine.playUiConfirm();
+                            setSelectedId(d.id);
+                          }}
+                          title={`#${num} ${d.name}`}
+                          style={{
+                            left: `${lx}%`,
+                            top: `${ly}%`,
+                            backgroundColor: isSelected ? '#ffc23a' : d.accentColor,
+                          }}
+                          className={`font-mono-hud absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#070a10] font-extrabold text-[#070a10] shadow-lg transition hover:scale-125 ${
+                            isSelected
+                              ? 'z-20 h-8 w-8 text-[11px] ring-4 ring-[#ffc23a]/45'
+                              : 'z-10 h-7 w-7 text-[10px]'
+                          }`}
+                        >
+                          {num}
+                        </button>
+                      );
+                    })}
+
                   <div
                     style={{ left: `${playerAtlasX}%`, top: `${playerAtlasY}%` }}
                     title="Your current live position"
@@ -611,22 +814,46 @@ export function FullMapModal() {
               )}
               <div className="font-mono-hud hidden rounded-[2px] bg-black/80 px-2.5 py-1 text-[10px] text-slate-300 sm:block">
                 {viewMode === 'tactical'
-                  ? 'Drag to pan · Scroll/pinch to zoom · Tap numbered pin 1–11'
-                  : 'Tap pins 1–11 · Drag to pan · Pinch to zoom'}
+                  ? 'Drag to pan · Scroll/pinch to zoom · Tap any pin or landmark'
+                  : 'Tap pins 1–11 or facility dots · Drag to pan · Pinch to zoom'}
               </div>
             </div>
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto border-t border-white/10 bg-black/40 lg:border-t-0 lg:border-l">
             <div className="border-b border-white/10 p-4">
-              <div className="font-mono-hud flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[#ffc23a]">
-                <MapPin className="h-3.5 w-3.5" />
-                <span>#{landmarkNumberMap.get(selectedDest.id)} · {DISTRICT_INFO[selectedDest.district].name}</span>
+              <div className="font-mono-hud flex flex-wrap items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em]">
+                <MapPin className="h-3.5 w-3.5 text-[#ffc23a]" />
+                {selectedPlace.source === 'landmark' && (
+                  <span className="text-[#ffc23a]">#{landmarkNumberMap.get(selectedPlace.id)} ·</span>
+                )}
+                <span style={{ color: CATEGORY_MAP[selectedPlace.category].color }}>
+                  {selectedPlace.categoryLabel}
+                </span>
+                <span className="text-slate-500">·</span>
+                <span className="text-slate-300">{selectedPlace.subTypeLabel}</span>
               </div>
               <h3 className="font-display mt-1 text-lg font-bold tracking-wide text-white uppercase">
-                {selectedDest.name}
+                {selectedPlace.name}
               </h3>
-              <p className="mt-1 text-xs leading-relaxed text-slate-300">{selectedDest.description}</p>
+              <div className="font-mono-hud mt-1 space-y-0.5 text-[10px] text-slate-400">
+                <div className="text-cyan-300">{selectedPlace.geo.formatted}</div>
+                <div>
+                  {DISTRICT_INFO[selectedPlace.district].name} · {selectedPlace.street} · {selectedPlace.hours}
+                </div>
+              </div>
+              <p className="mt-1.5 text-xs leading-relaxed text-slate-300">{selectedPlace.description}</p>
+
+              <div className="mt-2 flex flex-wrap gap-1">
+                {selectedPlace.services.slice(0, 4).map((srv) => (
+                  <span
+                    key={srv}
+                    className="font-mono-hud rounded-[2px] border border-white/10 bg-white/5 px-1.5 py-0.5 text-[9px] text-slate-200 uppercase"
+                  >
+                    {srv}
+                  </span>
+                ))}
+              </div>
 
               <div className="font-mono-hud mt-3 flex items-center justify-between rounded-[2px] border border-white/10 bg-white/5 px-3 py-2 text-xs">
                 <span className="text-slate-400">GPS ROUTE</span>
@@ -634,11 +861,11 @@ export function FullMapModal() {
                   {routePreview.distanceMeters} m · ~{routePreview.etaSeconds} s
                 </span>
               </div>
-              {selectedDest.id in visitCounts && (
+              {selectedPlace.id in visitCounts && (
                 <div className="font-mono-hud mt-1.5 flex items-center justify-between rounded-[2px] border border-white/10 bg-white/5 px-3 py-1.5 text-[11px]">
                   <span className="text-slate-400">SERVER VISITS</span>
                   <span className="font-bold text-emerald-300 tabular-nums">
-                    {visitCounts[selectedDest.id]} RECORDED
+                    {visitCounts[selectedPlace.id]} RECORDED
                   </span>
                 </div>
               )}
@@ -646,7 +873,7 @@ export function FullMapModal() {
               <div className="mt-3 grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={() => handleSetRoute(selectedDest)}
+                  onClick={() => handleSetRoute(selectedPlace)}
                   className="font-mono-hud inline-flex items-center justify-center gap-1.5 rounded-[2px] bg-[#ffc23a] px-3 py-2 text-xs font-bold text-[#070a10] uppercase hover:brightness-110"
                 >
                   <Navigation className="h-3.5 w-3.5" />
@@ -654,32 +881,59 @@ export function FullMapModal() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    audioEngine.playUiConfirm();
-                    fastTravelTo(selectedDest);
-                  }}
+                  onClick={() => handleFastTravel(selectedPlace)}
                   className="font-mono-hud inline-flex items-center justify-center gap-1.5 rounded-[2px] border border-white/15 bg-white/5 px-3 py-2 text-xs font-bold text-white uppercase hover:border-[#ffc23a]"
                 >
                   <Compass className="h-3.5 w-3.5 text-[#ffc23a]" />
                   Fast Travel
                 </button>
               </div>
-              <a
-                href={safeExternalHref(selectedDest.websiteUrl)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-mono-hud mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-[2px] border border-white/10 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 uppercase hover:border-white/30"
-              >
-                Open Website <ExternalLink className="h-3.5 w-3.5" />
-              </a>
 
-              {/* Explorer Passport Summary */}
+              {selectedPlace.landmarkDest && (
+                <div className="mt-2 grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      audioEngine.playDoorTransition();
+                      setMapOpen(false);
+                      enterBuilding(selectedPlace.landmarkDest!.id);
+                    }}
+                    className="font-mono-hud inline-flex items-center justify-center gap-1.5 rounded-[2px] border border-cyan-400/45 bg-cyan-400/10 px-2.5 py-2 text-[11px] font-bold text-cyan-200 uppercase hover:bg-cyan-400/20"
+                  >
+                    <DoorOpen className="h-3.5 w-3.5" />
+                    Enter Interior
+                  </button>
+                  <a
+                    href={safeExternalHref(selectedPlace.landmarkDest.websiteUrl)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-mono-hud inline-flex items-center justify-center gap-1.5 rounded-[2px] border border-white/10 bg-white/5 px-2.5 py-2 text-[11px] font-semibold text-slate-200 uppercase hover:border-white/30"
+                  >
+                    Website <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                </div>
+              )}
+
+              {selectedPlace.civicLotId === 'city-grocery' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioEngine.playUiConfirm();
+                    setMapOpen(false);
+                    setGroceryOpen(true);
+                  }}
+                  className="font-mono-hud mt-2 inline-flex w-full items-center justify-center gap-1.5 rounded-[2px] border border-emerald-400/45 bg-emerald-400/10 px-3 py-2 text-xs font-bold text-emerald-200 uppercase hover:bg-emerald-400/20"
+                >
+                  <ShoppingBag className="h-3.5 w-3.5" />
+                  Open City Grocery Shop
+                </button>
+              )}
+
               <div className="font-mono-hud mt-3 flex items-center justify-between rounded-[2px] border border-[#ffc23a]/30 bg-[#ffc23a]/10 px-3 py-2 text-[10px] font-bold uppercase">
                 <span className="text-[#ffc23a]">PASSPORT: {visitedLandmarks.length}/11 LANDMARKS</span>
                 <span className="text-cyan-300">{collectedTokens.length}/8 TOKENS</span>
               </div>
 
-              {/* Quick District & Waterfront Jumps */}
               <div className="mt-2.5 flex flex-wrap gap-1.5">
                 {[
                   { label: 'Skywatch Tower', pos: [-120, 0.2, 463.8] as [number, number, number], yaw: 0 },
@@ -689,6 +943,9 @@ export function FullMapModal() {
                   { label: 'Harbor Boat', pos: [180, 0.72, 646] as [number, number, number], yaw: 0 },
                   { label: 'City Park', pos: [-120, 0.35, 148] as [number, number, number], yaw: Math.PI },
                   { label: 'Bayview Bridge', pos: [-300, 0.35, 745] as [number, number, number], yaw: 0 },
+                  { label: 'Drift Raceway', pos: [626, 0.12, 22] as [number, number, number], yaw: Math.PI },
+                  { label: 'Mega Airport', pos: [-650, 0.2, -60] as [number, number, number], yaw: Math.PI / 2 },
+                  { label: 'Times Square', pos: [-16, 0.35, 184] as [number, number, number], yaw: Math.PI * 0.78 },
                 ].map((spot) => (
                   <button
                     key={spot.label}
@@ -703,11 +960,38 @@ export function FullMapModal() {
                   </button>
                 ))}
               </div>
+
+              <div className="mt-2 flex flex-wrap gap-1.5 border-t border-white/10 pt-2">
+                {(
+                  [
+                    ['Drift Car', 'drift'],
+                    ['Superbike', 'motorcycle'],
+                    ['Cycle', 'bicycle'],
+                    ['Hospital Van', 'ambulance'],
+                  ] as const
+                ).map(([label, vClass]) => (
+                  <button
+                    key={vClass}
+                    type="button"
+                    onClick={() => {
+                      audioEngine.playUiConfirm();
+                      spawnOrWarpVehicleNearPlayer(vClass);
+                    }}
+                    className="font-mono-hud rounded-[2px] border border-[#ffc23a]/35 bg-[#ffc23a]/10 px-2 py-1 text-[10px] font-bold text-[#ffc23a] uppercase hover:bg-[#ffc23a]/20"
+                  >
+                    + {label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="min-h-[190px] flex-1 space-y-1.5 overflow-y-auto p-3">
-              {(['Personal', 'Other'] as const).map((section) => {
-                const items = filtered.filter((d) => isPersonalDestination(d.id) === (section === 'Personal'));
+              {(
+                [
+                  ['Personal', personalLandmarks],
+                  ['Other', otherLandmarks],
+                ] as const
+              ).map(([section, items]) => {
                 if (items.length === 0) return null;
                 return (
                   <div key={section} className="space-y-1.5">
@@ -715,7 +999,8 @@ export function FullMapModal() {
                       <span>{section}</span>
                       <span className="text-slate-500">{items.length}</span>
                     </div>
-                    {items.map((d) => {
+                    {items.map((p) => {
+                      const d = p.landmarkDest!;
                       const num = landmarkNumberMap.get(d.id) ?? 0;
                       return (
                         <button
@@ -723,7 +1008,7 @@ export function FullMapModal() {
                           type="button"
                           onClick={() => setSelectedId(d.id)}
                           className={`flex w-full items-center justify-between gap-2 rounded-[2px] border px-3 py-2 text-left transition ${
-                            d.id === selectedDest.id
+                            d.id === selectedPlace.id
                               ? 'border-[#ffc23a] bg-[#ffc23a]/15 text-white'
                               : 'border-white/10 bg-white/5 text-slate-300 hover:border-white/25'
                           }`}
@@ -751,6 +1036,51 @@ export function FullMapModal() {
                   </div>
                 );
               })}
+
+              {nonLandmarkPlaces.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="font-mono-hud flex items-center justify-between px-1 pt-2 text-[10px] font-bold tracking-widest text-cyan-300 uppercase">
+                    <span>City Facilities &amp; Places</span>
+                    <span className="text-slate-500">{nonLandmarkPlaces.length}</span>
+                  </div>
+                  {nonLandmarkPlaces.map((p) => {
+                    const catMeta = CATEGORY_MAP[p.category];
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => setSelectedId(p.id)}
+                        className={`flex w-full items-center justify-between gap-2 rounded-[2px] border px-3 py-2 text-left transition ${
+                          p.id === selectedPlace.id
+                            ? 'border-[#ffc23a] bg-[#ffc23a]/15 text-white'
+                            : 'border-white/10 bg-white/5 text-slate-300 hover:border-white/25'
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            className="font-mono-hud flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-extrabold text-[#070a10]"
+                            style={{ backgroundColor: catMeta.color }}
+                          >
+                            {catMeta.badgeCode}
+                          </span>
+                          <div className="min-w-0">
+                            <div className="truncate text-xs font-bold">{p.name}</div>
+                            <div className="font-mono-hud truncate text-[10px] text-slate-400">
+                              {p.subTypeLabel} · {DISTRICT_INFO[p.district].name}
+                            </div>
+                          </div>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {filteredPlaces.length === 0 && (
+                <div className="font-mono-hud rounded-[2px] border border-white/10 bg-white/5 p-4 text-center text-xs text-slate-400">
+                  No places match “{query}”. Clear search or choose another category.
+                </div>
+              )}
             </div>
           </div>
         </div>

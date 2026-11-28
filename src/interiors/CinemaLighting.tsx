@@ -89,10 +89,6 @@ function ProjectionBeam({ active, color }: { active: boolean; color: string }) {
   );
 }
 
-/**
- * Manages cinema house lighting modes (Movie / Trailers / Intermission), fading starfield ceiling,
- * recessed ceiling coves, splayed acoustic wall sconces, surround speakers, and the projection booth.
- */
 export function CinemaLighting() {
   const cinemaLightingMode = useGameStore((s) => s.cinemaLightingMode);
   const cinemaCurtainsOpen = useGameStore((s) => s.cinemaCurtainsOpen);
@@ -191,7 +187,6 @@ export function CinemaLighting() {
         Math.max(0.6, qualityCfg.glowIntensity);
     }
 
-    // Smoothly twinkle starfield canopy (fades in and out continuously)
     const mesh = starMeshRef.current;
     if (mesh) {
       starMat.opacity += (targetStarVisible - starMat.opacity) * Math.min(1, dt * 3);
@@ -220,7 +215,7 @@ export function CinemaLighting() {
 
   return (
     <group>
-      {/* Splayed Acoustic Side Wall Bays, Brass Pilasters, Art Deco Sconces & Surround Speakers */}
+      
       {[-1, 1].map((side) =>
         [-15.5, -11.0, -6.5, -2.0, 2.5, 7.0, 11.5].map((z, idx) => (
           <group key={`bay-${side}-${z}`} position={[side * (CINEMA_FOOTPRINT.halfW - 0.35), 0, z]}>
@@ -232,7 +227,7 @@ export function CinemaLighting() {
               <boxGeometry args={[0.18, 11.6, 0.24]} />
               <meshStandardMaterial color="#b45309" metalness={0.82} roughness={0.28} />
             </mesh>
-            {/* Art Deco Sconce */}
+            
             <group position={[-side * 0.36, 4.0, 0]}>
               <mesh>
                 <boxGeometry args={[0.18, 0.62, 0.36]} />
@@ -242,7 +237,7 @@ export function CinemaLighting() {
                 <cylinderGeometry args={[0.11, 0.065, 0.46, 8]} />
               </mesh>
             </group>
-            {/* Surround Speakers on alternating bays */}
+            
             {idx % 2 === 1 && (
               <group position={[-side * 0.4, 6.1, 0]} rotation={[0, side * (-Math.PI / 2), -0.25]}>
                 <mesh>
@@ -259,7 +254,7 @@ export function CinemaLighting() {
         )),
       )}
 
-      {/* Light-tight dark ceiling backing plane & perimeter soffit fascia overlapping splayed walls */}
+      
       <mesh position={[0, CINEMA_FOOTPRINT.height - 0.04, 0]} rotation={[Math.PI / 2, 0, 0]}>
         <planeGeometry args={[CINEMA_FOOTPRINT.width + 2.4, CINEMA_FOOTPRINT.depth + 2.4]} />
         <meshStandardMaterial color="#040308" roughness={0.96} metalness={0} side={THREE.DoubleSide} />
@@ -280,7 +275,7 @@ export function CinemaLighting() {
         </mesh>
       ))}
 
-      {/* Full-span Coffered Ceiling Acoustic Clouds & Dolby Atmos Overhead Speakers */}
+      
       {[-14, -7, 0, 7, 13].map((z) => (
         <group key={`cloud-${z}`} position={[0, CINEMA_FOOTPRINT.height - 0.45, z]}>
           <mesh>
@@ -299,10 +294,10 @@ export function CinemaLighting() {
         </group>
       ))}
 
-      {/* Instanced Fading Starfield Ceiling */}
+      
       <instancedMesh ref={starMeshRef} args={[starGeo, starMat, stars.length]} frustumCulled={false} />
 
-      {/* Overhead Mezzanine Projection Booth above Lobby Portal */}
+      
       <group position={[0, 8.85, 17.3]}>
         <mesh castShadow receiveShadow>
           <boxGeometry args={[20.0, 3.8, 5.8]} />
@@ -312,7 +307,7 @@ export function CinemaLighting() {
           <boxGeometry args={[20.2, 0.26, 0.18]} />
           <meshStandardMaterial color="#d4af37" metalness={0.85} roughness={0.26} />
         </mesh>
-        {/* Angled Anti-Reflective Glass Port Windows */}
+        
         {[-4.0, 0, 4.0].map((px) => (
           <group key={px} position={[px, -0.1, -2.92]}>
             <mesh>
@@ -325,7 +320,7 @@ export function CinemaLighting() {
             </mesh>
           </group>
         ))}
-        {/* Dual 4K Laser Optics & Spinning 35mm Reels */}
+        
         <mesh position={[0, -0.1, -3.0]} rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[0.2, 0.24, 0.26, 16]} />
           <meshStandardMaterial
@@ -357,10 +352,10 @@ export function CinemaLighting() {
         />
       </group>
 
-      {/* Volumetric Projection Beam */}
+      
       <ProjectionBeam active={cinemaCurtainsOpen} color={beamColor} />
 
-      {/* Cheap Hemisphere & Directional Rim Bounce giving rear/standard seat backs clear silhouette contrast */}
+      
       <hemisphereLight ref={hemiRimRef} args={['#fde68a', '#190e16', 0.34]} />
       <directionalLight
         ref={seatRimDirRef}
@@ -369,7 +364,7 @@ export function CinemaLighting() {
         color="#fde68a"
       />
 
-      {/* Quality-scaled House Fill Lights */}
+      
       <pointLight ref={houseFillRef} position={[0, 10.6, -2]} intensity={0.8} distance={38} color="#ffd89c" />
       {qualityCfg.maxHouseLights >= 2 && (
         <pointLight ref={lobbyFillLRef} position={[-11.5, 4.8, 17.5]} intensity={2.6} distance={20} color="#fde68a" />

@@ -22,7 +22,6 @@ import {
 const BOOK_COLORS = ['#7f1d1d', '#1e3a8a', '#14532d', '#78350f', '#3f3f46', '#9a6b2f', '#155e75', '#4c1d95'] as const;
 const CHAIR_SHADES = ['#263850', '#334155', '#2a4a3f'] as const;
 
-/** Shared instanced desk+chair renderer for classrooms & tiered lecture halls. */
 function InstancedStudentChairs({
   placements,
   seatColor,
@@ -140,7 +139,6 @@ function InstancedStudentChairs({
   );
 }
 
-/** Lecture Hall A (~120 tiered seats, aisles with nosings & handrails, podium lectern, mic, screen & whiteboard). */
 export function LectureHallFactory({ showDetails }: { showDetails: boolean }) {
   const wbTex = useMemo(() => getWhiteboardContentTexture('cs', 11), []);
   const topMat = useMemo(
@@ -197,11 +195,11 @@ export function LectureHallFactory({ showDetails }: { showDetails: boolean }) {
 
   return (
     <group>
-      {/* Raised Teaching Stage */}
+      
       <mesh position={[LECTURE_HALL_TIERS.aisleCenterX, 0.21, -11.8]} material={topMat} receiveShadow>
         <boxGeometry args={[16.8, 0.42, 4.6]} />
       </mesh>
-      {/* Lectern & Microphone */}
+      
       <group position={[LECTURE_HALL_TIERS.aisleCenterX, 0.42, -11.4]}>
         <mesh position={[0, 0.55, 0]} castShadow>
           <boxGeometry args={[1.1, 1.1, 0.68]} />
@@ -213,7 +211,7 @@ export function LectureHallFactory({ showDetails }: { showDetails: boolean }) {
         </mesh>
       </group>
 
-      {/* Wall-mounted pull-down screen + porcelain whiteboard + marker tray */}
+      
       <group position={[LECTURE_HALL_TIERS.aisleCenterX, 0, -14.78]}>
         <mesh position={[0, 2.75, 0.02]}>
           <boxGeometry args={[6.4, 2.8, 0.06]} />
@@ -235,7 +233,7 @@ export function LectureHallFactory({ showDetails }: { showDetails: boolean }) {
           ))}
       </group>
 
-      {/* Stepped Stadium Floor Tiers & Contrasting Nosings + Aisle Handrails */}
+      
       {Array.from({ length: LECTURE_HALL_TIERS.rowCount }).map((_, row) => {
         const ry = row * LECTURE_HALL_TIERS.stepRise;
         const rz = LECTURE_HALL_TIERS.firstRowZ + row * LECTURE_HALL_TIERS.rowPitch;
@@ -252,7 +250,7 @@ export function LectureHallFactory({ showDetails }: { showDetails: boolean }) {
         );
       })}
 
-      {/* Aisle End Handrails */}
+      
       {[-28.9, -27.2, -14.4, -12.7].map((rx) => (
         <mesh
           key={`lhrail-${rx}`}
@@ -264,7 +262,7 @@ export function LectureHallFactory({ showDetails }: { showDetails: boolean }) {
         </mesh>
       ))}
 
-      {/* Instanced 120 Chair-Desks & Bag Hooks */}
+      
       <instancedMesh ref={desksRef} args={[deskGeo, topMat, seatPlacements.length]} castShadow receiveShadow frustumCulled={false} />
       <instancedMesh ref={hooksRef} args={[hookGeo, darkMetalMat, seatPlacements.length]} frustumCulled={false} />
       <InstancedStudentChairs placements={seatPlacements} seatColor="#263850" withBackpacks={showDetails} />
@@ -274,7 +272,6 @@ export function LectureHallFactory({ showDetails }: { showDetails: boolean }) {
   );
 }
 
-/** Standard 30-seat Classroom Factory (tables, chairs, teacher laptop, whiteboard, projector, pull screen, bulletin board, clock, extinguisher). */
 export function ClassroomFactory({ room, showDetails }: { room: RoomConfig; showDetails: boolean }) {
   const cl = useMemo(() => getClassroomLayout(room), [room]);
   const laptopTex = useMemo(() => getCampusMonitorTexture('lms', room.shortCode), [room.shortCode]);
@@ -340,12 +337,12 @@ export function ClassroomFactory({ room, showDetails }: { room: RoomConfig; show
 
   return (
     <group>
-      {/* Instanced 15 Paired Student Tables (30 seats) */}
+      
       <instancedMesh ref={tableTopRef} args={[topGeo, topMat, cl.tablePositions.length]} castShadow receiveShadow frustumCulled={false} />
       <instancedMesh ref={tableLegRef} args={[legGeo, legMat, cl.tablePositions.length * 4]} frustumCulled={false} />
       <InstancedStudentChairs placements={studentChairs} seatColor={chairTint} withBackpacks={showDetails} />
 
-      {/* Study Notebooks / Water Bottles on Sample Desks when close */}
+      
       {showDetails &&
         cl.tablePositions.filter((_, i) => i % 2 === 0).map((tp, idx) => (
           <group key={`prop-${idx}`} position={[tp.x + (idx % 3 === 0 ? -0.35 : 0.3), UNI_BUILDING.deskHeight + 0.03, tp.z]}>
@@ -360,7 +357,7 @@ export function ClassroomFactory({ room, showDetails }: { room: RoomConfig; show
           </group>
         ))}
 
-      {/* Teacher's Desk & Docked Laptop */}
+      
       <group position={[cl.teacherX, 0, cl.teacherZ]}>
         <mesh position={[0, UNI_BUILDING.deskHeight, 0]} material={topMat} castShadow receiveShadow>
           <boxGeometry args={[1.65, 0.05, 0.78]} />
@@ -370,7 +367,7 @@ export function ClassroomFactory({ room, showDetails }: { room: RoomConfig; show
             <boxGeometry args={[0.05, UNI_BUILDING.deskHeight, 0.7]} />
           </mesh>
         ))}
-        {/* Open Laptop resting firmly on desktop */}
+        
         <group position={[0.2, UNI_BUILDING.deskHeight + 0.03, 0]} rotation={[0, frontRotY, 0]}>
           <mesh position={[0, 0.01, 0]}>
             <boxGeometry args={[0.36, 0.015, 0.24]} />
@@ -383,7 +380,7 @@ export function ClassroomFactory({ room, showDetails }: { room: RoomConfig; show
         </group>
       </group>
 
-      {/* Porcelain Whiteboard (bottom edge at 0.9m) + Pull-down Screen + Ceiling Projector */}
+      
       <group position={[cx, 0, cl.frontWallZ]} rotation={[0, frontRotY, 0]}>
         <mesh position={[0, UNI_BUILDING.whiteboardBottomY + 0.72, 0.04]}>
           <boxGeometry args={[4.4, 1.44, 0.04]} />
@@ -401,7 +398,7 @@ export function ClassroomFactory({ room, showDetails }: { room: RoomConfig; show
         <boxGeometry args={[0.36, 0.14, 0.42]} />
       </mesh>
 
-      {/* Bulletin Board, Analog Clock synced to timeOfDay & Fire Extinguisher */}
+      
       <mesh position={[room.bounds.xMin + 0.18, 1.6, cl.teacherZ + wallDir * 2.5]} rotation={[0, Math.PI / 2, 0]}>
         <boxGeometry args={[1.6, 1.1, 0.04]} />
         <meshStandardMaterial map={bullTex} roughness={0.85} />
@@ -412,7 +409,6 @@ export function ClassroomFactory({ room, showDetails }: { room: RoomConfig; show
   );
 }
 
-/** Seminar Room with oval/U-shaped conference table, 12 ergonomic chairs, wall monitor, small whiteboard & window daylight. */
 export function SeminarRoomFactory({ room }: { room: RoomConfig }) {
   const cx = (room.bounds.xMin + room.bounds.xMax) * 0.5;
   const cz = (room.bounds.zMin + room.bounds.zMax) * 0.5;
@@ -443,7 +439,7 @@ export function SeminarRoomFactory({ room }: { room: RoomConfig }) {
       </mesh>
       <InstancedStudentChairs placements={chairs} seatColor="#263850" />
 
-      {/* Wall-mounted conference display + whiteboard */}
+      
       <group position={[room.bounds.xMin + 0.18, 0, cz]} rotation={[0, Math.PI / 2, 0]}>
         <mesh position={[0, 1.85, 0.04]}>
           <boxGeometry args={[2.2, 1.25, 0.06]} />
@@ -463,7 +459,6 @@ export function SeminarRoomFactory({ room }: { room: RoomConfig }) {
   );
 }
 
-/** University Library with instanced bookshelf books, oak reading tables, task lamps, study carrels & checkout desk. */
 export function LibraryFactory({ room, showDetails }: { room: RoomConfig; showDetails: boolean }) {
   const cx = (room.bounds.xMin + room.bounds.xMax) * 0.5;
   const cz = (room.bounds.zMin + room.bounds.zMax) * 0.5;
@@ -471,7 +466,6 @@ export function LibraryFactory({ room, showDetails }: { room: RoomConfig; showDe
   const shelfXs = useMemo(() => (spanW > 24 ? [cx - 8, cx - 2, cx + 4] : [cx - 4.5, cx + 4.5]), [spanW, cx]);
   const monTex = useMemo(() => getCampusMonitorTexture('library', 'CATALOG'), []);
 
-  // Instanced library books across all shelves (hundreds of varied books in 1 draw call)
   const booksRef = useRef<THREE.InstancedMesh>(null);
   const bookSpecs = useMemo(() => {
     const r = rng(Math.abs(Math.round(cx * 17)) + 11);
@@ -544,7 +538,7 @@ export function LibraryFactory({ room, showDetails }: { room: RoomConfig; showDe
 
   return (
     <group>
-      {/* Floor-to-ceiling oak book stacks */}
+      
       {shelfXs.map((sx) => (
         <group key={`stack-${sx}`} position={[sx, 0, cz - 1.5]}>
           <mesh position={[0, 1.28, 0]} material={woodMat} castShadow receiveShadow>
@@ -561,7 +555,7 @@ export function LibraryFactory({ room, showDetails }: { room: RoomConfig; showDe
         <instancedMesh ref={booksRef} args={[bookGeo, bookMat, bookSpecs.length]} frustumCulled={false} />
       )}
 
-      {/* Reading Tables with Green-Glass Task Lamps */}
+      
       {shelfXs.map((sx, idx) => (
         <group key={`rtbl-${idx}`} position={[sx, 0, cz + 2.1]}>
           <mesh position={[0, UNI_BUILDING.deskHeight, 0]} material={woodMat} castShadow receiveShadow>
@@ -578,7 +572,7 @@ export function LibraryFactory({ room, showDetails }: { room: RoomConfig; showDe
         </group>
       ))}
 
-      {/* North Wall Study Carrels */}
+      
       {[-3.2, 0, 3.2].map((ox) => (
         <group key={`carrel-${ox}`} position={[room.bounds.xMax - 2.4, 0, room.bounds.zMin + 1.2 + ox * 0.4]}>
           <mesh position={[0, 0.75, 0]} material={woodMat}>
@@ -590,7 +584,7 @@ export function LibraryFactory({ room, showDetails }: { room: RoomConfig; showDe
         </group>
       ))}
 
-      {/* Library Circulation Desk & Book Return Slot */}
+      
       <group position={[room.bounds.xMax - 2.6, 0, cz + 3.6]}>
         <mesh position={[0, 0.48, 0]} material={woodMat} castShadow>
           <boxGeometry args={[2.8, 0.96, 0.85]} />
@@ -611,7 +605,6 @@ export function LibraryFactory({ room, showDetails }: { room: RoomConfig; showDe
   );
 }
 
-/** Realistic Faculty Office with docked LMS UI monitor, bookshelf, mug/papers/jacket, plant, window & nameplate. */
 export function FacultyOfficeFactory({ room, showDetails }: { room: RoomConfig; showDetails: boolean }) {
   const cx = (room.bounds.xMin + room.bounds.xMax) * 0.5;
   const cz = (room.bounds.zMin + room.bounds.zMax) * 0.5;
@@ -626,7 +619,7 @@ export function FacultyOfficeFactory({ room, showDetails }: { room: RoomConfig; 
 
   return (
     <group>
-      {/* Solid Timber Faculty Desk resting directly on floor */}
+      
       <mesh position={[cx, UNI_BUILDING.deskHeight, cz - 1.5]} castShadow receiveShadow>
         <boxGeometry args={[1.75, 0.055, 0.84]} />
         <meshStandardMaterial color="#583c27" roughness={0.46} />
@@ -640,7 +633,7 @@ export function FacultyOfficeFactory({ room, showDetails }: { room: RoomConfig; 
       <Monitor screen={monTex} position={[cx - 0.15, UNI_BUILDING.deskHeight + 0.03, cz - 1.72]} rotation={[0, 0, 0]} w={0.62} h={0.36} />
       <InstancedStudentChairs placements={[{ x: cx, y: 0, z: cz - 0.62, yaw: Math.PI }]} seatColor="#334155" />
 
-      {/* Personal Office Items: Coffee mug, paper stack, jacket on hook */}
+      
       {showDetails && (
         <group>
           <mesh position={[cx + 0.45, UNI_BUILDING.deskHeight + 0.08, cz - 1.38]}>
@@ -658,7 +651,7 @@ export function FacultyOfficeFactory({ room, showDetails }: { room: RoomConfig; 
         </group>
       )}
 
-      {/* Faculty Bookshelf + Potted Plant + Door Nameplate */}
+      
       <mesh position={[room.bounds.xMin + 0.45, 1.15, cz]} castShadow>
         <boxGeometry args={[0.45, 2.3, 2.1]} />
         <meshStandardMaterial color="#4e3524" roughness={0.58} />
@@ -687,7 +680,7 @@ export function CafeteriaFactory({ room }: { room: RoomConfig }) {
 
   return (
     <group>
-      {/* Service Counter & Overhead Menu Board */}
+      
       <mesh position={[cx + 4.6, 0.54, -12.6]} castShadow receiveShadow>
         <boxGeometry args={[6.0, 1.08, 1.1]} />
         <meshStandardMaterial color="#3b2b20" roughness={0.5} />
@@ -697,7 +690,7 @@ export function CafeteriaFactory({ room }: { room: RoomConfig }) {
         <meshStandardMaterial map={menuTex} emissiveMap={menuTex} emissive="#ffffff" emissiveIntensity={0.45} />
       </mesh>
 
-      {/* Bank of Campus Vending Machines */}
+      
       {[-7.5, -5.8, -4.1].map((vx, i) => (
         <group key={vx} position={[cx + vx, 0, -13.9]}>
           <mesh position={[0, 1.02, 0]} castShadow>
@@ -711,7 +704,7 @@ export function CafeteriaFactory({ room }: { room: RoomConfig }) {
         </group>
       ))}
 
-      {/* Bistro Cafe Tables */}
+      
       {tblPos.map(([tx, tz], i) => (
         <group key={`btbl-${i}`} position={[tx, 0, tz]}>
           <mesh position={[0, 0.74, 0]} castShadow>
@@ -734,14 +727,14 @@ export function RestroomFactory({ room }: { room: RoomConfig }) {
   const cz = (room.bounds.zMin + room.bounds.zMax) * 0.5;
   return (
     <group>
-      {/* Phenolic Stall Partitions */}
+      
       {[-3.2, -1.6, 0, 1.6].map((ox) => (
         <mesh key={ox} position={[cx + ox, 1.05, room.bounds.zMax - 1.25]}>
           <boxGeometry args={[0.05, 1.9, 1.9]} />
           <meshStandardMaterial color="#4b5563" roughness={0.45} />
         </mesh>
       ))}
-      {/* Vanity Counter, Porcelain Sinks, Mirrors & Hand Dryers */}
+      
       <mesh position={[room.bounds.xMin + 0.7, 0.84, cz - 1.0]} castShadow>
         <boxGeometry args={[0.75, 0.1, 4.2]} />
         <meshStandardMaterial color="#9ca3af" roughness={0.32} />
@@ -758,7 +751,7 @@ export function RestroomFactory({ room }: { room: RoomConfig }) {
           </mesh>
         </group>
       ))}
-      {/* Wall-mounted Hand Dryer & Sanitary Bin */}
+      
       <mesh position={[room.bounds.xMin + 0.3, 1.25, cz + 2.1]}>
         <boxGeometry args={[0.2, 0.28, 0.26]} />
         <meshStandardMaterial color="#d1d5db" metalness={0.7} roughness={0.25} />
@@ -779,13 +772,13 @@ export function LobbyFactory({ room }: { room: RoomConfig }) {
 
   return (
     <group>
-      {/* Heavy-duty Entrance Floor Mat inside South Doors */}
+      
       <mesh position={[cx, 0.015, 13.7]} receiveShadow>
         <boxGeometry args={[4.4, 0.02, 2.1]} />
         <meshStandardMaterial color="#27292e" roughness={0.95} />
       </mesh>
 
-      {/* Timber & Brushed Brass Reception Counter */}
+      
       <group position={[cx + 4.8, 0, 7.4]}>
         <mesh position={[0, 0.54, 0]} castShadow receiveShadow>
           <boxGeometry args={[4.4, 1.08, 1.1]} />
@@ -802,7 +795,7 @@ export function LobbyFactory({ room }: { room: RoomConfig }) {
         <Monitor screen={monTex} position={[-0.6, 1.12, -0.1]} rotation={[0, Math.PI, 0]} />
       </group>
 
-      {/* Campus Map Directory Pedestal */}
+      
       <group position={[cx - 5.2, 0, 7.4]}>
         <mesh position={[0, 0.72, 0]} castShadow>
           <boxGeometry args={[1.35, 1.44, 0.65]} />
@@ -814,7 +807,7 @@ export function LobbyFactory({ room }: { room: RoomConfig }) {
         </mesh>
       </group>
 
-      {/* Notice Board & Events Display + Waiting Benches + Plants */}
+      
       <mesh position={[-9.78, 1.7, 7.6]} rotation={[0, Math.PI / 2, 0]}>
         <boxGeometry args={[2.2, 1.4, 0.06]} />
         <meshStandardMaterial map={bullTex} roughness={0.82} />

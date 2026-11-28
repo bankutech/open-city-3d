@@ -48,7 +48,7 @@ describe('UI component rendering & accessibility markup', () => {
   it('renders IntroCinematicOverlay with Enter City action, landing audio controls, and accessible regions', () => {
     useGameStore.setState({ introPlaying: true });
     const html = renderToStaticMarkup(<IntroCinematicOverlay />);
-    expect(html).toContain('OPENCITY Introduction');
+    expect(html).toContain('FreeCity Introduction');
     expect(html).toContain('Enter City');
     expect(html).toContain('Enable landing soundtrack');
     expect(html).toContain('Play Music');
@@ -84,6 +84,9 @@ describe('UI component rendering & accessibility markup', () => {
     expect(mapHtml).toContain('aria-modal="true"');
     expect(mapHtml).toContain('Search city');
     expect(mapHtml).toContain('City Districts');
+    expect(mapHtml).toContain('Times Square');
+    expect(mapHtml).toContain('Mega Airport');
+    expect(mapHtml).toContain('Drift Raceway');
 
     useGameStore.setState({ isMapOpen: false, isPaused: true });
     const settingsHtml = renderToStaticMarkup(<SettingsMenu />);

@@ -113,26 +113,29 @@ export function VehicleBodyMesh({
   const flameRef = useRef<THREE.Group>(null);
 
   const isBike = vehicleClass === 'motorcycle';
+  const isCycle = vehicleClass === 'bicycle';
   const isBus = vehicleClass === 'bus';
   const isTruck = vehicleClass === 'truck';
+  const isAmbulance = vehicleClass === 'ambulance';
   const isSuv = vehicleClass === 'suv';
-  const isSports = vehicleClass === 'sports';
+  const isDrift = vehicleClass === 'drift';
+  const isSports = vehicleClass === 'sports' || isDrift;
   const isPolice = vehicleClass === 'police';
 
-  const length = isBike ? 2.2 : isBus ? 9.6 : isTruck ? 7.8 : isSuv ? 4.7 : 4.6;
-  const width = isBike ? 0.78 : isBus || isTruck ? 2.45 : isSuv ? 2.02 : 1.94;
-  const bodyH = isBike ? 0.72 : isBus ? 2.4 : isTruck ? 2.15 : isSuv ? 0.84 : isSports ? 0.62 : 0.7;
-  const cabinH = isSuv ? 0.68 : isSports ? 0.46 : 0.54;
-  const wheelbase = isBike ? 0.75 : isBus ? 3.2 : isTruck ? 2.6 : 1.42;
-  const wheelR = isBike ? 0.34 : isBus || isTruck ? 0.48 : isSuv ? 0.41 : 0.36;
+  const length = isBike ? 2.2 : isCycle ? 1.85 : isBus ? 9.6 : isTruck ? 7.8 : isAmbulance ? 5.9 : isSuv ? 4.7 : isDrift ? 4.68 : 4.6;
+  const width = isBike ? 0.78 : isCycle ? 0.56 : isBus || isTruck ? 2.45 : isAmbulance ? 2.18 : isSuv ? 2.02 : isDrift ? 2.04 : 1.94;
+  const bodyH = isBike ? 0.72 : isCycle ? 0.65 : isBus ? 2.4 : isTruck ? 2.15 : isAmbulance ? 1.92 : isSuv ? 0.84 : isDrift ? 0.58 : isSports ? 0.62 : 0.7;
+  const cabinH = isSuv ? 0.68 : isDrift ? 0.42 : isSports ? 0.46 : 0.54;
+  const wheelbase = isBike ? 0.75 : isCycle ? 0.62 : isBus ? 3.2 : isTruck ? 2.6 : isAmbulance ? 1.82 : 1.42;
+  const wheelR = isBike ? 0.34 : isCycle ? 0.35 : isBus || isTruck ? 0.48 : isAmbulance ? 0.4 : isSuv ? 0.41 : 0.36;
 
   const roofCenterZ = -length * (isSuv ? 0.17 : isSports ? 0.115 : 0.105);
   const roofCapLen = length * (isSuv ? 0.43 : isSports ? 0.24 : 0.3);
 
   const carGeos = useMemo(() => {
-    if (isBike || isBus || isTruck) return null;
+    if (isBike || isCycle || isBus || isTruck || isAmbulance) return null;
     return getCachedCarGeometry(vehicleClass, length, width, bodyH, cabinH, isSports, isSuv);
-  }, [vehicleClass, isBike, isBus, isTruck, length, width, bodyH, cabinH, isSports, isSuv]);
+  }, [vehicleClass, isBike, isCycle, isBus, isTruck, isAmbulance, length, width, bodyH, cabinH, isSports, isSuv]);
 
   useFrame(() => {
     if (!animRef) return;
@@ -168,6 +171,65 @@ export function VehicleBodyMesh({
       }
     }
   });
+
+  if (isCycle) {
+    return (
+      <group ref={bodyGroupRef}>
+        <mesh position={[0, 0.64, 0.02]} rotation={[0.18, 0, 0]} castShadow={!aiTraffic}>
+          <boxGeometry args={[0.06, 0.06, 0.78]} />
+          <meshStandardMaterial color={color} roughness={0.28} metalness={0.55} />
+        </mesh>
+        <mesh position={[0, 0.5, 0.18]} rotation={[-0.65, 0, 0]} castShadow={!aiTraffic}>
+          <boxGeometry args={[0.055, 0.055, 0.62]} />
+          <meshStandardMaterial color={color} roughness={0.28} metalness={0.55} />
+        </mesh>
+        <mesh position={[0, 0.56, -0.18]} rotation={[0.25, 0, 0]} castShadow={!aiTraffic}>
+          <cylinderGeometry args={[0.03, 0.03, 0.56, 8]} />
+          <meshStandardMaterial color="#e2e8f0" metalness={0.8} roughness={0.25} />
+        </mesh>
+        <mesh position={[0, 0.85, -0.24]}>
+          <boxGeometry args={[0.18, 0.06, 0.28]} />
+          <meshStandardMaterial color="#18181b" roughness={0.85} />
+        </mesh>
+        <mesh position={[0, 0.62, 0.48]} rotation={[-0.25, 0, 0]}>
+          <cylinderGeometry args={[0.025, 0.025, 0.64, 8]} />
+          <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.2} />
+        </mesh>
+        <mesh position={[0, 0.92, 0.44]}>
+          <boxGeometry args={[0.56, 0.04, 0.04]} />
+          <meshStandardMaterial color="#111827" roughness={0.4} metalness={0.6} />
+        </mesh>
+        <mesh position={[0, 0.88, 0.54]}>
+          <boxGeometry args={[0.1, 0.08, 0.08]} />
+          <meshBasicMaterial color={headlightsOn ? '#fff7d6' : '#cbd5e1'} />
+        </mesh>
+        {[wheelbase, -wheelbase].map((wz, idx) => (
+          <group
+            key={idx}
+            position={[0, wheelR, wz]}
+            ref={(el) => {
+              if (idx === 0) steerRefs.current[0] = el;
+            }}
+          >
+            <group
+              ref={(el) => {
+                spinRefs.current[idx] = el;
+              }}
+            >
+              <mesh rotation={[0, Math.PI / 2, 0]}>
+                <torusGeometry args={[wheelR - 0.03, 0.035, 8, 20]} />
+                <meshStandardMaterial color="#171717" roughness={0.85} />
+              </mesh>
+              <mesh rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[wheelR * 0.82, wheelR * 0.82, 0.02, 12]} />
+                <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.25} transparent opacity={0.45} />
+              </mesh>
+            </group>
+          </group>
+        ))}
+      </group>
+    );
+  }
 
   if (isBike) {
     return (
@@ -299,6 +361,71 @@ export function VehicleBodyMesh({
             <meshStandardMaterial color="#111827" roughness={0.6} />
           </mesh>
         </group>
+      ) : isAmbulance ? (
+        <group>
+          <mesh position={[0, wheelR + 0.34, 0]} castShadow={!aiTraffic}>
+            <boxGeometry args={[width * 0.92, 0.38, length - 0.25]} />
+            <meshStandardMaterial color="#1f2937" roughness={0.55} />
+          </mesh>
+          <mesh position={[0, wheelR + 0.96, 1.95]} castShadow={!simplified}>
+            <boxGeometry args={[width - 0.14, 1.18, 1.75]} />
+            <meshStandardMaterial color="#f8fafc" roughness={0.26} metalness={0.2} />
+          </mesh>
+          <mesh position={[0, wheelR + 1.48, 2.25]}>
+            <boxGeometry args={[width - 0.28, 0.62, 1.25]} />
+            <meshStandardMaterial color="#0f172a" roughness={0.14} metalness={0.5} />
+          </mesh>
+          <mesh position={[0, wheelR + 1.38, -0.78]} castShadow={!aiTraffic} receiveShadow>
+            <boxGeometry args={[width, 1.96, 3.85]} />
+            <meshStandardMaterial color="#ffffff" roughness={0.28} metalness={0.15} />
+          </mesh>
+          <mesh position={[0, wheelR + 1.12, -0.78]}>
+            <boxGeometry args={[width + 0.04, 0.24, 3.87]} />
+            <meshStandardMaterial color="#dc2626" roughness={0.35} />
+          </mesh>
+          <mesh position={[0, wheelR + 0.88, -0.78]}>
+            <boxGeometry args={[width + 0.03, 0.1, 3.86]} />
+            <meshStandardMaterial color="#2563eb" roughness={0.35} />
+          </mesh>
+          {[-width * 0.505, width * 0.505].map((sx, idx) => (
+            <group key={idx} position={[sx, wheelR + 1.66, -0.78]}>
+              <mesh>
+                <boxGeometry args={[0.04, 0.56, 0.18]} />
+                <meshBasicMaterial color="#ef4444" />
+              </mesh>
+              <mesh>
+                <boxGeometry args={[0.04, 0.18, 0.56]} />
+                <meshBasicMaterial color="#ef4444" />
+              </mesh>
+            </group>
+          ))}
+          <mesh position={[0, wheelR + 1.25, 2.84]}>
+            <boxGeometry args={[0.52, 0.16, 0.05]} />
+            <meshBasicMaterial color="#ef4444" />
+          </mesh>
+          <mesh position={[0, wheelR + 1.25, 2.84]}>
+            <boxGeometry args={[0.16, 0.52, 0.05]} />
+            <meshBasicMaterial color="#ef4444" />
+          </mesh>
+          <group position={[0, wheelR + 2.42, 0.72]}>
+            <mesh position={[-0.42, 0, 0]}>
+              <boxGeometry args={[0.62, 0.18, 0.34]} />
+              <meshBasicMaterial ref={sirenRedRef} color="#ef4444" />
+            </mesh>
+            <mesh position={[0.42, 0, 0]}>
+              <boxGeometry args={[0.62, 0.18, 0.34]} />
+              <meshBasicMaterial ref={sirenBlueRef} color="#f8fafc" />
+            </mesh>
+          </group>
+          <mesh position={[0, wheelR + 1.32, -2.72]}>
+            <boxGeometry args={[width * 0.86, 1.72, 0.08]} />
+            <meshStandardMaterial color="#e2e8f0" roughness={0.45} />
+          </mesh>
+          <mesh position={[0, wheelR + 1.32, -2.74]}>
+            <boxGeometry args={[0.07, 1.68, 0.06]} />
+            <meshStandardMaterial color="#334155" metalness={0.6} />
+          </mesh>
+        </group>
       ) : (
         <group>
 
@@ -377,13 +504,31 @@ export function VehicleBodyMesh({
 
       {isSports && (
         <group>
-          <mesh position={[0, wheelR * 0.65 + bodyH + 0.18, -length * 0.45]}>
-            <boxGeometry args={[width * 0.88, 0.05, 0.26]} />
-            <meshStandardMaterial color="#111827" roughness={0.3} metalness={0.65} />
+          <mesh position={[0, wheelR * 0.65 + bodyH + (isDrift ? 0.28 : 0.18), -length * 0.45]}>
+            <boxGeometry args={[width * (isDrift ? 0.96 : 0.88), 0.06, isDrift ? 0.36 : 0.26]} />
+            <meshStandardMaterial color="#111827" roughness={0.28} metalness={0.68} />
           </mesh>
+          {isDrift && (
+            <>
+              <mesh position={[0, wheelR * 0.65 + 0.06, length * 0.49]}>
+                <boxGeometry args={[width * 0.98, 0.08, 0.26]} />
+                <meshStandardMaterial color="#0f172a" roughness={0.3} metalness={0.6} />
+              </mesh>
+              <mesh position={[0, wheelR * 0.65 + bodyH + 0.03, length * 0.26]}>
+                <boxGeometry args={[0.38, 0.03, length * 0.34]} />
+                <meshStandardMaterial color="#111827" roughness={0.35} />
+              </mesh>
+              {[-width * 0.38, width * 0.38].map((sx, idx) => (
+                <mesh key={idx} position={[sx, wheelR * 0.65 + bodyH + 0.14, -length * 0.45]}>
+                  <boxGeometry args={[0.05, 0.26, 0.22]} />
+                  <meshStandardMaterial color="#0f172a" metalness={0.7} />
+                </mesh>
+              ))}
+            </>
+          )}
           {[-0.45, 0.45].map((ex, idx) => (
             <mesh key={idx} position={[ex, wheelR * 0.62, -length * 0.5]} rotation={[Math.PI / 2, 0, 0]}>
-              <cylinderGeometry args={[0.07, 0.07, 0.16, 8]} />
+              <cylinderGeometry args={[0.075, 0.075, 0.18, 8]} />
               <meshStandardMaterial color="#cbd5e1" metalness={0.9} roughness={0.2} />
             </mesh>
           ))}

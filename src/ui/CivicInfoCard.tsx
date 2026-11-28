@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { getCivicKindInfo, getCivicLot } from '../config/civicLots';
 import { useGroceryStore } from '../store/useGroceryStore';
 
-/** Door info card for every civic building except the grocery (which has its own panel). Esc or Close dismisses it. */
 export function CivicInfoCard() {
   const infoFor = useGroceryStore((s) => s.infoFor);
   const setInfoFor = useGroceryStore((s) => s.setInfoFor);

@@ -28,7 +28,6 @@ export interface LandmarkVisitStat {
 
 const MAX_INQUIRIES_PER_CLIENT = 50;
 
-/** SQLite-backed repository for Open City inquiries, visitor progress, and landmark telemetry. */
 export class OpenCityDatabase {
   private readonly db: DatabaseSync;
 
@@ -39,7 +38,6 @@ export class OpenCityDatabase {
       try {
         chmodSync(dir, 0o700);
       } catch {
-        // Ignore chmod limits on Windows filesystems
       }
     }
     this.db = new DatabaseSync(dbPath);
@@ -48,7 +46,6 @@ export class OpenCityDatabase {
       try {
         chmodSync(dbPath, 0o600);
       } catch {
-        // Ignore chmod limits on Windows filesystems
       }
     }
     this.db.exec('PRAGMA busy_timeout = 3000;');
@@ -107,6 +104,10 @@ export class OpenCityDatabase {
     return row?.ok === 1;
   }
 
+  updateInquiryDelivery(id: string, mode: StoredDbInquiry['deliveryMode']): void {
+    this.db.prepare('UPDATE inquiries SET delivery_mode = ? WHERE id = ?').run(mode, id);
+  }
+
   insertInquiry(entry: {
     id: string;
     clientId: string;
@@ -133,7 +134,6 @@ export class OpenCityDatabase {
         entry.createdAt,
       );
 
-    // Keep stored inquiries bounded per visitor to prevent storage exhaustion
     this.db
       .prepare(
         `DELETE FROM inquiries

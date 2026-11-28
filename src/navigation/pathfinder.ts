@@ -1,5 +1,9 @@
 import { ROAD_COORDS } from '../config/cityLayout';
-import type { BuildingDestination } from '../config/destinations';
+
+export interface RouteTarget {
+  position: readonly [number, number, number];
+  entranceOffset: readonly [number, number];
+}
 
 interface GraphNode {
   id: string;
@@ -62,7 +66,7 @@ function findNearestNode(x: number, z: number): GraphNode {
 export function computeCityRoute(
   fromX: number,
   fromZ: number,
-  dest: BuildingDestination,
+  dest: RouteTarget,
   isDriving: boolean,
 ): { points: [number, number][]; distanceMeters: number; etaSeconds: number } {
   buildRoadGraph();

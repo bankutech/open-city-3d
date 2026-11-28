@@ -8,7 +8,7 @@ Copy the prompt in section 2 and paste it into an AI assistant that can run comm
 node -v          # must be 20.19+ or 22.12+
 npm install
 npm run typecheck
-npm test         # expect: 36 passed, 0 failed
+npm test         # expect: 160 passed, 0 failed
 npm run build    # expect: exit code 0, no errors
 npm run dev      # then open the printed address in Chrome
 ```
@@ -29,12 +29,12 @@ Then, in the browser, with the developer console open:
 
 ## 2. Prompt to paste
 
-> You are verifying the Open City 3D project. Work through `PROJECT_CHECKLIST.md` and `ENVIRONMENT_LIMITS.md`.
+> You are verifying the Open City 3D project. Work through `PROJECT_CHECKLIST.md` and `docs/ENVIRONMENT_LIMITS.md`.
 >
 > 1. Run `npm run typecheck`, `npm test` and `npm run build`. Report the exact result of each, including the number of tests passed.
 > 2. Search `src/` for `console.log`, `debugger`, `TODO`, `FIXME` and `placeholder` and list every match.
 > 3. For each feature in the "Feature status" table of `PROJECT_CHECKLIST.md`, state PASS, FAIL or NOT VERIFIED, with the evidence. A feature marked "Built and tested" must have a passing test or a recorded browser check.
-> 4. For each item in the "Not built" list of `ENVIRONMENT_LIMITS.md`, confirm by searching the code that it is absent. Do not report it as working.
+> 4. For each item in the "Not built" list of `docs/ENVIRONMENT_LIMITS.md`, confirm by searching the code that it is absent. Do not report it as working.
 > 5. Do not mark anything PASS on the basis of the code looking correct. Mark it NOT VERIFIED if it was not run.
 > 6. Finish with a short list of FAILs and NOT VERIFIED items, each with the file it points to.
 >
@@ -42,7 +42,7 @@ Then, in the browser, with the developer console open:
 
 ## 3. What a passing result looks like
 
-- `npm test`: 36 passed, 0 failed.
+- `npm test`: 160 passed, 0 failed.
 - `npm run build`: exit code 0.
 - Browser console: no red errors during the steps in section 1.
 - Every item marked NOT VERIFIED is listed, so nothing is hidden.

@@ -7,12 +7,6 @@ interface UniversityLightingProps {
   timeOfDay: number;
 }
 
-/**
- * Calibrated institutional lighting rig for Open University:
- * - Capped ambient & hemisphere balance so walls (<=0.85 albedo) never overexpose
- * - Day/sunset/night solar progression driving window shafts & artificial corridor dimming
- * - Bounded real Three.js light count scaled by user graphics quality preset
- */
 export function UniversityLighting({ activeRoom, timeOfDay }: UniversityLightingProps) {
   const quality = useGameStore((s) => s.quality);
   const profile = getUniversityQualityProfile(quality);
@@ -35,7 +29,6 @@ export function UniversityLighting({ activeRoom, timeOfDay }: UniversityLighting
   const roomCenterX = (activeRoom.bounds.xMin + activeRoom.bounds.xMax) * 0.5;
   const roomCenterZ = (activeRoom.bounds.zMin + activeRoom.bounds.zMax) * 0.5;
 
-  // Color temperature by campus space: warm lobby/cafe, neutral-cool classrooms/offices, dimmer cool restroom
   const fixtureColor =
     activeRoom.type === 'lobby' || activeRoom.type === 'cafeteria'
       ? '#ffdfba'
@@ -55,12 +48,12 @@ export function UniversityLighting({ activeRoom, timeOfDay }: UniversityLighting
 
   return (
     <group>
-      {/* Balanced architectural ambient preventing crushed shadows without washing out surfaces */}
+      
       <hemisphereLight
         args={[solarState.skyColor, solarState.groundColor, solarState.isNight ? 0.22 : 0.42]}
       />
 
-      {/* Primary daylight shaft casting crisp institutional shadows bounded by quality profile */}
+      
       <directionalLight
         position={[14, 18, solarState.isNight ? 10 : -16]}
         intensity={solarState.sunDirIntensity * profile.windowBounceIntensity}
@@ -79,7 +72,7 @@ export function UniversityLighting({ activeRoom, timeOfDay }: UniversityLighting
         shadow-radius={2}
       />
 
-      {/* Active room key fill light (follows current explored room cleanly without scene-wide light bloat) */}
+      
       <pointLight
         position={[roomCenterX, Math.max(2.6, activeRoom.ceilingHeight - 0.5), roomCenterZ]}
         intensity={activeIntensity}
@@ -88,7 +81,7 @@ export function UniversityLighting({ activeRoom, timeOfDay }: UniversityLighting
         color={fixtureColor}
       />
 
-      {/* Secondary corridor / opposite wing bounce light allowed on MEDIUM+ presets */}
+      
       {profile.activeLightCount >= 2 && (
         <pointLight
           position={[0, 2.9, 0]}
@@ -99,7 +92,7 @@ export function UniversityLighting({ activeRoom, timeOfDay }: UniversityLighting
         />
       )}
 
-      {/* Lecture hall / library secondary bounce light on HIGH+ presets */}
+      
       {profile.activeLightCount >= 3 && (
         <pointLight
           position={[-20, 3.8, -2]}

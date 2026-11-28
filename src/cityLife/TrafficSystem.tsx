@@ -211,7 +211,6 @@ export function TrafficSystem() {
         }
       }
 
-      // Brake for parked or player-driven vehicles occupying the lane ahead
       if (!mustStop) {
         for (const vid in store.vehicles) {
           const v = store.vehicles[vid];
@@ -227,7 +226,6 @@ export function TrafficSystem() {
         }
       }
 
-      // Brake for pedestrians crossing the road directly ahead
       if (!mustStop && a.y < 1.5) {
         for (let p = 0; p < livePedestrians.count; p++) {
           if (livePedestrians.knockTimer[p] > 0) continue;
