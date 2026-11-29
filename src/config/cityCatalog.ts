@@ -64,6 +64,39 @@ export type PlaceSubType =
   | 'taxi-stand'
   | 'petrol-pump'
   | 'parking-building'
+  | 'ferry-terminal'
+  | 'vehicle-rental'
+  | 'car-rental'
+  | 'motorcycle-rental'
+  | 'air-traffic-control'
+  | 'aircraft-hangar'
+  | 'air-cargo-terminal'
+  | 'airport-ground-ops'
+  | 'interstate-bus-terminal'
+  | 'rest-plaza'
+  | 'truck-terminal'
+  | 'driving-test-centre'
+  | 'vehicle-inspection'
+  | 'marina'
+  | 'water-taxi'
+  | 'metro-depot'
+  | 'bus-depot'
+  | 'toll-plaza'
+  | 'power-station'
+  | 'solar-farm'
+  | 'reservoir-dam'
+  | 'sewage-plant'
+  | 'waste-to-energy'
+  | 'data-center'
+  | 'desalination-plant'
+  | 'gas-depot'
+  | 'maintenance-depot'
+  | 'heritage-quarter'
+  | 'botanical-garden'
+  | 'promenade'
+  | 'lighthouse'
+  | 'art-gallery'
+  | 'festival-grounds'
   | 'government-office'
   | 'municipal-corporation'
   | 'post-office'
@@ -652,6 +685,237 @@ export const SUBTYPE_META: Record<PlaceSubType, SubTypeMeta> = {
     archKind: 'parking-deck',
     defaultHours: '24 hours',
     defaultServices: ['Multi-level decks', 'EV bays', 'Automated entry gate'],
+  },
+  'ferry-terminal': {
+    category: 'transportation',
+    label: 'Ferry Terminal',
+    archKind: 'transit-bay',
+    defaultHours: '05:30 – 23:30',
+    defaultServices: ['Passenger ferries', 'Boarding gates', 'Ticketing & customs', 'Waterfront waiting hall'],
+  },
+  'vehicle-rental': {
+    category: 'transportation',
+    label: 'Vehicle Rental Centre',
+    archKind: 'auto-service',
+    defaultHours: '07:00 – 22:00',
+    defaultServices: ['Car, SUV & van rentals', 'Booking counters', 'Collection bays', 'Return inspection'],
+  },
+  'car-rental': {
+    category: 'transportation',
+    label: 'Car Rental',
+    archKind: 'retail-shop',
+    defaultHours: '08:00 – 21:00',
+    defaultServices: ['Premium car rental', 'Chauffeur service', 'Customer lounge', 'Valet collection'],
+  },
+  'motorcycle-rental': {
+    category: 'transportation',
+    label: 'Motorcycle Rental',
+    archKind: 'retail-shop',
+    defaultHours: '08:00 – 20:30',
+    defaultServices: ['Motorcycle & scooter hire', 'Helmet fitting', 'Rider briefing', 'Return bay'],
+  },
+  'air-traffic-control': {
+    category: 'transportation',
+    label: 'Air Traffic Control Tower',
+    archKind: 'highrise-tower',
+    defaultHours: '24 hours',
+    defaultServices: ['Radar & approach control', 'Controller workstations', 'Flight monitoring', 'Weather briefing'],
+  },
+  'aircraft-hangar': {
+    category: 'transportation',
+    label: 'Aircraft Maintenance Hangar',
+    archKind: 'industrial-factory',
+    defaultHours: '24 hours',
+    defaultServices: ['Aircraft inspection', 'Repair bays', 'Ground equipment', 'Parts store'],
+  },
+  'air-cargo-terminal': {
+    category: 'transportation',
+    label: 'Air Cargo Terminal',
+    archKind: 'industrial-factory',
+    defaultHours: '24 hours',
+    defaultServices: ['Cargo sorting', 'Customs clearance', 'Freight handling', 'Cold storage'],
+  },
+  'airport-ground-ops': {
+    category: 'transportation',
+    label: 'Airport Ground Operations',
+    archKind: 'industrial-factory',
+    defaultHours: '24 hours',
+    defaultServices: ['Ramp dispatch', 'Baggage handling', 'Fuel coordination', 'Turnaround control'],
+  },
+  'interstate-bus-terminal': {
+    category: 'transportation',
+    label: 'Interstate Bus Complex',
+    archKind: 'transit-bay',
+    defaultHours: '04:30 – 00:30',
+    defaultServices: ['Long-distance coach bays', 'Ticket offices', 'Waiting lounges', 'Parcel counters'],
+  },
+  'rest-plaza': {
+    category: 'transportation',
+    label: 'Highway Rest Plaza',
+    archKind: 'transit-bay',
+    defaultHours: '24 hours',
+    defaultServices: ['Restrooms & showers', 'Restaurants', 'Truck parking', 'Travel information'],
+  },
+  'truck-terminal': {
+    category: 'transportation',
+    label: 'Truck Terminal',
+    archKind: 'industrial-factory',
+    defaultHours: '24 hours',
+    defaultServices: ['Truck parking', 'Driver facilities', 'Logistics bays', 'Weighbridge'],
+  },
+  'driving-test-centre': {
+    category: 'transportation',
+    label: 'Driving Test Centre',
+    archKind: 'parking-deck',
+    defaultHours: '08:00 – 18:00',
+    defaultServices: ['Examination tracks', 'Licensing offices', 'Theory rooms', 'Vehicle bays'],
+  },
+  'vehicle-inspection': {
+    category: 'transportation',
+    label: 'Vehicle Inspection Centre',
+    archKind: 'auto-service',
+    defaultHours: '07:30 – 20:00',
+    defaultServices: ['Inspection bays', 'Emissions testing', 'Brake & light checks', 'Certificate desk'],
+  },
+  marina: {
+    category: 'transportation',
+    label: 'Yacht Marina',
+    archKind: 'coastal-resort',
+    defaultHours: '06:00 – 22:00',
+    defaultServices: ['Private moorings', 'Yacht rental office', 'Fuel dock', 'Chandlery'],
+  },
+  'water-taxi': {
+    category: 'transportation',
+    label: 'Water Taxi Station',
+    archKind: 'transit-bay',
+    defaultHours: '06:30 – 23:00',
+    defaultServices: ['Passenger boats', 'Ticket counters', 'Boarding docks', 'Life-jacket station'],
+  },
+  'metro-depot': {
+    category: 'transportation',
+    label: 'Metro Operations Depot',
+    archKind: 'industrial-factory',
+    defaultHours: '24 hours',
+    defaultServices: ['Train maintenance', 'Operational control', 'Stabling sidings', 'Signalling workshop'],
+  },
+  'bus-depot': {
+    category: 'transportation',
+    label: 'Bus Maintenance Depot',
+    archKind: 'auto-service',
+    defaultHours: '24 hours',
+    defaultServices: ['Bus repair workshops', 'Wash & fuelling bays', 'Vehicle storage', 'Driver briefing rooms'],
+  },
+  'toll-plaza': {
+    category: 'transportation',
+    label: 'Expressway Toll Plaza',
+    archKind: 'transit-bay',
+    defaultHours: '24 hours',
+    defaultServices: ['Electronic toll lanes', 'Cash booths', 'Toll administration', 'Incident response'],
+  },
+  'power-station': {
+    category: 'public-utilities',
+    label: 'Thermal Power Station',
+    archKind: 'industrial-factory',
+    defaultHours: 'Shift-based · 06:00 – 22:00',
+    defaultServices: ['Turbine hall', 'Generator rooms', 'Control centre', 'Cooling systems', 'Maintenance workshop'],
+  },
+  'solar-farm': {
+    category: 'public-utilities',
+    label: 'Solar Energy Farm',
+    archKind: 'industrial-factory',
+    defaultHours: 'Daylight operation · 06:00 – 20:00',
+    defaultServices: ['Solar fields', 'Inverter station', 'Battery storage', 'Energy monitoring'],
+  },
+  'reservoir-dam': {
+    category: 'public-utilities',
+    label: 'Reservoir & Dam',
+    archKind: 'water-plant',
+    defaultHours: 'Observation deck · 07:00 – 19:00',
+    defaultServices: ['Dam control rooms', 'Maintenance tunnels', 'Observation platforms', 'Reservoir spillway'],
+  },
+  'sewage-plant': {
+    category: 'public-utilities',
+    label: 'Sewage Treatment Facility',
+    archKind: 'water-plant',
+    defaultHours: 'Shift-based · 24 hours',
+    defaultServices: ['Treatment tanks', 'Filtration systems', 'Laboratory', 'Pumping station'],
+  },
+  'waste-to-energy': {
+    category: 'public-utilities',
+    label: 'Waste-to-Energy Plant',
+    archKind: 'waste-depot',
+    defaultHours: 'Shift-based · 24 hours',
+    defaultServices: ['Waste sorting', 'Incineration', 'Energy generation', 'Control rooms'],
+  },
+  'data-center': {
+    category: 'public-utilities',
+    label: 'Municipal Data Centre',
+    archKind: 'highrise-tower',
+    defaultHours: 'Staffed · 24 hours',
+    defaultServices: ['Server rooms', 'Telecom equipment', 'Network monitoring', 'Backup power'],
+  },
+  'desalination-plant': {
+    category: 'public-utilities',
+    label: 'Desalination Plant',
+    archKind: 'water-plant',
+    defaultHours: 'Shift-based · 24 hours',
+    defaultServices: ['Seawater intake', 'Reverse-osmosis trains', 'Brine outfall', 'Water testing lab'],
+  },
+  'gas-depot': {
+    category: 'public-utilities',
+    label: 'Gas Distribution Depot',
+    archKind: 'substation-yard',
+    defaultHours: 'Shift-based · 24 hours',
+    defaultServices: ['Gas storage', 'Pressure regulation', 'Distribution mains', 'Safety systems'],
+  },
+  'maintenance-depot': {
+    category: 'public-utilities',
+    label: 'Civic Maintenance Depot',
+    archKind: 'industrial-factory',
+    defaultHours: 'Shift-based · 06:00 – 20:00',
+    defaultServices: ['Municipal repair vehicles', 'Workshops', 'Parts store', 'Stores & yard'],
+  },
+  'heritage-quarter': {
+    category: 'tourism',
+    label: 'Heritage Quarter',
+    archKind: 'museum-heritage',
+    defaultHours: 'Open all day',
+    defaultServices: ['Historic streets', 'Restored buildings', 'Traditional shops', 'Guided walking tours'],
+  },
+  'botanical-garden': {
+    category: 'tourism',
+    label: 'Botanical Gardens',
+    archKind: 'park-plaza',
+    defaultHours: '06:00 – 21:00',
+    defaultServices: ['Tropical gardens', 'Glass greenhouse', 'Flower exhibitions', 'Lakes & walking paths'],
+  },
+  promenade: {
+    category: 'tourism',
+    label: 'Coastal Promenade',
+    archKind: 'viewpoint-deck',
+    defaultHours: 'Open all day',
+    defaultServices: ['Beachfront paths', 'Restaurants', 'Street performers', 'Sunset viewing'],
+  },
+  lighthouse: {
+    category: 'tourism',
+    label: 'Lighthouse',
+    archKind: 'monument-obelisk',
+    defaultHours: '09:00 – 18:00',
+    defaultServices: ['Climbable tower', 'Maritime museum', 'Historical exhibits', 'Panoramic platform'],
+  },
+  'art-gallery': {
+    category: 'tourism',
+    label: 'Art Gallery',
+    archKind: 'museum-heritage',
+    defaultHours: '10:00 – 19:00',
+    defaultServices: ['Contemporary art', 'Sculpture halls', 'Photography exhibitions', 'Creative workshops'],
+  },
+  'festival-grounds': {
+    category: 'tourism',
+    label: 'Festival Grounds',
+    archKind: 'park-plaza',
+    defaultHours: 'Event days · 10:00 – 23:00',
+    defaultServices: ['Seasonal festivals', 'Performance stages', 'Market stalls', 'Coastal events'],
   },
 
   cinema: {

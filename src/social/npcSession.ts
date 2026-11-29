@@ -8,6 +8,7 @@ import {
   type NpcDialogueChoice,
   type NpcDialogueContext,
 } from './npcDialogue';
+import { recordNpcMemory } from './npcState';
 
 function readContext(): NpcDialogueContext {
   const s = useGameStore.getState();
@@ -21,10 +22,20 @@ function readContext(): NpcDialogueContext {
 }
 
 export function startNpcInteraction(npcIndex: number): void {
-  const dialogue = createNpcDialogue(npcIndex, readContext());
+  const ctx = readContext();
+  const dialogue = createNpcDialogue(npcIndex, ctx);
+  const mem = recordNpcMemory(npcIndex, {
+    hour: ctx.timeOfDay,
+    incrementMeeting: true,
+    note: `Met around ${ctx.district} (${ctx.weather})`,
+  });
   setPinnedDialogueSpeaker(npcIndex);
   speakToPlayer(npcIndex, dialogue.text, 14);
-  useGameStore.getState().setActiveNpcDialogue(dialogue);
+  useGameStore.getState().setActiveNpcDialogue({
+    ...dialogue,
+    meetings: mem.meetings,
+    rememberedNote: mem.notes[mem.notes.length - 1],
+  });
   audioEngine.playUiConfirm();
 }
 
@@ -39,10 +50,32 @@ export function replyToNpcInteraction(choice: NpcDialogueChoice): void {
     return;
   }
 
-  const next = advanceNpcDialogue(curr, choice, readContext());
+  const ctx = readContext();
+  const next = advanceNpcDialogue(curr, choice, ctx);
+  const topicLabel =
+    choice === 'curiosity'
+      ? `city curiosity in ${ctx.district}`
+      : choice === 'needs'
+        ? 'daily routine'
+        : choice === 'area'
+          ? `${ctx.district} spots`
+          : 'street life';
+  const mem = recordNpcMemory(curr.npcIndex, {
+    hour: ctx.timeOfDay,
+    topic: topicLabel,
+    answeredCuriosity: choice === 'curiosity',
+    note:
+      choice === 'curiosity'
+        ? `Discussed ${ctx.district} highlight`
+        : `Talked about ${topicLabel}`,
+  });
   setPinnedDialogueSpeaker(curr.npcIndex);
   speakToPlayer(curr.npcIndex, next.text, 14);
-  store.setActiveNpcDialogue(next);
+  store.setActiveNpcDialogue({
+    ...next,
+    meetings: mem.meetings,
+    rememberedNote: mem.notes[mem.notes.length - 1],
+  });
   audioEngine.playUiConfirm();
 }
 

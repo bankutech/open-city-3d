@@ -32,6 +32,196 @@ function createLedTickerTexture(text: string, accent: string): THREE.CanvasTextu
   return tex;
 }
 
+/**
+ * The Social Media Hub gets a purpose-built public entrance: a lit portal, a canopy
+ * that carries the building name, an accessible approach and a reception you can
+ * read through the glass. Every other landmark keeps the shared pavilion.
+ */
+function SocialHubEntrance({ accent, pavilionDepth }: { accent: string; pavilionDepth: number }) {
+  const backZ = -pavilionDepth + 1.6;
+  return (
+    <group>
+      {/* Ground approach: lit threshold, ramp and path markers */}
+      <mesh position={[0, 0.015, 3.2]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[6.4, 6.6]} />
+        <meshStandardMaterial color="#2b3038" roughness={0.8} />
+      </mesh>
+      <mesh position={[0, 0.02, 5.9]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[6.2, 0.42]} />
+        <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={1.2} />
+      </mesh>
+      {[7.1, 8.7, 10.3, 11.9].map((pz, i) => (
+        <group key={pz}>
+          <mesh position={[-2.7, 0.05, pz]} rotation={[-Math.PI / 2, 0, 0]}>
+            <circleGeometry args={[0.24, 16]} />
+            <meshStandardMaterial
+              color={accent}
+              emissive={accent}
+              emissiveIntensity={i % 2 === 0 ? 1.6 : 0.9}
+            />
+          </mesh>
+          <mesh position={[2.7, 0.05, pz]} rotation={[-Math.PI / 2, 0, 0]}>
+            <circleGeometry args={[0.24, 16]} />
+            <meshStandardMaterial
+              color={accent}
+              emissive={accent}
+              emissiveIntensity={i % 2 === 0 ? 0.9 : 1.6}
+            />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Step-free ramp, north side of the approach */}
+      <mesh position={[-5.4, 0.07, 4.4]} rotation={[-0.16, 0, 0]} receiveShadow>
+        <boxGeometry args={[2.6, 0.14, 6.6]} />
+        <meshStandardMaterial color="#3c434d" roughness={0.75} />
+      </mesh>
+      {[-6.6, -4.2].map((rx) => (
+        <mesh key={rx} position={[rx, 0.62, 4.4]} rotation={[-0.16, 0, 0]} castShadow>
+          <boxGeometry args={[0.06, 0.06, 6.6]} />
+          <meshStandardMaterial color="#cbd5e1" metalness={0.85} roughness={0.2} />
+        </mesh>
+      ))}
+      <SignBoard
+        text="ACCESSIBLE RAMP"
+        subtext="STEP-FREE · ENTRANCE 6 M"
+        width={1.9}
+        height={0.4}
+        color="#7dd3fc"
+        position={[-6.4, 1.15, 7.6]}
+      />
+
+      {/* Portal: gold frame, glowing threshold and automatic double doors */}
+      {[-3.05, 3.05].map((px) => (
+        <mesh key={px} position={[px, 2.25, 0.35]} castShadow>
+          <boxGeometry args={[0.42, 4.5, 0.5]} />
+          <meshStandardMaterial color="#c9a24a" metalness={0.85} roughness={0.25} />
+        </mesh>
+      ))}
+      <mesh position={[0, 4.6, 0.35]} castShadow>
+        <boxGeometry args={[6.7, 0.42, 0.5]} />
+        <meshStandardMaterial color="#c9a24a" metalness={0.85} roughness={0.25} />
+      </mesh>
+      <mesh position={[0, 0.05, 0.85]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[5.6, 1.5]} />
+        <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={0.9} transparent opacity={0.5} />
+      </mesh>
+      <mesh position={[0, 4.32, 0.62]}>
+        <boxGeometry args={[5.8, 0.1, 0.12]} />
+        <meshStandardMaterial color="#ffffff" emissive="#ffffff" emissiveIntensity={1.8} />
+      </mesh>
+      <SignBoard
+        text="MAIN ENTRANCE"
+        subtext="AUTOMATIC DOORS · ALL VISITORS WELCOME"
+        width={5.6}
+        height={0.78}
+        color={accent}
+        position={[0, 3.85, 0.62]}
+      />
+
+      {/* Canopy that carries the building name above the doors */}
+      <mesh position={[0, 5.28, 2.4]} castShadow>
+        <boxGeometry args={[16.4, 0.5, 8.2]} />
+        <meshStandardMaterial color="#0e141c" metalness={0.6} roughness={0.35} />
+      </mesh>
+      <mesh position={[0, 5.0, 6.35]}>
+        <boxGeometry args={[16.4, 0.12, 0.3]} />
+        <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={1.9} />
+      </mesh>
+      <SignBoard
+        text="SOCIAL MEDIA HUB"
+        subtext="CREATOR STUDIOS · RECEPTION · ROOFTOP LOUNGE"
+        width={13.6}
+        height={1.5}
+        color={accent}
+        position={[0, 4.45, 5.7]}
+      />
+      {[-6.6, -3.3, 3.3, 6.6].map((lx) => (
+        <mesh key={lx} position={[lx, 4.95, 4.6]} rotation={[Math.PI / 2, 0, 0]}>
+          <circleGeometry args={[0.2, 12]} />
+          <meshStandardMaterial color="#fff3d6" emissive="#ffdfa8" emissiveIntensity={2.2} />
+        </mesh>
+      ))}
+
+      {/* Street-side pylon so the entrance reads from the road */}
+      <group position={[9.2, 0, 8.4]}>
+        <mesh position={[0, 0.5, 0]} castShadow>
+          <cylinderGeometry args={[0.16, 0.22, 1.0, 10]} />
+          <meshStandardMaterial color="#1f2937" metalness={0.7} roughness={0.3} />
+        </mesh>
+        <mesh position={[0, 2.55, 0]} castShadow>
+          <boxGeometry args={[3.5, 3.0, 0.28]} />
+          <meshStandardMaterial color="#0b1018" metalness={0.5} roughness={0.35} />
+        </mesh>
+        <mesh position={[0, 2.7, 0.16]}>
+          <planeGeometry args={[3.2, 2.4]} />
+          <meshStandardMaterial color={accent} emissive={accent} emissiveIntensity={0.35} transparent opacity={0.35} />
+        </mesh>
+        <SignBoard
+          text="SOCIAL MEDIA HUB"
+          subtext="MAIN ENTRANCE → LIFTS L2–L4"
+          width={3.3}
+          height={1.4}
+          color={accent}
+          position={[0, 2.7, 0.24]}
+        />
+      </group>
+
+      {/* Reception read through the glass: desk, host, screens, plants */}
+      <group position={[0, 0, backZ]}>
+        <mesh position={[0, 0.55, 0]} castShadow>
+          <boxGeometry args={[5.4, 1.1, 0.9]} />
+          <meshStandardMaterial color="#26303c" roughness={0.4} metalness={0.2} />
+        </mesh>
+        <mesh position={[0, 1.14, 0]}>
+          <boxGeometry args={[5.6, 0.08, 1.0]} />
+          <meshStandardMaterial color="#d8b26a" metalness={0.7} roughness={0.3} />
+        </mesh>
+        <mesh position={[0, 1.5, 0.2]}>
+          <boxGeometry args={[1.1, 0.32, 0.04]} />
+          <meshStandardMaterial color="#000000" emissive={accent} emissiveIntensity={1.1} />
+        </mesh>
+        <mesh position={[-1.35, 1.15, 0.35]} rotation={[-0.4, 0, 0]}>
+          <boxGeometry args={[0.62, 0.38, 0.03]} />
+          <meshStandardMaterial color="#0b1018" emissive="#7dd3fc" emissiveIntensity={0.8} />
+        </mesh>
+        <mesh position={[0, 1.98, -0.4]}>
+          <capsuleGeometry args={[0.16, 0.22, 4, 8]} />
+          <meshStandardMaterial color="#e8eef5" roughness={0.8} />
+        </mesh>
+        <mesh position={[0, 2.38, -0.4]}>
+          <sphereGeometry args={[0.17, 14, 12]} />
+          <meshStandardMaterial color="#c68642" roughness={0.7} />
+        </mesh>
+        <mesh position={[2.6, 0.95, -0.1]}> 
+          <cylinderGeometry args={[0.32, 0.24, 1.9, 12]} />
+          <meshStandardMaterial color="#12352a" roughness={0.85} />
+        </mesh>
+        <mesh position={[-2.9, 0.85, -0.2]}>
+          <boxGeometry args={[0.5, 1.7, 0.5]} />
+          <meshStandardMaterial color="#0f172a" roughness={0.6} />
+        </mesh>
+      </group>
+
+      {/* Guard at the door */}
+      <group position={[2.9, 0, -2.4]} rotation={[0, -0.5, 0]}>
+        <mesh position={[0, 0.45, 0]}>
+          <capsuleGeometry args={[0.17, 0.55, 4, 8]} />
+          <meshStandardMaterial color="#111827" roughness={0.85} />
+        </mesh>
+        <mesh position={[0, 1.14, 0]}>
+          <capsuleGeometry args={[0.24, 0.5, 4, 10]} />
+          <meshStandardMaterial color="#1e293b" roughness={0.7} />
+        </mesh>
+        <mesh position={[0, 1.53, 0]}>
+          <sphereGeometry args={[0.17, 14, 12]} />
+          <meshStandardMaterial color="#8d5524" roughness={0.7} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
 function LandmarkModel({ dest, introPlaying }: { dest: BuildingDestination; introPlaying: boolean }) {
   const textures = useMemo(() => getCityTextures(), []);
   const doorLeftRef = useRef<THREE.Mesh>(null);
@@ -47,6 +237,7 @@ function LandmarkModel({ dest, introPlaying }: { dest: BuildingDestination; intr
     dest.exteriorStyle === 'media-tower' ||
     dest.exteriorStyle === 'art-deco-cinema' ||
     dest.exteriorStyle === 'esports-arena';
+  const isSocialHub = dest.id === 'social-hub';
 
   const podiumH = Math.min(18, Math.max(10, h * 0.14));
   const shaftW = w * 0.88;
@@ -269,15 +460,19 @@ function LandmarkModel({ dest, introPlaying }: { dest: BuildingDestination; intr
 
       <group position={[ex, 0, ez]} rotation={[0, facingYaw, 0]}>
 
-        <mesh position={[0, 5.2, 2.2 - pavilionDepth * 0.36]} castShadow>
-          <boxGeometry args={[14.4, 0.65, pavilionDepth + 5.2]} />
-          <meshStandardMaterial color="#161d27" metalness={0.72} roughness={0.28} />
-        </mesh>
+        {!isSocialHub && (
+          <>
+            <mesh position={[0, 5.2, 2.2 - pavilionDepth * 0.36]} castShadow>
+              <boxGeometry args={[14.4, 0.65, pavilionDepth + 5.2]} />
+              <meshStandardMaterial color="#161d27" metalness={0.72} roughness={0.28} />
+            </mesh>
 
-        <mesh position={[0, 4.82, 1.4 - pavilionDepth * 0.25]}>
-          <boxGeometry args={[12.6, 0.08, pavilionDepth + 3.4]} />
-          <meshStandardMaterial color="#fff3dc" emissive="#ffd99c" emissiveIntensity={0.85} />
-        </mesh>
+            <mesh position={[0, 4.82, 1.4 - pavilionDepth * 0.25]}>
+              <boxGeometry args={[12.6, 0.08, pavilionDepth + 3.4]} />
+              <meshStandardMaterial color="#fff3dc" emissive="#ffd99c" emissiveIntensity={0.85} />
+            </mesh>
+          </>
+        )}
 
         {[-6.4, -3.2, 3.2, 6.4].map((cx) => (
           <mesh key={cx} position={[cx, 2.6, 0.1]} castShadow>
@@ -317,20 +512,25 @@ function LandmarkModel({ dest, introPlaying }: { dest: BuildingDestination; intr
               <meshStandardMaterial color="#1f2733" roughness={0.42} metalness={0.18} />
             </mesh>
 
-            {[-4.2, -1.4, 1.4, 4.2].map((fx) => (
-              <mesh key={`fin-${fx}`} position={[fx, 2.55, backWallZ + 0.3]}>
-                <boxGeometry args={[0.16, 4.8, 0.12]} />
-                <meshStandardMaterial color="#c99b3b" metalness={0.78} roughness={0.25} />
-              </mesh>
-            ))}
-            <mesh position={[0, 0.65, backWallZ + 1.35]}>
-              <boxGeometry args={[5.8, 1.15, 0.95]} />
-              <meshStandardMaterial color="#3d2b1f" roughness={0.38} />
-            </mesh>
-            <mesh position={[0, 2.75, backWallZ + 0.34]}>
-              <boxGeometry args={[6.4, 1.4, 0.08]} />
-              <meshStandardMaterial color={dest.accentColor} emissive={dest.accentColor} emissiveIntensity={0.65} />
-            </mesh>
+            {!isSocialHub &&
+              [-4.2, -1.4, 1.4, 4.2].map((fx) => (
+                <mesh key={`fin-${fx}`} position={[fx, 2.55, backWallZ + 0.3]}>
+                  <boxGeometry args={[0.16, 4.8, 0.12]} />
+                  <meshStandardMaterial color="#c99b3b" metalness={0.78} roughness={0.25} />
+                </mesh>
+              ))}
+            {!isSocialHub && (
+              <>
+                <mesh position={[0, 0.65, backWallZ + 1.35]}>
+                  <boxGeometry args={[5.8, 1.15, 0.95]} />
+                  <meshStandardMaterial color="#3d2b1f" roughness={0.38} />
+                </mesh>
+                <mesh position={[0, 2.75, backWallZ + 0.34]}>
+                  <boxGeometry args={[6.4, 1.4, 0.08]} />
+                  <meshStandardMaterial color={dest.accentColor} emissive={dest.accentColor} emissiveIntensity={0.65} />
+                </mesh>
+              </>
+            )}
 
             <mesh position={[0, 4.42, 0.1]}>
               <boxGeometry args={[12.8, 0.22, 0.25]} />
@@ -348,18 +548,24 @@ function LandmarkModel({ dest, introPlaying }: { dest: BuildingDestination; intr
           </>
         )}
 
-        <mesh position={[0, 6.6, 4.7]}>
-          <boxGeometry args={[12.8, 2.2, 0.35]} />
-          <meshStandardMaterial color="#0b1018" roughness={0.4} metalness={0.5} />
-        </mesh>
-        <SignBoard
-          text={dest.signText}
-          position={[0, 6.6, 4.9]}
-          width={12.4}
-          height={2.0}
-          color={dest.accentColor}
-          emissiveIntensity={0.95}
-        />
+        {!isSocialHub && (
+          <>
+            <mesh position={[0, 6.6, 4.7]}>
+              <boxGeometry args={[12.8, 2.2, 0.35]} />
+              <meshStandardMaterial color="#0b1018" roughness={0.4} metalness={0.5} />
+            </mesh>
+            <SignBoard
+              text={dest.signText}
+              position={[0, 6.6, 4.9]}
+              width={12.4}
+              height={2.0}
+              color={dest.accentColor}
+              emissiveIntensity={0.95}
+            />
+          </>
+        )}
+
+        {isSocialHub && <SocialHubEntrance accent={dest.accentColor} pavilionDepth={pavilionDepth} />}
 
         {dest.exteriorStyle === 'art-deco-cinema' && (
           <group>

@@ -15,6 +15,9 @@ export interface RecreationActivity {
 export const RECREATION_SUBTYPES: ReadonlySet<string> = new Set([
   'gym', 'sports-complex', 'swimming-pool', 'race-track', 'stadium',
   'playground', 'park', 'garden',
+  'heritage-quarter', 'botanical-garden', 'promenade', 'lighthouse', 'festival-grounds',
+  'reservoir-dam', 'art-gallery', 'museum', 'heritage-site', 'monument', 'viewpoint',
+  'tourist-attraction',
 ]);
 
 const ACTIVITIES_BY_SUBTYPE: Record<string, RecreationActivity[]> = {
@@ -43,6 +46,45 @@ const ACTIVITIES_BY_SUBTYPE: Record<string, RecreationActivity[]> = {
   ],
   garden: [
     { id: 'garden-walk', label: 'Stroll the gardens', durationSec: 40, costDollars: 0, stat: 'wellbeing', gain: 1 },
+  ],
+  'heritage-quarter': [
+    { id: 'heritage-guided-tour', label: 'Guided heritage walking tour', durationSec: 90, costDollars: 12, stat: 'skill', gain: 1 },
+    { id: 'heritage-self-walk', label: 'Self-guided heritage walk', durationSec: 45, costDollars: 0, stat: 'wellbeing', gain: 1 },
+  ],
+  'botanical-garden': [
+    { id: 'garden-guided-tour', label: 'Guided botanical tour', durationSec: 60, costDollars: 8, stat: 'wellbeing', gain: 2 },
+    { id: 'fountain-show', label: 'Night fountain show', durationSec: 30, costDollars: 6, stat: 'wellbeing', gain: 2 },
+  ],
+  promenade: [
+    { id: 'sunset-stroll', label: 'Sunset promenade stroll', durationSec: 40, costDollars: 0, stat: 'wellbeing', gain: 1 },
+    { id: 'harbor-sightseeing-tour', label: 'Harbor sightseeing boat tour', durationSec: 60, costDollars: 18, stat: 'wellbeing', gain: 2 },
+  ],
+  lighthouse: [
+    { id: 'lighthouse-climb', label: 'Climb the lighthouse', durationSec: 45, costDollars: 5, stat: 'wellbeing', gain: 1 },
+  ],
+  'festival-grounds': [
+    { id: 'festival-entry', label: 'Cultural festival entry', durationSec: 120, costDollars: 15, stat: 'wellbeing', gain: 2 },
+  ],
+  'reservoir-dam': [
+    { id: 'dam-viewpoint-walk', label: 'Walk the dam observation deck', durationSec: 40, costDollars: 0, stat: 'wellbeing', gain: 1 },
+  ],
+  'art-gallery': [
+    { id: 'gallery-tour', label: 'Curated gallery tour', durationSec: 60, costDollars: 10, stat: 'skill', gain: 1 },
+  ],
+  museum: [
+    { id: 'exhibit-tour', label: 'Guided exhibit tour', durationSec: 60, costDollars: 10, stat: 'skill', gain: 1 },
+  ],
+  'heritage-site': [
+    { id: 'heritage-site-tour', label: 'Heritage site tour', durationSec: 60, costDollars: 8, stat: 'skill', gain: 1 },
+  ],
+  monument: [
+    { id: 'monument-climb', label: 'Climb the tower', durationSec: 30, costDollars: 4, stat: 'wellbeing', gain: 1 },
+  ],
+  viewpoint: [
+    { id: 'observatory-talk', label: 'Observatory & tide talk', durationSec: 30, costDollars: 5, stat: 'skill', gain: 1 },
+  ],
+  'tourist-attraction': [
+    { id: 'pavilion-exhibition', label: 'International exhibition entry', durationSec: 60, costDollars: 12, stat: 'skill', gain: 1 },
   ],
 };
 

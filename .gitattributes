@@ -1,0 +1,8 @@
+data export-ignore
+data/** export-ignore
+*.sqlite export-ignore
+*.sqlite-wal export-ignore
+*.sqlite-shm export-ignore
+.session-secret export-ignore
+.env export-ignore
+.env.* export-ignore

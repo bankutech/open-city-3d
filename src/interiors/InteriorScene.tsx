@@ -14,8 +14,16 @@ import { PlayerAvatar } from '../player/PlayerAvatar';
 import { SignBoard } from '../world/SignBoard';
 import { PersonalHQInterior, type InteriorStation } from './PersonalHQInterior';
 import { SpecializedInteriors } from './SpecializedInteriors';
+import { SIGNATURE_LANDMARK_IDS, type LandmarkFloor } from './landmarks/landmarkPrograms';
+import { SignatureLandmarkInterior } from './landmarks/SignatureLandmarkInterior';
+import { getSignatureLandmarkStations } from './landmarks/signatureStations';
+import { SocialHubInterior } from './socialhub/SocialHubInterior';
+import { getSocialHubStations } from './socialhub/socialHubStations';
+import type { SocialHubFloor } from './socialhub/socialHubConfig';
 import { FacilityInteriorScene } from './FacilityInteriors';
 import { getFacilityCounterPosition, getFacilityInteriorTheme } from './facilityInteriorTheme';
+import { getBuildingFloorDirectory } from '../config/buildingFloors';
+import { TRANSIT_MODE_LABEL, getTransitHub, nextTransitHub } from '../config/transitNetwork';
 import { CityBackdrop, resolveInteriorCollision } from './architecture';
 import { applySeatedCinemaCamera, resetCinemaCamera } from './cinemaCamera';
 import {
@@ -49,7 +57,10 @@ const cameraScratch = new THREE.Vector3();
 export function InteriorScene() {
   const activeInteriorId = useGameStore((s) => s.activeInteriorId);
   const personalHqFloor = useGameStore((s) => s.personalHqFloor);
+  const facilityFloor = useGameStore((s) => s.facilityFloor);
   const universityFloor = useGameStore((s) => s.universityFloor) as UniversityFloorId;
+  const socialHubFloor = useGameStore((s) => s.socialHubFloor);
+  const landmarkFloor = useGameStore((s) => s.landmarkFloor) as LandmarkFloor;
   const universityOpenDoors = useGameStore((s) => s.universityOpenDoors);
   const hologramMode = useGameStore((s) => s.hologramMode);
   const skillLevelOverrides = useGameStore((s) => s.skillLevelOverrides);
@@ -72,10 +83,20 @@ export function InteriorScene() {
   const cinemaRevealRef = useRef(0);
   const isCrouching = useGameStore((s) => s.isCrouching);
   const seatedSeatRef = useRef<SeatSpot | null>(null);
+  const workoutTimerRef = useRef(0);
   const [seatedPose, setSeatedPose] = useState<{ seated: boolean; seatHeight: number }>({
     seated: false,
     seatHeight: 0.5,
   });
+
+  const stopActiveWorkout = () => {
+    const aw = useGameStore.getState().activeWorkout;
+    if (!aw) return;
+    posRef.current.set(aw.exitPos[0], aw.exitPos[1], aw.exitPos[2]);
+    speedRef.current = 0;
+    workoutTimerRef.current = 0;
+    useGameStore.getState().stopWorkout();
+  };
 
   const dest = useMemo(
     () => BUILDING_DESTINATIONS.find((d) => d.id === activeInteriorId) ?? null,
@@ -149,15 +170,18 @@ export function InteriorScene() {
       return;
     }
     seatedSeatRef.current = null;
+    workoutTimerRef.current = 0;
     setSeatedPose({ seated: false, seatHeight: 0.5 });
     resetCinemaCamera(camera);
     useGameStore.getState().setSeatedLabel(null);
+    useGameStore.getState().stopWorkout();
     lastActionTriggerRef.current = useGameStore.getState().pendingActionTrigger;
     keysRef.current.clear();
     snapCameraRef.current = true;
     const isDreamHouse = activeInteriorId === 'personal-hq';
     const isCinema = activeInteriorId === 'grand-cinema';
     const isUni = activeInteriorId === 'open-university';
+    const isSocialHub = activeInteriorId === 'social-hub';
     const spawnZ = isDreamHouse
       ? personalHqFloor === 1
         ? 12.2
@@ -166,7 +190,11 @@ export function InteriorScene() {
         ? 18.2
         : isUni
           ? 11.8
-          : 6.4;
+                      : isSocialHub
+              ? 10.6
+              : SIGNATURE_LANDMARK_IDS.has(activeInteriorId)
+                ? 10.6
+                : 6.4;
     posRef.current.set(0, 0, spawnZ);
     if (isUni) {
       setUniRoomPos([0, 0, spawnZ]);
@@ -203,7 +231,10 @@ export function InteriorScene() {
       const pmrem = new THREE.PMREMGenerator(gl);
       env = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
       scene.environment = env;
-      scene.environmentIntensity = activeInteriorId === 'grand-cinema' ? 0.16 : 0.7;
+      const nightClubLounge = facilityPlace
+        ? getFacilityInteriorTheme(facilityPlace) === 'nightclub'
+        : false;
+      scene.environmentIntensity = nightClubLounge ? 0.28 : activeInteriorId === 'grand-cinema' ? 0.16 : 0.7;
       pmrem.dispose();
     } catch {
       scene.environment = null;
@@ -212,7 +243,7 @@ export function InteriorScene() {
       scene.environment = null;
       env?.dispose();
     };
-  }, [activeInteriorId, gl, scene]);
+  }, [activeInteriorId, facilityPlace, gl, scene]);
 
   const stations = useMemo<InteriorStation[]>(() => {
     if (!dest && !facilityPlace) return [];
@@ -231,10 +262,30 @@ export function InteriorScene() {
     };
 
     if (!dest && facilityPlace) {
+      const transitHub = getTransitHub(facilityPlace.id);
+      if (transitHub) {
+        const nextHub = nextTransitHub(transitHub.id);
+        return [
+          exitStation,
+          {
+            id: `${facilityPlace.id}-ticket-desk`,
+            position: getFacilityCounterPosition(getFacilityInteriorTheme(facilityPlace)),
+            key: 'E',
+            label: `TICKET DESK · ${TRANSIT_MODE_LABEL[transitHub.mode]} TO ${nextHub.name.toUpperCase()}`,
+            sublabel: `${transitHub.name} · Buy a ticket and board`,
+            interactRadius: 3.15,
+            onActivate: () => {
+              audioEngine.playDoorTransition();
+              useGameStore.getState().fastTravelToCoords(nextHub.arrival);
+            },
+          },
+        ];
+      }
       const theme = getFacilityInteriorTheme(facilityPlace);
       const actions = getPlaceActions(facilityPlace);
       const shopType = shopForSubType(facilityPlace.subType);
       const directShop = Boolean(shopType && !actions.includes('services') && !actions.includes('bank-services'));
+      const floorDir = getBuildingFloorDirectory(facilityPlace);
       const label = directShop
         ? `${shopType === 'restaurant' || shopType === 'cafe' || shopType === 'bakery' || shopType === 'juice' ? 'ORDER MENU' : 'CHECKOUT COUNTER'} · ${facilityPlace.name.toUpperCase()}`
         : actions.includes('bank-services')
@@ -244,8 +295,106 @@ export function InteriorScene() {
             : actions.includes('services')
               ? `SERVICE COUNTER · ${facilityPlace.name.toUpperCase()}`
               : `FRONT DESK · ${facilityPlace.name.toUpperCase()}`;
+      const liftStations: InteriorStation[] = floorDir.hasLift
+        ? [
+            {
+              id: `${facilityPlace.id}-lift`,
+              position: [0, 0, -11.4],
+              key: 'E',
+              label:
+                facilityFloor >= floorDir.floors[floorDir.floors.length - 1]
+                  ? `LIFT · RETURN TO 1F GROUND EXIT`
+                  : `LIFT · ASCEND TO FLOOR ${facilityFloor + 1} (${floorDir.floors.length}F)`,
+              sublabel: floorDir.floorLabels[facilityFloor] ?? `Floor ${facilityFloor} · Only valid floors 1–${floorDir.floors.length}`,
+              interactRadius: 2.8,
+              onActivate: () => {
+                audioEngine.playElevatorChime();
+                const next =
+                  facilityFloor >= floorDir.floors[floorDir.floors.length - 1] ? 1 : facilityFloor + 1;
+                useGameStore.getState().rideFacilityElevatorTo(next);
+              },
+            },
+          ]
+        : [];
+      const gymStations: InteriorStation[] =
+        theme === 'gym' && facilityFloor === 1
+          ? [
+              ...([-6.0, -2.5, 1.0] as const).map((tz, i) => {
+                const stationId = `${facilityPlace.id}-treadmill-${i}`;
+                return {
+                  id: stationId,
+                  position: [7.05, 0, tz] as [number, number, number],
+                  key: 'E',
+                  label: 'WORKOUT · RUN ON TREADMILL',
+                  sublabel: 'Press E for live 3D cardio sprint · WASD or E to stop',
+                  interactRadius: 2.1,
+                  onActivate: () => {
+                    audioEngine.playUiConfirm();
+                    posRef.current.set(8.72, 0.27, tz);
+                    yawRef.current = Math.PI / 2;
+                    speedRef.current = 7.2;
+                    workoutTimerRef.current = 0;
+                    useGameStore.getState().startWorkout('treadmill', stationId, [7.05, 0, tz]);
+                  },
+                };
+              }),
+              ...([-5.2, 0.4] as const).map((sz, i) => {
+                const stationId = `${facilityPlace.id}-squat-${i}`;
+                return {
+                  id: stationId,
+                  position: [-6.85, 0, sz] as [number, number, number],
+                  key: 'E',
+                  label: 'WORKOUT · BARBELL SQUATS & PRESS',
+                  sublabel: 'Press E for live 3D barbell squat & overhead press',
+                  interactRadius: 2.25,
+                  onActivate: () => {
+                    audioEngine.playUiConfirm();
+                    posRef.current.set(-8.2, 0, sz);
+                    yawRef.current = -Math.PI / 2;
+                    speedRef.current = 0;
+                    workoutTimerRef.current = 0;
+                    useGameStore.getState().startWorkout('squat', stationId, [-6.85, 0, sz]);
+                  },
+                };
+              }),
+              {
+                id: `${facilityPlace.id}-dumbbells`,
+                position: [-9.0, 0, 4.2],
+                key: 'E',
+                label: 'WORKOUT · DUMBBELL BICEP CURLS',
+                sublabel: 'Press E to lift dumbbells facing the studio mirror',
+                interactRadius: 2.25,
+                onActivate: () => {
+                  audioEngine.playUiConfirm();
+                  posRef.current.set(-9.0, 0, 4.2);
+                  yawRef.current = -Math.PI / 2;
+                  speedRef.current = 0;
+                  workoutTimerRef.current = 0;
+                  useGameStore.getState().startWorkout('weights', `${facilityPlace.id}-dumbbells`, [-7.9, 0, 4.2]);
+                },
+              },
+              {
+                id: `${facilityPlace.id}-boxing`,
+                position: [10.0, 0, -10.4],
+                key: 'E',
+                label: 'WORKOUT · HIT HEAVY BOXING BAG',
+                sublabel: 'Press E for rapid jab & cross boxing combos',
+                interactRadius: 2.35,
+                onActivate: () => {
+                  audioEngine.playUiConfirm();
+                  posRef.current.set(10.38, 0, -10.4);
+                  yawRef.current = Math.PI / 2;
+                  speedRef.current = 0;
+                  workoutTimerRef.current = 0;
+                  useGameStore.getState().startWorkout('boxing', `${facilityPlace.id}-boxing`, [9.5, 0, -10.4]);
+                },
+              },
+            ]
+          : [];
       return [
-        exitStation,
+        ...(facilityFloor === 1 ? [exitStation] : []),
+        ...liftStations,
+        ...gymStations,
         {
           id: `${facilityPlace.id}-counter`,
           position: getFacilityCounterPosition(theme),
@@ -265,6 +414,22 @@ export function InteriorScene() {
       ];
     }
     if (!dest) return [exitStation];
+
+    if (dest.id === 'social-hub') {
+      const hubStations = getSocialHubStations(socialHubFloor as SocialHubFloor);
+      const hubExit: InteriorStation = {
+        ...exitStation,
+        position: [0, 0, 13.1],
+        interactRadius: 2.3,
+        sublabel: 'Return to the Social Hub Plaza',
+      };
+      return socialHubFloor === 1 ? [hubExit, ...hubStations] : hubStations;
+    }
+
+    if (SIGNATURE_LANDMARK_IDS.has(dest.id)) {
+      const stations = getSignatureLandmarkStations(dest.id, landmarkFloor);
+      return landmarkFloor === 1 ? [exitStation, ...stations] : stations;
+    }
 
     if (isDreamHouse) {
       if (personalHqFloor === 1) {
@@ -367,26 +532,26 @@ export function InteriorScene() {
         ];
       }
 
-      if (personalHqFloor === 30) {
+      if (personalHqFloor === 30 || personalHqFloor === 144) {
         return [
           exitStation,
           {
             id: 'hq-elevator-to-25',
             position: [-4.8, 0, 15.4],
             key: 'E',
-            label: 'ELEVATOR · LEVEL 2 SKILL LABS',
-            sublabel: 'Descend to Skill Trophy Museum',
+            label: personalHqFloor === 144 ? 'ELEVATOR · DESCEND FLOOR 143' : 'ELEVATOR · LEVEL 25 SKILL LABS',
+            sublabel: personalHqFloor === 144 ? 'Use HUD Lift Pad for any floor 1–144' : 'Descend to Skill Trophy Museum',
             onActivate: () => {
               audioEngine.playElevatorChime();
-              useGameStore.getState().rideElevatorTo(25);
+              useGameStore.getState().rideElevatorTo(personalHqFloor === 144 ? 143 : 25);
             },
           },
           {
             id: 'hq-elevator-to-lobby',
             position: [4.8, 0, 15.4],
             key: 'E',
-            label: 'ELEVATOR · RETURN TO MAIN FOYER',
-            sublabel: 'Descend to Ground Showcase & Honors',
+            label: 'ELEVATOR · RETURN TO 1F MAIN FOYER',
+            sublabel: 'Descend to Ground Showcase & Exit (Use HUD for 1–144F)',
             onActivate: () => {
               audioEngine.playElevatorChime();
               useGameStore.getState().rideElevatorTo(1);
@@ -415,6 +580,61 @@ export function InteriorScene() {
               audioEngine.playUiConfirm();
               useGameStore.getState().togglePhotoMode();
             },
+          },
+        ];
+      }
+
+      if (personalHqFloor !== 25) {
+        const upFloor = Math.min(144, personalHqFloor + 1);
+        const downFloor = Math.max(1, personalHqFloor - 1);
+        return [
+          {
+            id: 'hq-tower-lift-up',
+            position: [-2.8, 0, 15.4],
+            key: 'E',
+            label: `LIFT UP · FLOOR ${upFloor} OF 144`,
+            sublabel: 'All 144 floors accessible via HUD Lift Keypad',
+            onActivate: () => {
+              audioEngine.playElevatorChime();
+              useGameStore.getState().rideElevatorTo(upFloor);
+            },
+          },
+          {
+            id: 'hq-tower-lift-down',
+            position: [2.8, 0, 15.4],
+            key: 'E',
+            label: downFloor === 1 ? 'LIFT · RETURN TO 1F MAIN FOYER' : `LIFT DOWN · FLOOR ${downFloor}`,
+            sublabel: 'Or press 144F in HUD to summit helipad',
+            onActivate: () => {
+              audioEngine.playElevatorChime();
+              useGameStore.getState().rideElevatorTo(downFloor);
+            },
+          },
+          {
+            id: 'hq-tower-stair-1f',
+            position: [-3.8, 0, -15.4],
+            key: 'E',
+            label: 'PROTECTED STAIRWELL · 1F GROUND EXIT',
+            sublabel: 'Stairs reach Ground Showcase & Main Exit',
+            onActivate: () => {
+              audioEngine.playDoorTransition();
+              useGameStore.getState().rideElevatorTo(1);
+            },
+          },
+          {
+            id: 'hq-tower-hologram',
+            position: [0, 0, -5.2],
+            key: 'E',
+            label: `FLOOR ${personalHqFloor} BRIEFING TERMINAL`,
+            sublabel: 'Inspect developer dossier & floor telemetry',
+            onActivate: () =>
+              useGameStore.getState().openWebsiteOverlay({
+                title: `Sagnik Mitra · Floor ${personalHqFloor}/144`,
+                subtitle: 'Open City Skyscraper Suite',
+                kind: 'portfolio-section',
+                section: 'about',
+                url: dest.websiteUrl,
+              }),
           },
         ];
       }
@@ -766,7 +986,7 @@ export function InteriorScene() {
           }),
       },
     ];
-  }, [dest, facilityPlace, personalHqFloor, universityFloor, universityOpenDoors, hologramMode, skillLevelOverrides]);
+  }, [dest, facilityPlace, personalHqFloor, facilityFloor, universityFloor, universityOpenDoors, socialHubFloor, landmarkFloor, hologramMode, skillLevelOverrides]);
 
   useEffect(() => {
     if (!activeInteriorId) return;
@@ -794,7 +1014,10 @@ export function InteriorScene() {
         }
       }
       if (e.code === 'KeyE') {
-        if (seatedSeatRef.current) {
+        if (store.activeWorkout) {
+          audioEngine.playUiConfirm();
+          stopActiveWorkout();
+        } else if (seatedSeatRef.current) {
           audioEngine.playUiConfirm();
           standUpInterior();
         } else if (store.activePrompt?.actionType === 'sit-seat') {
@@ -808,7 +1031,7 @@ export function InteriorScene() {
           if (hit) hit.onActivate();
         }
       }
-      if (activeInteriorId === 'personal-hq' && personalHqFloor !== 30) {
+      if (activeInteriorId === 'personal-hq' && personalHqFloor !== 30 && personalHqFloor !== 144) {
         if (modeKeys[e.code]) {
           audioEngine.playUiConfirm();
           store.setHologramMode(modeKeys[e.code]);
@@ -909,7 +1132,10 @@ export function InteriorScene() {
 
     if (store.pendingActionTrigger !== lastActionTriggerRef.current) {
       lastActionTriggerRef.current = store.pendingActionTrigger;
-      if (seatedSeatRef.current) {
+      if (store.activeWorkout) {
+        audioEngine.playUiConfirm();
+        stopActiveWorkout();
+      } else if (seatedSeatRef.current) {
         audioEngine.playUiConfirm();
         standUpInterior();
       } else if (store.activePrompt?.actionType === 'sit-seat') {
@@ -974,7 +1200,19 @@ export function InteriorScene() {
 
     const sprinting = keys.has('ShiftLeft') || keys.has('ShiftRight') || store.touchSprint;
 
-    if (seatedSeatRef.current) {
+    if (store.activeWorkout) {
+      if (len > 0.25 || keys.has('Space')) {
+        stopActiveWorkout();
+      } else {
+        speedRef.current = store.activeWorkout.kind === 'treadmill' ? 7.2 : 0;
+        workoutTimerRef.current += dt;
+        if (workoutTimerRef.current >= 4.0) {
+          workoutTimerRef.current = 0;
+          audioEngine.playUiConfirm();
+          store.completeWorkoutSet();
+        }
+      }
+    } else if (seatedSeatRef.current) {
       if (len > 0.25 || keys.has('Space')) {
         standUpInterior();
       } else {
@@ -988,8 +1226,9 @@ export function InteriorScene() {
     const isDreamHouse = activeInteriorId === 'personal-hq';
     const isCinema = activeInteriorId === 'grand-cinema';
     const isUni = activeInteriorId === 'open-university';
+    const activeWorkoutNow = useGameStore.getState().activeWorkout;
 
-    if (!seatedSeatRef.current) {
+    if (!seatedSeatRef.current && !activeWorkoutNow) {
       if (sprinting && len > 0.05 && store.isCrouching) {
         store.setCrouching(false);
       }
@@ -1094,7 +1333,7 @@ export function InteriorScene() {
     } else {
       resetCinemaCamera(camera);
       const dist = 3.8;
-      const maxCy = isCinema ? CINEMA_FOOTPRINT.height - 1.2 : personalHqFloor === 30 ? 7.5 : 5.2;
+      const maxCy = isCinema ? CINEMA_FOOTPRINT.height - 1.2 : (personalHqFloor === 30 || personalHqFloor === 144) ? 7.5 : 5.2;
       const baseCamY = baseY + (activeSeat || useGameStore.getState().isCrouching ? 1.18 : 1.55);
       const camLimX = isDreamHouse
         ? DREAM_HOUSE_FOOTPRINT.halfW - 1.3
@@ -1127,6 +1366,27 @@ export function InteriorScene() {
         lookY,
         posRef.current.z - Math.cos(camYawRef.current) * 1.4,
       );
+    }
+
+    if (activeWorkoutNow) {
+      const kindTitle =
+        activeWorkoutNow.kind === 'treadmill'
+          ? 'TREADMILL SPRINT'
+          : activeWorkoutNow.kind === 'squat'
+            ? 'BARBELL SQUATS & PRESS'
+            : activeWorkoutNow.kind === 'boxing'
+              ? 'HEAVY BAG BOXING'
+              : 'DUMBBELL CURLS';
+      if (store.activePrompt?.targetId !== activeWorkoutNow.stationId || store.activePrompt?.label !== `STOP WORKOUT · ${kindTitle}`) {
+        store.setActivePrompt({
+          key: 'E',
+          label: `STOP WORKOUT · ${kindTitle}`,
+          sublabel: 'Working out · Sets count automatically every 4s · Press E or WASD to stop',
+          actionType: 'interior-station',
+          targetId: activeWorkoutNow.stationId,
+        });
+      }
+      return;
     }
 
     if (activeSeat) {
@@ -1196,6 +1456,7 @@ export function InteriorScene() {
   const isDreamHouse = dest?.id === 'personal-hq';
   const isCinema = dest?.id === 'grand-cinema';
   const isUni = dest?.id === 'open-university';
+  const isNightClub = facilityPlace ? getFacilityInteriorTheme(facilityPlace) === 'nightclub' : false;
   const activeAccent = dest?.accentColor ?? facilityPlace?.accentColor ?? '#22d3ee';
   const doorZ = isDreamHouse
     ? DREAM_HOUSE_FOOTPRINT.halfD - 0.1
@@ -1217,11 +1478,12 @@ export function InteriorScene() {
         <RoomLighting
           shadowMapSize={isCinema ? cinemaQuality.shadowMapSize : quality === 'LOW' ? 512 : quality === 'MEDIUM' ? 1024 : 2048}
           accent={isCinema ? '#fbbf24' : activeAccent}
-          ambient={isCinema ? cinemaAmbient : isDreamHouse && personalHqFloor === 30 ? 0.65 : 0.42}
-          ceilingHeight={isCinema ? CINEMA_FOOTPRINT.height : isDreamHouse ? (personalHqFloor === 25 ? 5.0 : 5.8) : 6}
+          warm={isNightClub ? '#c4b5fd' : '#ffe3bd'}
+          ambient={isCinema ? cinemaAmbient : isDreamHouse && (personalHqFloor === 30 || personalHqFloor === 144) ? 0.65 : isNightClub ? 0.24 : 0.42}
+          ceilingHeight={isCinema ? CINEMA_FOOTPRINT.height : isDreamHouse ? (personalHqFloor === 25 ? 5.0 : 5.8) : isNightClub ? 7.2 : 6}
           halfSpan={isDreamHouse ? 24 : isCinema ? 18 : 15}
-          dirIntensity={isCinema ? cinemaDir : 1.1}
-          pointIntensity={isCinema ? cinemaPoint : undefined}
+          dirIntensity={isCinema ? cinemaDir : isNightClub ? 0.5 : 1.1}
+          pointIntensity={isCinema ? cinemaPoint : isNightClub ? 6 : undefined}
         />
       )}
 
@@ -1259,6 +1521,10 @@ export function InteriorScene() {
       {dest ? (
         dest.id === 'personal-hq' ? (
           <PersonalHQInterior floor={personalHqFloor} hologramMode={hologramMode} />
+        ) : dest.id === 'social-hub' ? (
+          <SocialHubInterior />
+        ) : SIGNATURE_LANDMARK_IDS.has(dest.id) ? (
+          <SignatureLandmarkInterior dest={dest} floor={landmarkFloor} />
         ) : (
           <SpecializedInteriors dest={dest} playerPos={uniRoomPos} />
         )

@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { HIGHWAY_Z, ROAD_COORDS, getSurfaceHeight, type VehicleClass } from '../config/cityLayout';
+import { ALL_CITY_PLACES } from '../config/cityPlaces';
 import { resolveWorldMovement } from '../physics/cityCollision';
 import { useGameStore } from '../store/useGameStore';
 import { clampDelta } from '../utils/frameDelta';
@@ -32,6 +33,8 @@ interface TrafficCarAgent {
   yaw: number;
   steerAngle: number;
   turnCooldown: number;
+  serviceStopTimer: number;
+  serviceCooldown: number;
   radius: number;
   expressway?: boolean;
 }
@@ -109,6 +112,8 @@ export function TrafficSystem() {
         yaw,
         steerAngle: 0,
         turnCooldown: 1 + rnd() * 4,
+        serviceStopTimer: 0,
+        serviceCooldown: 6 + (i % 7) * 3,
         radius,
         expressway: isExpress,
       });
@@ -133,6 +138,16 @@ export function TrafficSystem() {
     return { agents: out, animRefs: anims };
   }, []);
 
+  const serviceStops = useMemo(
+    () =>
+      ALL_CITY_PLACES.filter((p) => p.subType === 'petrol-pump' || p.subType === 'taxi-stand').map((p) => ({
+        x: p.position[0],
+        z: p.position[2],
+        subType: p.subType,
+      })),
+    [],
+  );
+
   useFrame((state, rawDelta) => {
     if (activeInteriorId) return;
     const dt = clampDelta(rawDelta);
@@ -154,6 +169,7 @@ export function TrafficSystem() {
       const a = agents[i];
       const tr = liveTrafficPoses[i];
       a.turnCooldown = Math.max(0, a.turnCooldown - dt);
+      a.serviceCooldown = Math.max(0, a.serviceCooldown - dt);
 
       if (tr && tr.bumpTimer > 0) {
         tr.bumpTimer = Math.max(0, tr.bumpTimer - dt);
@@ -167,11 +183,23 @@ export function TrafficSystem() {
       }
 
       let mustStop = tr ? tr.bumpTimer > 0.1 : false;
-      const nextInter = ROAD_COORDS.find((r) => {
+      let nextInter: number | undefined;
+      for (let ri = 0; ri < ROAD_COORDS.length; ri++) {
+        const r = ROAD_COORDS[ri];
         const d = (r - a.pos) * a.dir;
-        return d > 8.8 && d < 24.0;
-      });
-      const turnInter = ROAD_COORDS.find((r) => Math.abs(a.pos - r) < 2.2 && r >= -420 && r <= 420);
+        if (d > 8.8 && d < 24.0) {
+          nextInter = r;
+          break;
+        }
+      }
+      let turnInter: number | undefined;
+      for (let ri = 0; ri < ROAD_COORDS.length; ri++) {
+        const r = ROAD_COORDS[ri];
+        if (r >= -420 && r <= 420 && Math.abs(a.pos - r) < 2.2) {
+          turnInter = r;
+          break;
+        }
+      }
 
       const onExpressway = Boolean(a.expressway);
       if (!onExpressway && nextInter !== undefined && nextInter <= 420 && nextInter >= -420) {
@@ -252,11 +280,13 @@ export function TrafficSystem() {
         }
       }
 
-      if (!mustStop && a.y < 1.5) {
+      if (!mustStop && a.y < 1.5 && Math.abs(px - a.x) < 120 && Math.abs(pz - a.z) < 120) {
         for (let p = 0; p < livePedestrians.count; p++) {
           if (livePedestrians.knockTimer[p] > 0) continue;
           const dx = livePedestrians.x[p] - a.x;
+          if (dx > 14 || dx < -14) continue;
           const dz = livePedestrians.z[p] - a.z;
+          if (dz > 14 || dz < -14) continue;
           const fwd = dx * fwdX + dz * fwdZ;
           const lat = Math.abs(dx * fwdZ - dz * fwdX);
           if (fwd > 1.2 && fwd < 11.5 && lat < 2.6) {
@@ -266,12 +296,37 @@ export function TrafficSystem() {
         }
       }
 
+      let serviceSpeedCap = Infinity;
+      if (!onExpressway && a.y < 1.5 && a.vehicleClass !== 'police') {
+        if (a.serviceStopTimer > 0) {
+          a.serviceStopTimer = Math.max(0, a.serviceStopTimer - dt);
+          mustStop = true;
+        } else if (a.serviceCooldown <= 0 && (a.id + Math.floor(timeSec / 18)) % 6 === 0) {
+          for (let sIdx = 0; sIdx < serviceStops.length; sIdx++) {
+            const stop = serviceStops[sIdx];
+            const dx = stop.x - a.x;
+            const dz = stop.z - a.z;
+            const fwd = dx * fwdX + dz * fwdZ;
+            const lat = Math.abs(dx * fwdZ - dz * fwdX);
+            if (fwd > 2.0 && fwd < 22.0 && lat < 13.5) {
+              serviceSpeedCap = fwd < 9.5 ? 0 : 5.2;
+              if (fwd < 9.5) {
+                a.serviceStopTimer = 1.6 + (a.id % 3) * 0.45;
+                a.serviceCooldown = 28;
+                mustStop = true;
+              }
+              break;
+            }
+          }
+        }
+      }
+
       const emergencyYield =
         a.vehicleClass !== 'police' && liveEmergencySirens.length > 0
           ? evaluateEmergencyYield(a.x, a.z, a.y, liveEmergencySirens)
           : { yielding: false, extraRightOffset: 0, speedCap: Infinity };
 
-      const targetSpeed = mustStop ? 0 : Math.min(a.maxSpeed, emergencyYield.speedCap);
+      const targetSpeed = mustStop ? 0 : Math.min(a.maxSpeed, emergencyYield.speedCap, serviceSpeedCap);
       a.speed += (targetSpeed - a.speed) * (1 - Math.exp(-(mustStop ? 7.5 : 3.2) * dt));
       a.pos += a.speed * a.dir * dt;
 
@@ -325,7 +380,7 @@ export function TrafficSystem() {
       const grp = groupRefs.current[i];
       if (grp) {
         const distToView = Math.hypot(a.x - refX, a.z - refZ);
-        grp.visible = distToView < Math.min(store.introPlaying ? 520 : 480, store.renderDistance);
+        grp.visible = distToView < Math.min(store.introPlaying ? 340 : 210, store.renderDistance);
         if (grp.visible) {
           grp.position.set(a.x, a.y, a.z);
           grp.rotation.y = a.yaw;
@@ -352,6 +407,7 @@ export function TrafficSystem() {
             color={a.color}
             headlightsOn={trafficHeadlightsOn || a.vehicleClass === 'police'}
             aiTraffic
+            simplified
             animRef={animRefs[idx]}
           />
         </group>

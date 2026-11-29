@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import type { IncomingMessage } from 'node:http';
-import { hashClientIp, loadOrCreateSessionSecret } from '../../server/security.ts';
+import {
+  hashClientIp,
+  loadOrCreateSessionSecret,
+  resolveRuntimeDataDir,
+  rotateSessionSecret,
+} from '../../server/security.ts';
 
 const SECRET = 'x'.repeat(32);
 
@@ -53,5 +61,26 @@ describe('session secret', () => {
     delete process.env.OPENCITY_SESSION_SECRET;
     process.env.NODE_ENV = 'production';
     expect(() => loadOrCreateSessionSecret('/nonexistent/.session-secret')).toThrow(/required/);
+  });
+
+  it('rotates persisted session secret to a new 64-hex key and keeps workspace data/ clean', () => {
+    delete process.env.OPENCITY_SESSION_SECRET;
+    process.env.NODE_ENV = 'development';
+    const tempDir = mkdtempSync(join(tmpdir(), 'oc-secret-test-'));
+    try {
+      const secretFile = join(tempDir, '.session-secret');
+      const first = loadOrCreateSessionSecret(secretFile);
+      const second = rotateSessionSecret(secretFile);
+      expect(first).toHaveLength(64);
+      expect(second).toHaveLength(64);
+      expect(second).not.toBe(first);
+      expect(loadOrCreateSessionSecret(secretFile)).toBe(second);
+
+      const defaultDir = resolveRuntimeDataDir();
+      expect(defaultDir.startsWith(resolve(process.cwd(), 'data'))).toBe(false);
+      expect(existsSync(resolve(process.cwd(), 'data', '.session-secret'))).toBe(false);
+    } finally {
+      rmSync(tempDir, { recursive: true, force: true });
+    }
   });
 });

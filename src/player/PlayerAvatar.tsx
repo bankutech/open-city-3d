@@ -39,6 +39,9 @@ export function PlayerAvatar({
   const rightLegRef = useRef<THREE.Group>(null);
   const leftShinRef = useRef<THREE.Group>(null);
   const rightShinRef = useRef<THREE.Group>(null);
+  const barbellGroupRef = useRef<THREE.Group>(null);
+  const leftDumbbellRef = useRef<THREE.Group>(null);
+  const rightDumbbellRef = useRef<THREE.Group>(null);
 
   const phaseRef = useRef(0);
 
@@ -57,7 +60,16 @@ export function PlayerAvatar({
     const isMoving = speed > 0.35;
     const isSprinting = !crouching && speed > 6.2;
 
-    if (useGameStore.getState().towerClimbMode === 'climbing') {
+    const gameState = useGameStore.getState();
+    const workoutKind = !seated && !gameState.swimmingActive && !gameState.helicopterActive ? gameState.activeWorkout?.kind ?? null : null;
+    if (barbellGroupRef.current) barbellGroupRef.current.visible = workoutKind === 'squat';
+    if (leftDumbbellRef.current) leftDumbbellRef.current.visible = workoutKind === 'weights';
+    if (rightDumbbellRef.current) rightDumbbellRef.current.visible = workoutKind === 'weights';
+
+    const swimmingNow = gameState.swimmingActive && !gameState.swimTubeId && !gameState.slidingWaterSlide;
+    const ridingTubeOrSlide = Boolean(gameState.swimTubeId || gameState.slidingWaterSlide);
+
+    if (gameState.towerClimbMode === 'climbing') {
       writeLadderLimbPose(ladderPose, towerClimbPose.phase, towerClimbPose.moving);
       if (torsoRef.current) torsoRef.current.rotation.x = ladderPose.torso;
       if (leftArmRef.current) leftArmRef.current.rotation.x = ladderPose.leftArm;
@@ -71,38 +83,168 @@ export function PlayerAvatar({
       return;
     }
 
-    if (seated) {
+    if (seated || ridingTubeOrSlide) {
       const thighPitch = -Math.PI / 2 + 0.08;
       const kneePitch = seatHeight > 0.65 ? 1.25 : Math.PI / 2 - 0.08;
       const breathe = Math.sin(state.clock.elapsedTime * 1.6) * 0.008;
+      const rideLift = ridingTubeOrSlide ? 0.52 : seatHeight;
       if (leftLegRef.current) {
-        leftLegRef.current.position.y = seatHeight;
-        leftLegRef.current.rotation.x = thighPitch;
+        leftLegRef.current.position.y = rideLift;
+        leftLegRef.current.rotation.x = ridingTubeOrSlide ? -1.15 : thighPitch;
       }
       if (rightLegRef.current) {
-        rightLegRef.current.position.y = seatHeight;
-        rightLegRef.current.rotation.x = thighPitch;
+        rightLegRef.current.position.y = rideLift;
+        rightLegRef.current.rotation.x = ridingTubeOrSlide ? -1.15 : thighPitch;
       }
-      if (leftShinRef.current) leftShinRef.current.rotation.x = kneePitch;
-      if (rightShinRef.current) rightShinRef.current.rotation.x = kneePitch;
+      if (leftShinRef.current) leftShinRef.current.rotation.x = ridingTubeOrSlide ? 0.45 + Math.sin(state.clock.elapsedTime * 4) * 0.15 : kneePitch;
+      if (rightShinRef.current) rightShinRef.current.rotation.x = ridingTubeOrSlide ? 0.45 - Math.sin(state.clock.elapsedTime * 4) * 0.15 : kneePitch;
       if (leftArmRef.current) {
         leftArmRef.current.rotation.x = -0.48;
-        leftArmRef.current.rotation.z = 0.14;
+        leftArmRef.current.rotation.z = ridingTubeOrSlide ? 0.45 : 0.14;
       }
       if (rightArmRef.current) {
         rightArmRef.current.rotation.x = -0.48;
-        rightArmRef.current.rotation.z = -0.14;
+        rightArmRef.current.rotation.z = ridingTubeOrSlide ? -0.45 : -0.14;
       }
       if (leftForearmRef.current) leftForearmRef.current.rotation.x = -0.68;
       if (rightForearmRef.current) rightForearmRef.current.rotation.x = -0.68;
       if (torsoRef.current) {
-        torsoRef.current.position.y = seatHeight + 0.06 + breathe;
-        torsoRef.current.rotation.x = -0.08;
+        torsoRef.current.position.y = rideLift + 0.06 + breathe;
+        torsoRef.current.rotation.x = ridingTubeOrSlide ? -0.22 : -0.08;
         torsoRef.current.rotation.y = 0;
       }
       if (headRef.current) {
         headRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.55) * 0.08;
       }
+      return;
+    }
+
+    if (swimmingNow) {
+      const stroke = state.clock.elapsedTime * (isMoving ? 6.2 : 2.6);
+      if (torsoRef.current) {
+        torsoRef.current.position.y = 0.85 + Math.sin(state.clock.elapsedTime * 2.2) * 0.04;
+        torsoRef.current.rotation.x = isMoving ? Math.PI * 0.38 : Math.PI * 0.14;
+        torsoRef.current.rotation.y = Math.sin(stroke) * (isMoving ? 0.22 : 0.04);
+      }
+      if (leftArmRef.current) {
+        leftArmRef.current.rotation.x = isMoving ? -Math.PI * 0.65 + Math.sin(stroke) * 1.15 : -0.35 + Math.sin(stroke) * 0.25;
+        leftArmRef.current.rotation.z = 0.28;
+      }
+      if (rightArmRef.current) {
+        rightArmRef.current.rotation.x = isMoving ? -Math.PI * 0.65 - Math.sin(stroke) * 1.15 : -0.35 - Math.sin(stroke) * 0.25;
+        rightArmRef.current.rotation.z = -0.28;
+      }
+      if (leftLegRef.current) {
+        leftLegRef.current.position.y = 0.72;
+        leftLegRef.current.rotation.x = (isMoving ? 0.22 : 0.05) + Math.sin(stroke * 1.8) * 0.35;
+      }
+      if (rightLegRef.current) {
+        rightLegRef.current.position.y = 0.72;
+        rightLegRef.current.rotation.x = (isMoving ? 0.22 : 0.05) - Math.sin(stroke * 1.8) * 0.35;
+      }
+      return;
+    }
+
+    if (workoutKind === 'squat') {
+      const cycle = state.clock.elapsedTime * 2.2;
+      const squatDepth = 0.5 - 0.5 * Math.cos(cycle);
+      const liftUp = 1 - squatDepth;
+      const hipY = 0.88 - squatDepth * 0.28;
+      if (leftLegRef.current) {
+        leftLegRef.current.position.y = hipY;
+        leftLegRef.current.rotation.x = -squatDepth * 1.02;
+      }
+      if (rightLegRef.current) {
+        rightLegRef.current.position.y = hipY;
+        rightLegRef.current.rotation.x = -squatDepth * 1.02;
+      }
+      if (leftShinRef.current) leftShinRef.current.rotation.x = squatDepth * 1.38;
+      if (rightShinRef.current) rightShinRef.current.rotation.x = squatDepth * 1.38;
+      if (torsoRef.current) {
+        torsoRef.current.position.y = 0.94 - squatDepth * 0.28;
+        torsoRef.current.rotation.x = squatDepth * 0.22;
+        torsoRef.current.rotation.y = 0;
+      }
+      if (leftArmRef.current) {
+        leftArmRef.current.rotation.x = -1.65 - liftUp * 1.2;
+        leftArmRef.current.rotation.z = 0.14;
+      }
+      if (rightArmRef.current) {
+        rightArmRef.current.rotation.x = -1.65 - liftUp * 1.2;
+        rightArmRef.current.rotation.z = -0.14;
+      }
+      if (leftForearmRef.current) leftForearmRef.current.rotation.x = -0.92 + liftUp * 0.78;
+      if (rightForearmRef.current) rightForearmRef.current.rotation.x = -0.92 + liftUp * 0.78;
+      if (barbellGroupRef.current) {
+        barbellGroupRef.current.position.set(0, 0.44 + liftUp * 0.46, 0.2 - liftUp * 0.1);
+      }
+      if (headRef.current) headRef.current.rotation.y = 0;
+      return;
+    }
+
+    if (workoutKind === 'weights') {
+      const t = state.clock.elapsedTime * 3.8;
+      const curlL = 0.5 + 0.5 * Math.sin(t);
+      const curlR = 0.5 - 0.5 * Math.sin(t);
+      if (leftLegRef.current) {
+        leftLegRef.current.position.y = 0.86;
+        leftLegRef.current.rotation.x = -0.08;
+      }
+      if (rightLegRef.current) {
+        rightLegRef.current.position.y = 0.86;
+        rightLegRef.current.rotation.x = 0.08;
+      }
+      if (leftShinRef.current) leftShinRef.current.rotation.x = 0.1;
+      if (rightShinRef.current) rightShinRef.current.rotation.x = 0.1;
+      if (torsoRef.current) {
+        torsoRef.current.position.y = 0.92;
+        torsoRef.current.rotation.x = 0.05;
+        torsoRef.current.rotation.y = Math.sin(t) * 0.05;
+      }
+      if (leftArmRef.current) {
+        leftArmRef.current.rotation.x = -0.12 - curlL * 0.18;
+        leftArmRef.current.rotation.z = 0.12;
+      }
+      if (rightArmRef.current) {
+        rightArmRef.current.rotation.x = -0.12 - curlR * 0.18;
+        rightArmRef.current.rotation.z = -0.12;
+      }
+      if (leftForearmRef.current) leftForearmRef.current.rotation.x = -0.25 - curlL * 1.65;
+      if (rightForearmRef.current) rightForearmRef.current.rotation.x = -0.25 - curlR * 1.65;
+      if (headRef.current) headRef.current.rotation.y = 0;
+      return;
+    }
+
+    if (workoutKind === 'boxing') {
+      const t = state.clock.elapsedTime * 7.8;
+      const jabL = Math.pow(Math.max(0, Math.sin(t)), 2);
+      const jabR = Math.pow(Math.max(0, -Math.sin(t)), 2);
+      if (leftLegRef.current) {
+        leftLegRef.current.position.y = 0.85;
+        leftLegRef.current.rotation.x = -0.22;
+      }
+      if (rightLegRef.current) {
+        rightLegRef.current.position.y = 0.85;
+        rightLegRef.current.rotation.x = 0.24;
+      }
+      if (leftShinRef.current) leftShinRef.current.rotation.x = 0.28;
+      if (rightShinRef.current) rightShinRef.current.rotation.x = 0.22;
+      if (torsoRef.current) {
+        torsoRef.current.position.y = 0.91 + Math.abs(Math.sin(t)) * 0.025;
+        torsoRef.current.rotation.x = 0.14;
+        torsoRef.current.rotation.y = (jabL - jabR) * 0.28;
+      }
+      if (leftArmRef.current) {
+        leftArmRef.current.rotation.x = -0.85 - jabL * 0.72;
+        leftArmRef.current.rotation.z = 0.16;
+      }
+      if (rightArmRef.current) {
+        rightArmRef.current.rotation.x = -0.85 - jabR * 0.72;
+        rightArmRef.current.rotation.z = -0.16;
+      }
+      if (leftForearmRef.current) leftForearmRef.current.rotation.x = -1.45 + jabL * 1.32;
+      if (rightForearmRef.current) rightForearmRef.current.rotation.x = -1.45 + jabR * 1.32;
+      if (headRef.current) headRef.current.rotation.y = (jabR - jabL) * 0.08;
       return;
     }
 
@@ -199,7 +341,7 @@ export function PlayerAvatar({
 
       <group ref={torsoRef} position={[0, 0.94, 0]}>
 
-        <mesh position={[0, -0.02, 0]} castShadow>
+        <mesh position={[0, -0.02, 0]}>
           <boxGeometry args={[0.31, 0.14, 0.2]} />
           <meshStandardMaterial color="#1f2937" roughness={0.75} />
         </mesh>
@@ -208,12 +350,12 @@ export function PlayerAvatar({
           <boxGeometry args={[0.36, 0.44, 0.21]} />
           <meshStandardMaterial color="#1e293b" roughness={0.62} />
         </mesh>
-        <mesh position={[0, 0.24, 0.095]} castShadow>
+        <mesh position={[0, 0.24, 0.095]}>
           <boxGeometry args={[0.14, 0.38, 0.04]} />
           <meshStandardMaterial color="#e2e8f0" roughness={0.75} />
         </mesh>
 
-        <mesh position={[0, 0.45, -0.02]} castShadow>
+        <mesh position={[0, 0.45, -0.02]}>
           <boxGeometry args={[0.24, 0.08, 0.18]} />
           <meshStandardMaterial color="#111827" roughness={0.6} />
         </mesh>
@@ -228,7 +370,7 @@ export function PlayerAvatar({
             <meshStandardMaterial color="#d8a586" roughness={0.62} />
           </mesh>
 
-          <mesh position={[0, 0.17, -0.01]} castShadow>
+          <mesh position={[0, 0.17, -0.01]}>
             <boxGeometry args={[0.205, 0.09, 0.225]} />
             <meshStandardMaterial color="#1f1a17" roughness={0.85} />
           </mesh>
@@ -237,40 +379,86 @@ export function PlayerAvatar({
             <meshStandardMaterial color="#1f1a17" roughness={0.85} />
           </mesh>
 
-          {/* Face: eyes, brows, nose and mouth on the front of the head (+Z). */}
-          {[-0.047, 0.047].map((ex) => (
+          {/* Face: sleek straight-across optical glasses over expressive eyes + warm smile (+Z). */}
+          {[-0.046, 0.046].map((ex) => (
             <group key={`eye-${ex}`}>
-              <mesh position={[ex, 0.1, 0.113]}>
-                <boxGeometry args={[0.036, 0.03, 0.012]} />
-                <meshStandardMaterial color="#f8fafc" roughness={0.4} />
+              <mesh position={[ex, 0.102, 0.111]}>
+                <boxGeometry args={[0.036, 0.028, 0.01]} />
+                <meshStandardMaterial color="#f8fafc" roughness={0.35} />
               </mesh>
-              <mesh position={[ex, 0.1, 0.12]}>
-                <boxGeometry args={[0.018, 0.024, 0.01]} />
-                <meshStandardMaterial color="#111827" roughness={0.3} />
-              </mesh>
-              <mesh position={[ex, 0.137, 0.114]}>
-                <boxGeometry args={[0.05, 0.012, 0.012]} />
-                <meshStandardMaterial color="#1f1a17" roughness={0.85} />
+              <mesh position={[ex, 0.102, 0.117]}>
+                <boxGeometry args={[0.018, 0.022, 0.008]} />
+                <meshStandardMaterial color="#0f172a" roughness={0.25} />
               </mesh>
             </group>
           ))}
-          <mesh position={[0, 0.075, 0.117]} castShadow>
-            <boxGeometry args={[0.022, 0.04, 0.02]} />
+          {/* Optical Glass Frame: straight-across browline bar, nose bridge, bottom rims, side temples & tinted lenses */}
+          <mesh position={[0, 0.123, 0.123]}>
+            <boxGeometry args={[0.176, 0.015, 0.016]} />
+            <meshStandardMaterial color="#0f172a" metalness={0.65} roughness={0.25} />
+          </mesh>
+          <mesh position={[0, 0.105, 0.124]}>
+            <boxGeometry args={[0.022, 0.009, 0.012]} />
+            <meshStandardMaterial color="#0f172a" metalness={0.65} roughness={0.25} />
+          </mesh>
+          {[-0.046, 0.046].map((gx) => (
+            <group key={`glass-${gx}`}>
+              <mesh position={[gx, 0.083, 0.123]}>
+                <boxGeometry args={[0.068, 0.008, 0.014]} />
+                <meshStandardMaterial color="#0f172a" metalness={0.6} roughness={0.3} />
+              </mesh>
+              <mesh position={[gx, 0.103, 0.122]}>
+                <boxGeometry args={[0.064, 0.034, 0.007]} />
+                <meshStandardMaterial
+                  color="#7dd3fc"
+                  emissive="#0ea5e9"
+                  emissiveIntensity={0.18}
+                  transparent
+                  opacity={0.42}
+                  roughness={0.08}
+                  metalness={0.45}
+                />
+              </mesh>
+            </group>
+          ))}
+          {[-0.086, 0.086].map((sx) => (
+            <group key={`temple-${sx}`}>
+              <mesh position={[sx, 0.103, 0.123]}>
+                <boxGeometry args={[0.01, 0.042, 0.014]} />
+                <meshStandardMaterial color="#0f172a" metalness={0.65} roughness={0.25} />
+              </mesh>
+              <mesh position={[sx + Math.sign(sx) * 0.009, 0.118, 0.058]}>
+                <boxGeometry args={[0.009, 0.011, 0.135]} />
+                <meshStandardMaterial color="#0f172a" metalness={0.65} roughness={0.25} />
+              </mesh>
+            </group>
+          ))}
+          <mesh position={[0, 0.072, 0.116]}>
+            <boxGeometry args={[0.02, 0.032, 0.016]} />
             <meshStandardMaterial color="#c08466" roughness={0.6} />
           </mesh>
-          <mesh position={[0, 0.035, 0.112]}>
-            <boxGeometry args={[0.06, 0.012, 0.012]} />
-            <meshStandardMaterial color="#7f1d1d" roughness={0.6} />
+          {/* Cheerful curved smile */}
+          <mesh position={[0, 0.032, 0.113]}>
+            <boxGeometry args={[0.046, 0.013, 0.012]} />
+            <meshStandardMaterial color="#9f1239" roughness={0.45} />
+          </mesh>
+          <mesh position={[-0.028, 0.038, 0.113]} rotation={[0, 0, -0.46]}>
+            <boxGeometry args={[0.024, 0.011, 0.012]} />
+            <meshStandardMaterial color="#9f1239" roughness={0.45} />
+          </mesh>
+          <mesh position={[0.028, 0.038, 0.113]} rotation={[0, 0, 0.46]}>
+            <boxGeometry args={[0.024, 0.011, 0.012]} />
+            <meshStandardMaterial color="#9f1239" roughness={0.45} />
           </mesh>
         </group>
 
         <group ref={leftArmRef} position={[-0.24, 0.38, 0]}>
-          <mesh position={[0, -0.14, 0]} castShadow>
+          <mesh position={[0, -0.14, 0]}>
             <boxGeometry args={[0.1, 0.28, 0.11]} />
             <meshStandardMaterial color="#1e293b" roughness={0.65} />
           </mesh>
           <group ref={leftForearmRef} position={[0, -0.28, 0]}>
-            <mesh position={[0, -0.12, 0]} castShadow>
+            <mesh position={[0, -0.12, 0]}>
               <boxGeometry args={[0.085, 0.24, 0.09]} />
               <meshStandardMaterial color="#1e293b" roughness={0.65} />
             </mesh>
@@ -278,16 +466,28 @@ export function PlayerAvatar({
               <boxGeometry args={[0.075, 0.08, 0.08]} />
               <meshStandardMaterial color="#d8a586" roughness={0.65} />
             </mesh>
+            <group ref={leftDumbbellRef} visible={false} position={[0, -0.26, 0.03]}>
+              <mesh rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.022, 0.022, 0.34, 8]} />
+                <meshStandardMaterial color="#e2e8f0" metalness={0.85} roughness={0.2} />
+              </mesh>
+              {[-0.14, 0.14].map((px) => (
+                <mesh key={px} position={[px, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+                  <cylinderGeometry args={[0.08, 0.08, 0.055, 10]} />
+                  <meshStandardMaterial color="#0f172a" roughness={0.45} metalness={0.3} />
+                </mesh>
+              ))}
+            </group>
           </group>
         </group>
 
         <group ref={rightArmRef} position={[0.24, 0.38, 0]}>
-          <mesh position={[0, -0.14, 0]} castShadow>
+          <mesh position={[0, -0.14, 0]}>
             <boxGeometry args={[0.1, 0.28, 0.11]} />
             <meshStandardMaterial color="#1e293b" roughness={0.65} />
           </mesh>
           <group ref={rightForearmRef} position={[0, -0.28, 0]}>
-            <mesh position={[0, -0.12, 0]} castShadow>
+            <mesh position={[0, -0.12, 0]}>
               <boxGeometry args={[0.085, 0.24, 0.09]} />
               <meshStandardMaterial color="#1e293b" roughness={0.65} />
             </mesh>
@@ -295,7 +495,32 @@ export function PlayerAvatar({
               <boxGeometry args={[0.075, 0.08, 0.08]} />
               <meshStandardMaterial color="#d8a586" roughness={0.65} />
             </mesh>
+            <group ref={rightDumbbellRef} visible={false} position={[0, -0.26, 0.03]}>
+              <mesh rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.022, 0.022, 0.34, 8]} />
+                <meshStandardMaterial color="#e2e8f0" metalness={0.85} roughness={0.2} />
+              </mesh>
+              {[-0.14, 0.14].map((px) => (
+                <mesh key={px} position={[px, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+                  <cylinderGeometry args={[0.08, 0.08, 0.055, 10]} />
+                  <meshStandardMaterial color="#0f172a" roughness={0.45} metalness={0.3} />
+                </mesh>
+              ))}
+            </group>
           </group>
+        </group>
+
+        <group ref={barbellGroupRef} visible={false} position={[0, 0.56, 0.16]}>
+          <mesh rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.024, 0.024, 1.85, 10]} />
+            <meshStandardMaterial color="#e2e8f0" metalness={0.9} roughness={0.18} />
+          </mesh>
+          {[-0.84, -0.76, 0.76, 0.84].map((bx, bi) => (
+            <mesh key={bi} position={[bx, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[bi % 2 === 0 ? 0.22 : 0.18, bi % 2 === 0 ? 0.22 : 0.18, 0.05, 14]} />
+              <meshStandardMaterial color={bi % 2 === 0 ? '#0f172a' : '#22d3ee'} roughness={0.45} />
+            </mesh>
+          ))}
         </group>
       </group>
 
@@ -305,12 +530,12 @@ export function PlayerAvatar({
           <meshStandardMaterial color="#334155" roughness={0.78} />
         </mesh>
         <group ref={leftShinRef} position={[0, -0.42, 0]}>
-          <mesh position={[0, -0.2, 0]} castShadow>
+          <mesh position={[0, -0.2, 0]}>
             <boxGeometry args={[0.11, 0.4, 0.12]} />
             <meshStandardMaterial color="#334155" roughness={0.78} />
           </mesh>
 
-          <mesh position={[0, -0.42, 0.035]} castShadow>
+          <mesh position={[0, -0.42, 0.035]}>
             <boxGeometry args={[0.12, 0.09, 0.22]} />
             <meshStandardMaterial color="#f1f5f9" roughness={0.5} />
           </mesh>
@@ -323,12 +548,12 @@ export function PlayerAvatar({
           <meshStandardMaterial color="#334155" roughness={0.78} />
         </mesh>
         <group ref={rightShinRef} position={[0, -0.42, 0]}>
-          <mesh position={[0, -0.2, 0]} castShadow>
+          <mesh position={[0, -0.2, 0]}>
             <boxGeometry args={[0.11, 0.4, 0.12]} />
             <meshStandardMaterial color="#334155" roughness={0.78} />
           </mesh>
 
-          <mesh position={[0, -0.42, 0.035]} castShadow>
+          <mesh position={[0, -0.42, 0.035]}>
             <boxGeometry args={[0.12, 0.09, 0.22]} />
             <meshStandardMaterial color="#f1f5f9" roughness={0.5} />
           </mesh>

@@ -61,4 +61,16 @@ describe('place action registry across all 209 named places', () => {
     const interactive = ALL_CITY_PLACES.filter((p) => getPlaceActions(p).length > 2);
     expect(interactive.length).toBeGreaterThan(150);
   });
+
+  it('petrol stations, car wash bays, parking buildings, street shops, and local markets are enterable', () => {
+    for (const st of ['petrol-pump', 'ev-charging', 'car-wash', 'parking-building', 'street-shop', 'local-market']) {
+      const sample = ALL_CITY_PLACES.find((p) => p.subType === st);
+      expect(sample, `Missing place for subType ${st}`).toBeDefined();
+      expect(canEnterPlaceInterior(sample!), `Expected ${st} to be enterable`).toBe(true);
+    }
+    const petrol = ALL_CITY_PLACES.find((p) => p.id === 'fac-north-petrol-pump')!;
+    expect(getPlaceActions(petrol)).toContain('enter-interior');
+    expect(getPlaceActions(petrol)).toContain('services');
+    expect(getPlaceActions(petrol)).toContain('open-shop');
+  });
 });

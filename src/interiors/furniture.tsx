@@ -140,21 +140,22 @@ export function Pendant({ x, z, y, ceiling, color = '#f5e6c8', shade = '#1f2937'
 }
 
 export function OfficeChair({ color = '#1f2937', position = [0, 0, 0], rotation = [0, 0, 0] }: PlaceProps & { color?: string }) {
+  // Real-world chair: 0.45m seat height, 0.50m width
   return (
     <group position={position} rotation={rotation}>
-      <ContactShadow x={0} z={0} w={0.7} d={0.7} opacity={0.4} />
-      <RoundedBox args={[0.5, 0.09, 0.5]} radius={0.03} smoothness={3} position={[0, 0.5, 0]} castShadow>
+      <ContactShadow x={0} z={0} w={0.62} d={0.62} opacity={0.4} />
+      <RoundedBox args={[0.5, 0.08, 0.48]} radius={0.025} smoothness={3} position={[0, 0.41, 0]} castShadow>
         <meshStandardMaterial color={color} roughness={0.7} />
       </RoundedBox>
-      <RoundedBox args={[0.48, 0.6, 0.07]} radius={0.03} smoothness={3} position={[0, 0.88, -0.24]} castShadow>
+      <RoundedBox args={[0.48, 0.56, 0.07]} radius={0.025} smoothness={3} position={[0, 0.78, -0.22]} castShadow>
         <meshStandardMaterial color={color} roughness={0.7} />
       </RoundedBox>
-      <mesh position={[0, 0.25, 0]} castShadow>
-        <cylinderGeometry args={[0.03, 0.03, 0.42, 8]} />
+      <mesh position={[0, 0.21, 0]} castShadow>
+        <cylinderGeometry args={[0.028, 0.028, 0.36, 8]} />
         <primitive object={std('#222222', 0.4, 0.6)} attach="material" />
       </mesh>
-      <mesh position={[0, 0.04, 0]} castShadow>
-        <cylinderGeometry args={[0.24, 0.26, 0.04, 16]} />
+      <mesh position={[0, 0.03, 0]} castShadow>
+        <cylinderGeometry args={[0.23, 0.25, 0.04, 16]} />
         <primitive object={std('#222222', 0.4, 0.6)} attach="material" />
       </mesh>
     </group>
@@ -203,7 +204,7 @@ export function Armchair({ color = '#7c5c3e', position = [0, 0, 0], rotation = [
   return <Sofa w={1.0} d={0.95} color={color} position={position} rotation={rotation} />;
 }
 
-export function Desk({ w = 1.6, d = 0.8, h = 0.75, top = '#8b6b4a', legs = '#2a2a2e', position = [0, 0, 0], rotation = [0, 0, 0] }: PlaceProps & { w?: number; d?: number; h?: number; top?: string; legs?: string }) {
+export function Desk({ w = 1.4, d = 0.75, h = 0.75, top = '#8b6b4a', legs = '#2a2a2e', position = [0, 0, 0], rotation = [0, 0, 0] }: PlaceProps & { w?: number; d?: number; h?: number; top?: string; legs?: string }) {
   return (
     <group position={position} rotation={rotation}>
       <ContactShadow x={0} z={0} w={w} d={d} opacity={0.35} />
@@ -323,7 +324,7 @@ export function Art({ w = 1.8, h = 1.2, texture, position = [0, 2, 0], rotation 
   );
 }
 
-export function Bookshelf({ w = 2, h = 2.4, d = 0.42, wood = '#4a3323', seed = 1, position = [0, 0, 0], rotation = [0, 0, 0] }: PlaceProps & { w?: number; h?: number; d?: number; wood?: string; seed?: number }) {
+export function Bookshelf({ w = 2, h = 2.0, d = 0.36, wood = '#4a3323', seed = 1, position = [0, 0, 0], rotation = [0, 0, 0] }: PlaceProps & { w?: number; h?: number; d?: number; wood?: string; seed?: number }) {
   const shelves = 5;
   const books = useMemo(() => {
     const r = rng(seed * 13 + 3);
@@ -691,5 +692,189 @@ export function Column({ x, z, r = 0.5, h = 3, color = '#c9bfb0' }: { x: number;
       <cylinderGeometry args={[r, r * 1.08, h, 20]} />
       <meshStandardMaterial color={color} roughness={0.35} metalness={0.1} />
     </mesh>
+  );
+}
+
+/** Real-world 0.8m x 0.8m x 0.75m dining table for four. */
+export function DiningTable({
+  w = 0.8,
+  d = 0.8,
+  h = 0.75,
+  top = '#5c4028',
+  position = [0, 0, 0],
+  rotation = [0, 0, 0],
+}: PlaceProps & { w?: number; d?: number; h?: number; top?: string }) {
+  return <Desk w={w} d={d} h={h} top={top} position={position} rotation={rotation} />;
+}
+
+/** Real-world 1.55m x 1.95m double bed with upholstered headboard and duvet. */
+export function DoubleBed({
+  w = 1.55,
+  length = 1.95,
+  duvetColor = '#cbd5e1',
+  position = [0, 0, 0],
+  rotation = [0, 0, 0],
+}: PlaceProps & { w?: number; length?: number; duvetColor?: string }) {
+  return (
+    <group position={position} rotation={rotation}>
+      <ContactShadow x={0} z={0} w={w} d={length} opacity={0.42} />
+      <RoundedBox args={[w, 0.28, length]} radius={0.03} smoothness={2} position={[0, 0.16, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color="#3f2e21" roughness={0.65} />
+      </RoundedBox>
+      <RoundedBox args={[w + 0.04, 1.02, 0.1]} radius={0.03} smoothness={2} position={[0, 0.54, -length / 2 + 0.05]} castShadow>
+        <meshStandardMaterial color="#334155" roughness={0.75} />
+      </RoundedBox>
+      <RoundedBox args={[w - 0.06, 0.22, length - 0.12]} radius={0.05} smoothness={2} position={[0, 0.39, 0.02]} castShadow>
+        <meshStandardMaterial color={duvetColor} roughness={0.85} />
+      </RoundedBox>
+      {[-0.36, 0.36].map((px) => (
+        <RoundedBox key={px} args={[0.56, 0.12, 0.36]} radius={0.04} smoothness={2} position={[px, 0.54, -length / 2 + 0.32]} castShadow>
+          <meshStandardMaterial color="#f8fafc" roughness={0.8} />
+        </RoundedBox>
+      ))}
+    </group>
+  );
+}
+
+/** Real-world 1.0m high, 0.6m deep retail/reception service counter. */
+export function ServiceCounter({
+  w = 2.4,
+  d = 0.6,
+  h = 1.0,
+  color = '#3b281c',
+  accent = '#d6a94a',
+  position = [0, 0, 0],
+  rotation = [0, 0, 0],
+}: PlaceProps & { w?: number; d?: number; h?: number; color?: string; accent?: string }) {
+  return (
+    <group position={position} rotation={rotation}>
+      <ContactShadow x={0} z={0} w={w} d={d} opacity={0.4} />
+      <RoundedBox args={[w, h - 0.04, d]} radius={0.025} smoothness={3} position={[0, (h - 0.04) / 2, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color={color} roughness={0.45} />
+      </RoundedBox>
+      <mesh position={[0, h - 0.02, 0]} castShadow>
+        <boxGeometry args={[w + 0.08, 0.04, d + 0.08]} />
+        <meshStandardMaterial color={accent} roughness={0.3} metalness={0.3} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Real-world ~0.7m wide, 1.4m high ATM booth unit. */
+export function AtmMachine({
+  accent = '#22d3ee',
+  position = [0, 0, 0],
+  rotation = [0, 0, 0],
+}: PlaceProps & { accent?: string }) {
+  return (
+    <group position={position} rotation={rotation}>
+      <ContactShadow x={0} z={0} w={0.7} d={0.6} opacity={0.4} />
+      <RoundedBox args={[0.7, 1.4, 0.56]} radius={0.02} smoothness={2} position={[0, 0.7, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color="#1e293b" roughness={0.4} metalness={0.4} />
+      </RoundedBox>
+      <mesh position={[0, 1.05, 0.285]}>
+        <planeGeometry args={[0.46, 0.34]} />
+        <meshStandardMaterial color="#0b1120" emissive={accent} emissiveIntensity={1.2} />
+      </mesh>
+      <mesh position={[0, 0.72, 0.29]}>
+        <boxGeometry args={[0.48, 0.04, 0.08]} />
+        <meshStandardMaterial color="#94a3b8" metalness={0.6} roughness={0.3} />
+      </mesh>
+    </group>
+  );
+}
+
+/** Real-world 1.5m x 1.0m standard or 1.5m x 1.7m accessible toilet cubicle with grab rails & 0.85m door. */
+export function ToiletCubicle({
+  accessible = true,
+  position = [0, 0, 0],
+  rotation = [0, 0, 0],
+}: PlaceProps & { accessible?: boolean }) {
+  const depth = 1.5;
+  const width = accessible ? 1.7 : 1.0;
+  return (
+    <group position={position} rotation={rotation}>
+      <mesh position={[-width / 2 + 0.03, 1.05, 0]} castShadow>
+        <boxGeometry args={[0.06, 2.1, depth]} />
+        <meshStandardMaterial color="#cbd5e1" roughness={0.5} />
+      </mesh>
+      <mesh position={[width / 2 - 0.03, 1.05, 0]} castShadow>
+        <boxGeometry args={[0.06, 2.1, depth]} />
+        <meshStandardMaterial color="#cbd5e1" roughness={0.5} />
+      </mesh>
+      <mesh position={[0, 1.05, -depth / 2 + 0.03]} castShadow>
+        <boxGeometry args={[width, 2.1, 0.06]} />
+        <meshStandardMaterial color="#e2e8f0" roughness={0.5} />
+      </mesh>
+      {/* Door leaf 0.85m wide, 2.08m high */}
+      <mesh position={[-width * 0.22, 1.04, depth / 2 - 0.03]} rotation={[0, 0.18, 0]} castShadow>
+        <boxGeometry args={[0.85, 2.08, 0.05]} />
+        <meshStandardMaterial color="#94a3b8" roughness={0.45} />
+      </mesh>
+      {/* Ceramic basin / seat (0.45m height) */}
+      <mesh position={[0, 0.22, -0.35]} castShadow>
+        <cylinderGeometry args={[0.2, 0.16, 0.44, 12]} />
+        <meshStandardMaterial color="#f8fafc" roughness={0.25} />
+      </mesh>
+      {accessible && (
+        <mesh position={[-width / 2 + 0.1, 0.82, -0.15]}>
+          <boxGeometry args={[0.04, 0.04, 0.85]} />
+          <meshStandardMaterial color="#38bdf8" metalness={0.7} roughness={0.25} />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
+/** Real-world protected stairwell unit: 0.17m rise, 0.27m tread, 0.9m handrail. */
+export function ProtectedStairwell({
+  steps = 8,
+  width = 1.5,
+  position = [0, 0, 0],
+  rotation = [0, 0, 0],
+}: PlaceProps & { steps?: number; width?: number }) {
+  const rise = 0.17;
+  const tread = 0.27;
+  const totalLen = steps * tread;
+  const totalH = steps * rise;
+  return (
+    <group position={position} rotation={rotation}>
+      {Array.from({ length: steps }, (_, i) => (
+        <mesh key={i} position={[0, (i + 0.5) * rise, (i - steps * 0.5 + 0.5) * tread]} castShadow receiveShadow>
+          <boxGeometry args={[width, rise, tread]} />
+          <meshStandardMaterial color="#475569" roughness={0.75} />
+        </mesh>
+      ))}
+      {[-width * 0.48, width * 0.48].map((rx) => (
+        <mesh
+          key={rx}
+          position={[rx, totalH * 0.5 + 0.9, 0]}
+          rotation={[Math.atan2(totalH, totalLen), 0, 0]}
+          castShadow
+        >
+          <boxGeometry args={[0.05, 0.05, Math.hypot(totalLen, totalH)]} />
+          <meshStandardMaterial color="#e2e8f0" metalness={0.75} roughness={0.25} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+/** Fire alarm manual call point + cylinder extinguisher for public/large buildings. */
+export function FireSafetyStation({
+  position = [0, 0, 0],
+  rotation = [0, 0, 0],
+}: PlaceProps) {
+  return (
+    <group position={position} rotation={rotation}>
+      <mesh position={[0, 1.35, 0]}>
+        <boxGeometry args={[0.18, 0.18, 0.08]} />
+        <meshStandardMaterial color="#dc2626" emissive="#dc2626" emissiveIntensity={0.45} />
+      </mesh>
+      <mesh position={[0.25, 0.34, 0.06]} castShadow>
+        <cylinderGeometry args={[0.1, 0.1, 0.68, 12]} />
+        <meshStandardMaterial color="#b91c1c" roughness={0.4} metalness={0.25} />
+      </mesh>
+    </group>
   );
 }

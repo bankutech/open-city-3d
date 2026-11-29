@@ -54,6 +54,39 @@ export function paintAndTransformGeometry(
   return g;
 }
 
+export interface ColoredGeoPart {
+  geo: THREE.BufferGeometry;
+  x?: number;
+  y?: number;
+  z?: number;
+  rx?: number;
+  ry?: number;
+  rz?: number;
+  color: string;
+}
+
+const _partEuler = new THREE.Euler();
+const _partMat = new THREE.Matrix4();
+const _partQuat = new THREE.Quaternion();
+
+export function buildMergedVertexColorGeo(parts: ColoredGeoPart[]): THREE.BufferGeometry {
+  const ready: THREE.BufferGeometry[] = [];
+  for (const p of parts) {
+    const g = p.geo.index ? p.geo.toNonIndexed() : p.geo.clone();
+    if (g.attributes.uv) g.deleteAttribute('uv');
+    if (p.rx || p.ry || p.rz) {
+      _partQuat.setFromEuler(_partEuler.set(p.rx ?? 0, p.ry ?? 0, p.rz ?? 0));
+      _partMat.makeRotationFromQuaternion(_partQuat);
+      g.applyMatrix4(_partMat);
+    }
+    paintAndTransformGeometry(g, p.x ?? 0, p.y ?? 0, p.z ?? 0, p.color);
+    ready.push(g);
+  }
+  const merged = mergeGeometries(ready, false);
+  for (const r of ready) r.dispose();
+  return merged ?? new THREE.BufferGeometry();
+}
+
 export function createGableRoofGeometry(w: number, roofH: number, d: number): THREE.BufferGeometry {
   const hw = w * 0.54;
   const hd = d * 0.54;

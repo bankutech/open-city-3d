@@ -810,10 +810,6 @@ export function TimesSquareDistrict() {
   const crowdTorsoRef = useRef<THREE.InstancedMesh>(null);
   const crowdHeadRef = useRef<THREE.InstancedMesh>(null);
   const crowdHairRef = useRef<THREE.InstancedMesh>(null);
-  const plazaLightRef = useRef<THREE.PointLight>(null);
-
-  const adTickRef = useRef(0);
-  const adCycleIndexRef = useRef(0);
 
   const extensions = useMemo(() => getSkyscraperExtensions(), []);
 
@@ -1008,28 +1004,15 @@ export function TimesSquareDistrict() {
 
   useFrame((state, rawDelta) => {
     const dt = clampDelta(rawDelta);
-    const t = state.clock.elapsedTime;
     const night = liveAtmosphere.nightFactor;
     const distSq = (livePlayer.position.x - 45) ** 2 + (livePlayer.position.z - 165) ** 2;
     const nearDistrict = distSq < 260 * 260;
 
     if (nearDistrict) {
-      adTickRef.current += dt;
-      if (adTickRef.current >= 0.36) {
-        adTickRef.current = 0;
-        const idx = adCycleIndexRef.current % ads.length;
-        ads[idx].draw(t);
-        adCycleIndexRef.current++;
-      }
-
       const screenEmissive = 0.65 + night * 0.95;
       for (const m of adMatRefs.current) {
         if (m) m.emissiveIntensity = screenEmissive;
       }
-    }
-
-    if (plazaLightRef.current) {
-      plazaLightRef.current.intensity = (0.35 + night * 1.15) * (isWetWeather ? 1.25 : 1.0) * 14;
     }
 
     const legL = crowdLegLRef.current;
@@ -1333,8 +1316,6 @@ export function TimesSquareDistrict() {
       <instancedMesh ref={crowdHairRef} args={[crowdGeo.hair, undefined, crowdAgents.length]} frustumCulled={false}>
         <meshStandardMaterial roughness={0.85} />
       </instancedMesh>
-
-      <pointLight ref={plazaLightRef} position={[42, 22, 178]} color="#38bdf8" intensity={14} distance={95} decay={2} />
 
       {isWetWeather && (
         <group>

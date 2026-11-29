@@ -25,6 +25,7 @@ import { AirportLivingSystem } from './cityLife/AirportLivingSystem';
 import { AmbientLifeSystem } from './cityLife/AmbientLifeSystem';
 import { CityCollectibles } from './world/CityCollectibles';
 import { HarborSpeedboat } from './world/HarborSpeedboat';
+import { BeachWaterPark } from './world/BeachWaterPark';
 import { CityHelipadSystem } from './world/CityHelipad';
 import { SkywatchTower } from './world/SkywatchTower';
 import { SpeechBubbles, SpeechBubblesOverlay } from './social/SpeechBubbles';
@@ -102,7 +103,7 @@ function FramePacer({ isSoftGl }: { isSoftGl: boolean }) {
         ? Math.min(fpsLimit, 20)
         : fpsLimit;
 
-    if (!isSoftGl && target >= 120) {
+    if (!isSoftGl && !sceneInactive && fpsLimit >= 60) {
       setFrameloop('always');
       clock.elapsedTime = simTimeRef.current;
       return;
@@ -217,7 +218,8 @@ function ViewportSync({ isSoftGl }: { isSoftGl: boolean }) {
     const syncViewport = () => {
       const w = Math.max(1, window.innerWidth);
       const h = Math.max(1, window.innerHeight);
-      const dpr = isSoftGl ? 1 : Math.min(window.devicePixelRatio || 1, 2) * renderScale;
+      const dprCap = renderScale > 1 ? 1.75 : 1.35;
+      const dpr = isSoftGl ? 1 : Math.min(window.devicePixelRatio || 1, dprCap) * renderScale;
       gl.setPixelRatio(Math.max(0.5, dpr));
       gl.setSize(w, h, false);
       if (camera instanceof THREE.PerspectiveCamera) {
@@ -259,6 +261,7 @@ function CityWorldScene({ isSoftGl }: { isSoftGl: boolean }) {
           <AmbientLifeSystem />
           <CityCollectibles />
           <HarborSpeedboat />
+          <BeachWaterPark />
           <CityHelipadSystem />
           <SkywatchTower />
           <SpeechBubbles />
@@ -280,11 +283,17 @@ export function App() {
   const antiAliasing = useGameStore((s) => s.antiAliasing);
   const renderScale = useGameStore((s) => s.renderScale);
   const introPlaying = useGameStore((s) => s.introPlaying);
+  const isMapOpen = useGameStore((s) => s.isMapOpen);
+  const isPaused = useGameStore((s) => s.isPaused);
+  const hasSelectedPlace = useGameStore((s) => Boolean(s.selectedPlaceId));
+  const hasWebsite = useGameStore((s) => Boolean(s.websiteOverlay));
+  const hasExhibit = useGameStore((s) => Boolean(s.activeExhibit));
   const isSoftGl = detectSoftwareGl();
+  const dprCap = renderScale > 1 ? 1.75 : 1.35;
   const pixelRatio =
     isSoftGl || typeof window === 'undefined'
       ? 1
-      : Math.max(0.5, Math.min(window.devicePixelRatio || 1, 2) * renderScale);
+      : Math.max(0.5, Math.min(window.devicePixelRatio || 1, dprCap) * renderScale);
 
   useEffect(() => {
     void hydrateResidentMemory();
@@ -311,7 +320,7 @@ export function App() {
           </div>
           <div className="relative z-[2] h-full w-full">
             <Canvas
-              shadows={shadowsEnabled && !isSoftGl}
+              shadows={shadowsEnabled && !isSoftGl ? true : false}
               dpr={pixelRatio}
               style={{ width: '100%', height: '100%', display: 'block' }}
               camera={{ fov: 60, near: 2.0, far: 2800, position: [60, 170, -150] }}
@@ -334,16 +343,16 @@ export function App() {
         <IntroCinematicOverlay />
         <SpeechBubblesOverlay />
         <HUD />
-        <PlaceDetailsPanel />
+        {hasSelectedPlace && <PlaceDetailsPanel />}
         <TouchControls />
         <Suspense fallback={null}>
-          <FullMapModal />
-          <SettingsMenu />
+          {isMapOpen && <FullMapModal />}
+          {isPaused && <SettingsMenu />}
           <GroceryPanel />
           <ShopEntrancePrompt />
           <CivicInfoCard />
-          <WebsiteBrowserModal />
-          <DreamHouseInspector />
+          {hasWebsite && <WebsiteBrowserModal />}
+          {hasExhibit && <DreamHouseInspector />}
         </Suspense>
       </div>
     </WebGLErrorBoundary>

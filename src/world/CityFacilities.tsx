@@ -1,10 +1,12 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { CATEGORY_MAP, SUBTYPE_META } from '../config/cityCatalog';
 import { getSurfaceHeight, SIDEWALK_HEIGHT } from '../config/cityLayout';
 import { getCityPlaceById } from '../config/cityPlaces';
 import { CITY_FACILITIES, type CityFacilitySpec } from '../config/cityPlacesData';
 import { useGameStore } from '../store/useGameStore';
+import { buildMergedVertexColorGeo, type ColoredGeoPart } from './architectureGeo';
 import { PlazaFoodCourtScene } from './PlazaFoodCourtScene';
 
 const matCache = new Map<string, THREE.MeshStandardMaterial>();
@@ -72,6 +74,187 @@ const GREEN = mat('#3b6e3f', 0.9, 0.02);
 const POOL_WATER = mat('#1491b2', 0.15, 0.12, '#0ea5e9', 0.18, 0.92);
 const ASPHALT = mat('#272c34', 0.94, 0.05);
 
+type AirplaneGeoSet = {
+  fuselage: THREE.CylinderGeometry;
+  belly: THREE.BoxGeometry;
+  nose: THREE.ConeGeometry;
+  radome: THREE.ConeGeometry;
+  tailCone: THREE.ConeGeometry;
+  windshield: THREE.BoxGeometry;
+  cheatline: THREE.BoxGeometry;
+  windowStrip: THREE.BoxGeometry;
+  l1Door: THREE.BoxGeometry;
+  l2Door: THREE.BoxGeometry;
+  cabinGlow: THREE.BoxGeometry;
+  cabinDoor: THREE.BoxGeometry;
+  wing: THREE.BoxGeometry;
+  winglet: THREE.BoxGeometry;
+  beaconWing: THREE.SphereGeometry;
+  beaconTail: THREE.SphereGeometry;
+  innerNacelle: THREE.CylinderGeometry;
+  innerLip: THREE.CylinderGeometry;
+  innerFan: THREE.CylinderGeometry;
+  outerNacelle: THREE.CylinderGeometry;
+  outerLip: THREE.CylinderGeometry;
+  outerFan: THREE.CylinderGeometry;
+  vStab: THREE.BoxGeometry;
+  hStab: THREE.BoxGeometry;
+  strut: THREE.CylinderGeometry;
+  tire: THREE.CylinderGeometry;
+};
+
+const airplaneGeoCache = new Map<boolean, AirplaneGeoSet>();
+function getAirplaneGeos(widebody: boolean): AirplaneGeoSet {
+  let g = airplaneGeoCache.get(widebody);
+  if (g) return g;
+  const hullRadius = widebody ? 2.02 : 1.68;
+  const fuseLen = widebody ? 23.2 : 20.4;
+  g = {
+    fuselage: new THREE.CylinderGeometry(hullRadius, hullRadius * 0.92, fuseLen, 18),
+    belly: new THREE.BoxGeometry(9.2, hullRadius * 0.95, hullRadius * 1.9),
+    nose: new THREE.ConeGeometry(hullRadius, 5.4, 18),
+    radome: new THREE.ConeGeometry(hullRadius * 0.28, 1.1, 12),
+    tailCone: new THREE.ConeGeometry(hullRadius * 0.92, 4.9, 16),
+    windshield: new THREE.BoxGeometry(2.1, hullRadius * 0.44, hullRadius * 1.12),
+    cheatline: new THREE.BoxGeometry(fuseLen * 0.88, 0.42, hullRadius * 2.02),
+    windowStrip: new THREE.BoxGeometry(fuseLen * 0.78, 0.34, 0.06),
+    l1Door: new THREE.BoxGeometry(1.05, 1.85, 0.08),
+    l2Door: new THREE.BoxGeometry(0.98, 1.75, 0.08),
+    cabinGlow: new THREE.BoxGeometry(1.15, 1.92, 0.14),
+    cabinDoor: new THREE.BoxGeometry(0.16, 1.88, 0.95),
+    wing: new THREE.BoxGeometry(4.2, 0.34, 11.0),
+    winglet: new THREE.BoxGeometry(1.55, 1.65, 0.28),
+    beaconWing: new THREE.SphereGeometry(0.26, 8, 8),
+    beaconTail: new THREE.SphereGeometry(0.24, 8, 8),
+    innerNacelle: new THREE.CylinderGeometry(0.92, 0.82, 3.3, 14),
+    innerLip: new THREE.CylinderGeometry(0.94, 0.92, 0.18, 14),
+    innerFan: new THREE.CylinderGeometry(0.74, 0.74, 0.14, 12),
+    outerNacelle: new THREE.CylinderGeometry(0.76, 0.68, 2.75, 12),
+    outerLip: new THREE.CylinderGeometry(0.78, 0.76, 0.16, 12),
+    outerFan: new THREE.CylinderGeometry(0.6, 0.6, 0.12, 10),
+    vStab: new THREE.BoxGeometry(4.2, 6.2, 0.4),
+    hStab: new THREE.BoxGeometry(2.5, 0.28, 8.8),
+    strut: new THREE.CylinderGeometry(0.17, 0.17, widebody ? 1.55 : 1.25, 8),
+    tire: new THREE.CylinderGeometry(0.48, 0.48, 0.34, 10),
+  };
+  airplaneGeoCache.set(widebody, g);
+  return g;
+}
+
+const MERGED_PLANE_SOLID_MAT = new THREE.MeshStandardMaterial({
+  vertexColors: true,
+  roughness: 0.42,
+  metalness: 0.32,
+});
+const MERGED_PLANE_EMISSIVE_MAT = new THREE.MeshBasicMaterial({
+  vertexColors: true,
+  toneMapped: false,
+});
+
+const mergedAirplaneGeoCache = new Map<string, { solidGeo: THREE.BufferGeometry; emissiveGeo: THREE.BufferGeometry }>();
+
+function getMergedAirplaneGeos(
+  widebody: boolean,
+  withGear: boolean,
+  livery: string,
+  cabinDoorOpen: boolean,
+  boardingActive: boolean,
+) {
+  const key = `${widebody}|${withGear}|${livery}|${cabinDoorOpen}|${boardingActive}`;
+  const cached = mergedAirplaneGeoCache.get(key);
+  if (cached) return cached;
+
+  const geos = getAirplaneGeos(widebody);
+  const hullRadius = widebody ? 2.02 : 1.68;
+  const fuseLen = widebody ? 23.2 : 20.4;
+  const wingY = withGear ? (widebody ? 2.68 : 2.25) : 0;
+
+  const solidParts: ColoredGeoPart[] = [
+    { geo: geos.fuselage, y: wingY, rz: Math.PI / 2, color: '#f4f6f9' },
+    { geo: geos.belly, x: -0.2, y: wingY - hullRadius * 0.52, color: '#dce3ec' },
+    { geo: geos.nose, x: fuseLen * 0.5 + 2.6, y: wingY - 0.14, rz: -Math.PI / 2, color: '#f4f6f9' },
+    { geo: geos.radome, x: fuseLen * 0.5 + 4.85, y: wingY - 0.22, rz: -Math.PI / 2, color: '#1e293b' },
+    { geo: geos.tailCone, x: -fuseLen * 0.5 - 2.35, y: wingY + 0.18, rz: Math.PI / 2, color: livery },
+    { geo: geos.cheatline, x: -0.4, y: wingY + 0.08, color: livery },
+    { geo: geos.vStab, x: -fuseLen * 0.5 - 1.05, y: wingY + 3.85, rz: 0.34, color: livery },
+    { geo: geos.hStab, x: -fuseLen * 0.5 - 1.5, y: wingY + 0.55, color: '#dce3ec' },
+  ];
+
+  const emissiveParts: ColoredGeoPart[] = [
+    { geo: geos.windshield, x: fuseLen * 0.5 + 0.55, y: wingY + hullRadius * 0.42, color: '#9ed0ea' },
+    { geo: geos.beaconTail, x: -fuseLen * 0.5 - 2.1, y: wingY + 6.9, color: boardingActive ? '#ff6b6b' : '#ef4444' },
+  ];
+
+  for (const side of [-1, 1]) {
+    solidParts.push(
+      { geo: geos.l1Door, x: fuseLen * 0.36, y: wingY + 0.15, z: side * hullRadius, color: '#94a3b8' },
+      { geo: geos.l2Door, x: -fuseLen * 0.34, y: wingY + 0.15, z: side * hullRadius, color: '#94a3b8' },
+      { geo: geos.wing, x: -0.9, y: wingY - 0.32, z: side * 6.0, ry: side * -0.3, color: '#dce3ec' },
+      { geo: geos.winglet, x: -2.9, y: wingY + 0.45, z: side * 11.2, rx: side * 0.24, ry: side * -0.15, color: livery },
+      { geo: geos.innerNacelle, x: 0.7, y: wingY - 1.25, z: side * 4.55, rz: Math.PI / 2, color: '#f4f6f9' },
+      { geo: geos.innerLip, x: 2.36, y: wingY - 1.25, z: side * 4.55, rz: Math.PI / 2, color: '#e2e8f0' },
+      { geo: geos.innerFan, x: 2.46, y: wingY - 1.25, z: side * 4.55, rz: Math.PI / 2, color: '#1e293b' },
+    );
+    if (widebody) {
+      solidParts.push(
+        { geo: geos.outerNacelle, x: -0.75, y: wingY - 1.15, z: side * 7.8, rz: Math.PI / 2, color: '#f4f6f9' },
+        { geo: geos.outerLip, x: 0.63, y: wingY - 1.15, z: side * 7.8, rz: Math.PI / 2, color: '#e2e8f0' },
+        { geo: geos.outerFan, x: 0.71, y: wingY - 1.15, z: side * 7.8, rz: Math.PI / 2, color: '#1e293b' },
+      );
+    }
+    emissiveParts.push(
+      { geo: geos.windowStrip, x: 0.2, y: wingY + 0.46, z: side * (hullRadius * 0.995), color: '#bae6fd' },
+      { geo: geos.beaconWing, x: -3.05, y: wingY + 1.28, z: side * 11.4, color: side < 0 ? '#ef4444' : '#22c55e' },
+    );
+  }
+
+  if (cabinDoorOpen) {
+    solidParts.push({
+      geo: geos.cabinDoor,
+      x: fuseLen * 0.36 - 0.78,
+      y: wingY + 0.18,
+      z: -(hullRadius * 1.01) - 0.35,
+      ry: -0.45,
+      color: '#f4f6f9',
+    });
+    emissiveParts.push({
+      geo: geos.cabinGlow,
+      x: fuseLen * 0.36,
+      y: wingY + 0.18,
+      z: -(hullRadius * 1.01),
+      color: boardingActive ? '#fef08a' : '#fde68a',
+    });
+  }
+
+  if (withGear) {
+    const bogies: [number, number, boolean][] = [
+      [fuseLen * 0.42, 0, false],
+      [-1.1, -2.55, true],
+      [-1.1, 2.55, true],
+    ];
+    for (const [gx, gz, isMain] of bogies) {
+      solidParts.push(
+        { geo: geos.strut, x: gx, y: 1.14, z: gz, color: '#e2e8f0' },
+        { geo: geos.tire, x: gx + (isMain ? -0.35 : 0), y: 0.52, z: gz - 0.22, rx: Math.PI / 2, color: '#1e293b' },
+        { geo: geos.tire, x: gx + (isMain ? -0.35 : 0), y: 0.52, z: gz + 0.22, rx: Math.PI / 2, color: '#1e293b' },
+      );
+      if (isMain) {
+        solidParts.push(
+          { geo: geos.tire, x: gx + 0.42, y: 0.52, z: gz - 0.22, rx: Math.PI / 2, color: '#1e293b' },
+          { geo: geos.tire, x: gx + 0.42, y: 0.52, z: gz + 0.22, rx: Math.PI / 2, color: '#1e293b' },
+        );
+      }
+    }
+  }
+
+  const built = {
+    solidGeo: buildMergedVertexColorGeo(solidParts),
+    emissiveGeo: buildMergedVertexColorGeo(emissiveParts),
+  };
+  mergedAirplaneGeoCache.set(key, built);
+  return built;
+}
+
 export function AirplaneModel({
   scale = 1,
   livery = '#0284c7',
@@ -87,172 +270,12 @@ export function AirplaneModel({
   cabinDoorOpen?: boolean;
   boardingActive?: boolean;
 }) {
-  const liveryMat = mat(livery, 0.34, 0.28);
-  const darkFanMat = mat('#1e293b', 0.4, 0.72);
-  const chromeMat = mat('#e2e8f0', 0.22, 0.85);
-  const wingMat = mat('#dce3ec', 0.38, 0.48);
-  const flapMat = mat('#94a3b8', 0.45, 0.5);
-  const windowStripMat = mat('#bae6fd', 0.12, 0.2, '#7dd3fc', 0.75);
-  const beaconRed = mat('#ef4444', 0.2, 0.1, '#ef4444', boardingActive ? 2.2 : 1.15);
-  const beaconGreen = mat('#22c55e', 0.2, 0.1, '#22c55e', boardingActive ? 2.0 : 1.15);
-  const cabinGlow = mat('#fef3c7', 0.25, 0.1, '#fde68a', boardingActive ? 1.5 : 0.85);
-  const hullRadius = widebody ? 2.02 : 1.68;
-  const fuseLen = widebody ? 23.2 : 20.4;
-  const wingY = withGear ? (widebody ? 2.68 : 2.25) : 0;
+  const { solidGeo, emissiveGeo } = getMergedAirplaneGeos(widebody, withGear, livery, cabinDoorOpen, boardingActive);
 
   return (
     <group scale={scale}>
-      {/* Main Pressurized Fuselage */}
-      <mesh position={[0, wingY, 0]} rotation={[0, 0, Math.PI / 2]} material={WHITE} castShadow receiveShadow>
-        <cylinderGeometry args={[hullRadius, hullRadius * 0.92, fuseLen, 22]} />
-      </mesh>
-
-      {/* Belly Center Wing Box Fairing */}
-      <mesh position={[-0.2, wingY - hullRadius * 0.52, 0]} material={wingMat} castShadow>
-        <boxGeometry args={[9.2, hullRadius * 0.95, hullRadius * 1.9]} />
-      </mesh>
-
-      {/* Swept Nose Radome + Cockpit Section */}
-      <mesh position={[fuseLen * 0.5 + 2.6, wingY - 0.14, 0]} rotation={[0, 0, -Math.PI / 2]} material={WHITE} castShadow>
-        <coneGeometry args={[hullRadius, 5.4, 22]} />
-      </mesh>
-      <mesh position={[fuseLen * 0.5 + 4.85, wingY - 0.22, 0]} rotation={[0, 0, -Math.PI / 2]} material={darkFanMat}>
-        <coneGeometry args={[hullRadius * 0.28, 1.1, 14]} />
-      </mesh>
-
-      {/* Tapered Tail Cone & APU Exhaust */}
-      <mesh position={[-fuseLen * 0.5 - 2.35, wingY + 0.18, 0]} rotation={[0, 0, Math.PI / 2]} material={liveryMat} castShadow>
-        <coneGeometry args={[hullRadius * 0.92, 4.9, 20]} />
-      </mesh>
-
-      {/* Wrap-Around Multi-Pane Cockpit Windshield */}
-      <mesh position={[fuseLen * 0.5 + 0.55, wingY + hullRadius * 0.42, 0]} material={GLASS}>
-        <boxGeometry args={[2.1, hullRadius * 0.44, hullRadius * 1.12]} />
-      </mesh>
-
-      {/* Dual-Side Airline Livery Cheatline & Illuminated Passenger Windows */}
-      <mesh position={[-0.4, wingY + 0.08, 0]} material={liveryMat}>
-        <boxGeometry args={[fuseLen * 0.88, 0.42, hullRadius * 2.02]} />
-      </mesh>
-      {[-1, 1].map((side) => (
-        <group key={`cabin-${side}`}>
-          <mesh position={[0.2, wingY + 0.46, side * (hullRadius * 0.995)]} material={windowStripMat}>
-            <boxGeometry args={[fuseLen * 0.78, 0.34, 0.06]} />
-          </mesh>
-          {/* Forward L1 & Rear L2 Door Frames */}
-          <mesh position={[fuseLen * 0.36, wingY + 0.15, side * (hullRadius * 1.0)]} material={flapMat}>
-            <boxGeometry args={[1.05, 1.85, 0.08]} />
-          </mesh>
-          <mesh position={[-fuseLen * 0.34, wingY + 0.15, side * (hullRadius * 1.0)]} material={flapMat}>
-            <boxGeometry args={[0.98, 1.75, 0.08]} />
-          </mesh>
-        </group>
-      ))}
-
-      {/* Glowing Open Port-Side L1 Boarding Cabin Vestibule when docked at gate */}
-      {cabinDoorOpen && (
-        <group position={[fuseLen * 0.36, wingY + 0.18, -(hullRadius * 1.01)]}>
-          <mesh material={cabinGlow}>
-            <boxGeometry args={[1.15, 1.92, 0.14]} />
-          </mesh>
-          <mesh position={[-0.78, 0, -0.35]} rotation={[0, -0.45, 0]} material={WHITE} castShadow>
-            <boxGeometry args={[0.16, 1.88, 0.95]} />
-          </mesh>
-        </group>
-      )}
-
-      {/* Main Swept Wings, Winglets & High-Bypass Twin/Quad Turbofans */}
-      {[-1, 1].map((side) => (
-        <group key={`wing-${side}`}>
-          <mesh
-            position={[-0.9, wingY - 0.32, side * 6.0]}
-            rotation={[0, side * -0.3, 0]}
-            material={wingMat}
-            castShadow
-            receiveShadow
-          >
-            <boxGeometry args={[4.2, 0.34, 11.0]} />
-          </mesh>
-          {/* Winglet */}
-          <mesh position={[-2.9, wingY + 0.45, side * 11.2]} rotation={[side * 0.24, side * -0.15, 0]} material={liveryMat} castShadow>
-            <boxGeometry args={[1.55, 1.65, 0.28]} />
-          </mesh>
-          {/* Navigation Wingtip Strobe */}
-          <mesh position={[-3.05, wingY + 1.28, side * 11.4]} material={side < 0 ? beaconRed : beaconGreen}>
-            <sphereGeometry args={[0.26, 10, 10]} />
-          </mesh>
-          {/* Inner Large High-Bypass Turbofan */}
-          <group position={[0.7, wingY - 1.25, side * 4.55]}>
-            <mesh rotation={[0, 0, Math.PI / 2]} material={WHITE} castShadow>
-              <cylinderGeometry args={[0.92, 0.82, 3.3, 16]} />
-            </mesh>
-            <mesh position={[1.66, 0, 0]} rotation={[0, 0, Math.PI / 2]} material={chromeMat}>
-              <cylinderGeometry args={[0.94, 0.92, 0.18, 16]} />
-            </mesh>
-            <mesh position={[1.76, 0, 0]} rotation={[0, 0, Math.PI / 2]} material={darkFanMat}>
-              <cylinderGeometry args={[0.74, 0.74, 0.14, 14]} />
-            </mesh>
-          </group>
-          {/* Outer Engine for Heavy Widebody Jets */}
-          {widebody && (
-            <group position={[-0.75, wingY - 1.15, side * 7.8]}>
-              <mesh rotation={[0, 0, Math.PI / 2]} material={WHITE} castShadow>
-                <cylinderGeometry args={[0.76, 0.68, 2.75, 14]} />
-              </mesh>
-              <mesh position={[1.38, 0, 0]} rotation={[0, 0, Math.PI / 2]} material={chromeMat}>
-                <cylinderGeometry args={[0.78, 0.76, 0.16, 14]} />
-              </mesh>
-              <mesh position={[1.46, 0, 0]} rotation={[0, 0, Math.PI / 2]} material={darkFanMat}>
-                <cylinderGeometry args={[0.6, 0.6, 0.12, 12]} />
-              </mesh>
-            </group>
-          )}
-        </group>
-      ))}
-
-      {/* Tall Vertical Tail Stabilizer + Beacon + Horizontal Tailplanes */}
-      <mesh position={[-fuseLen * 0.5 - 1.05, wingY + 3.85, 0]} rotation={[0, 0, 0.34]} material={liveryMat} castShadow>
-        <boxGeometry args={[4.2, 6.2, 0.4]} />
-      </mesh>
-      <mesh position={[-fuseLen * 0.5 - 2.1, wingY + 6.9, 0]} material={beaconRed}>
-        <sphereGeometry args={[0.24, 10, 10]} />
-      </mesh>
-      <mesh position={[-fuseLen * 0.5 - 1.5, wingY + 0.55, 0]} material={wingMat} castShadow>
-        <boxGeometry args={[2.5, 0.28, 8.8]} />
-      </mesh>
-
-      {/* Landing Gear: Dual Nose Gear + Twin/Quad Main Bogies */}
-      {withGear && (
-        <group>
-          {[
-            [fuseLen * 0.42, 0, false],
-            [-1.1, -2.55, true],
-            [-1.1, 2.55, true],
-          ].map(([gx, gz, isMain], idx) => (
-            <group key={idx} position={[Number(gx), 0.52, Number(gz)]}>
-              <mesh position={[0, 0.62, 0]} material={chromeMat}>
-                <cylinderGeometry args={[0.17, 0.17, widebody ? 1.55 : 1.25, 10]} />
-              </mesh>
-              <mesh position={[isMain ? -0.35 : 0, 0, -0.22]} rotation={[Math.PI / 2, 0, 0]} material={darkFanMat} castShadow>
-                <cylinderGeometry args={[0.48, 0.48, 0.34, 12]} />
-              </mesh>
-              <mesh position={[isMain ? -0.35 : 0, 0, 0.22]} rotation={[Math.PI / 2, 0, 0]} material={darkFanMat} castShadow>
-                <cylinderGeometry args={[0.48, 0.48, 0.34, 12]} />
-              </mesh>
-              {isMain && (
-                <>
-                  <mesh position={[0.42, 0, -0.22]} rotation={[Math.PI / 2, 0, 0]} material={darkFanMat} castShadow>
-                    <cylinderGeometry args={[0.48, 0.48, 0.34, 12]} />
-                  </mesh>
-                  <mesh position={[0.42, 0, 0.22]} rotation={[Math.PI / 2, 0, 0]} material={darkFanMat} castShadow>
-                    <cylinderGeometry args={[0.48, 0.48, 0.34, 12]} />
-                  </mesh>
-                </>
-              )}
-            </group>
-          ))}
-        </group>
-      )}
+      <mesh geometry={solidGeo} material={MERGED_PLANE_SOLID_MAT} castShadow receiveShadow />
+      <mesh geometry={emissiveGeo} material={MERGED_PLANE_EMISSIVE_MAT} />
     </group>
   );
 }
@@ -269,6 +292,34 @@ function facingYaw(facing: CityFacilitySpec['facing']): number {
       return -Math.PI * 0.5;
   }
 }
+
+function FacingArrowCone() {
+  return null;
+}
+
+function AirTrafficRadarHead({ y }: { y: number }) {
+  const radarRef = useRef<THREE.Group>(null);
+  useFrame((state) => {
+    if (radarRef.current) {
+      radarRef.current.rotation.y = state.clock.elapsedTime * 1.15;
+    }
+  });
+  return (
+    <group ref={radarRef} position={[0, y, 0]}>
+      <mesh position={[0, 0.55, 0]} material={TRIM} castShadow>
+        <cylinderGeometry args={[0.35, 0.5, 1.1, 10]} />
+      </mesh>
+      <mesh position={[0, 1.35, 0]} material={mat('#f59e0b', 0.35, 0.35, '#f59e0b', 0.45)} castShadow>
+        <boxGeometry args={[5.4, 0.72, 0.55]} />
+      </mesh>
+      <mesh position={[0, 2.05, 0]} material={mat('#ef4444', 0.2, 0.1, '#ef4444', 1.8)}>
+        <sphereGeometry args={[0.32, 10, 10]} />
+      </mesh>
+    </group>
+  );
+}
+
+void FacingArrowCone;
 
 function FacilitySign({
   text,
@@ -316,40 +367,28 @@ function IlluminatedDoorway({
   const matWelcome = mat(accent, 0.45, 0.25, accent, 0.9);
   return (
     <group position={[0, 0, z]}>
-      {/* Warm lit vestibule backdrop visible through glass doors */}
+      {/* Warm lit vestibule + glass door panel */}
       <mesh position={[0, height * 0.5, 0]} material={glowMat}>
         <planeGeometry args={[width, height]} />
       </mesh>
       <mesh position={[0, height * 0.5, 0.04]} material={doorGlassMat}>
         <planeGeometry args={[width - 0.28, height - 0.16]} />
       </mesh>
-      {/* Door perimeter mullions + center seam + pull handles */}
-      {[-width * 0.5, 0, width * 0.5].map((mx, idx) => (
-        <mesh key={idx} position={[mx, height * 0.5, 0.08]} material={frameMat}>
-          <boxGeometry args={[0.16, height + 0.12, 0.18]} />
-        </mesh>
-      ))}
+      {/* Door header lintel + center mullion + handles */}
       <mesh position={[0, height + 0.04, 0.08]} material={frameMat}>
         <boxGeometry args={[width + 0.3, 0.18, 0.2]} />
       </mesh>
-      {[-0.24, 0.24].map((hx, idx) => (
-        <mesh key={idx} position={[hx, 1.35, 0.14]} material={barMat}>
-          <boxGeometry args={[0.06, 0.75, 0.08]} />
-        </mesh>
-      ))}
+      <mesh position={[0, height * 0.5, 0.08]} material={barMat}>
+        <boxGeometry args={[0.14, height, 0.14]} />
+      </mesh>
       {/* Glowing entry threshold runner outside doors */}
       <mesh position={[0, 0.04, 0.55]} rotation={[-Math.PI / 2, 0, 0]} material={matWelcome}>
         <planeGeometry args={[width + 0.8, 1.1]} />
       </mesh>
       {withCanopy && (
-        <group>
-          <mesh position={[0, height + 0.35, 0.9]} material={frameMat} castShadow>
-            <boxGeometry args={[width + 1.8, 0.28, 2.0]} />
-          </mesh>
-          <mesh position={[0, height + 0.21, 1.88]} material={mat(accent, 0.35, 0.2, accent)}>
-            <boxGeometry args={[width + 1.8, 0.08, 0.08]} />
-          </mesh>
-        </group>
+        <mesh position={[0, height + 0.35, 0.9]} material={frameMat}>
+          <boxGeometry args={[width + 1.8, 0.28, 2.0]} />
+        </mesh>
       )}
     </group>
   );
@@ -420,10 +459,10 @@ function FacilityArchitecture({ fac }: { fac: CityFacilitySpec }) {
           y={2.4}
           z={frontZ - 1.5}
         />
-        <mesh position={[-6.4, 1.2, frontZ - 1.5]} material={TRIM} castShadow>
+        <mesh position={[-6.4, 1.2, frontZ - 1.5]} material={TRIM}>
           <cylinderGeometry args={[0.14, 0.14, 2.4, 8]} />
         </mesh>
-        <mesh position={[6.4, 1.2, frontZ - 1.5]} material={TRIM} castShadow>
+        <mesh position={[6.4, 1.2, frontZ - 1.5]} material={TRIM}>
           <cylinderGeometry args={[0.14, 0.14, 2.4, 8]} />
         </mesh>
       </group>
@@ -451,16 +490,16 @@ function FacilityArchitecture({ fac }: { fac: CityFacilitySpec }) {
               <boxGeometry args={[13, 0.14, 0.14]} />
             </mesh>
             {[-5.5, 5.5].map((px) => (
-              <mesh key={px} position={[px, 1.7, 2.8]} material={GOLD} castShadow>
+              <mesh key={px} position={[px, 1.7, 2.8]} material={GOLD}>
                 <cylinderGeometry args={[0.16, 0.18, 3.4, 8]} />
               </mesh>
             ))}
           </group>
         ))}
-        <mesh position={[-5.2, 2.4, frontZ - 1.5]} material={GOLD} castShadow>
+        <mesh position={[-5.2, 2.4, frontZ - 1.5]} material={GOLD}>
           <boxGeometry args={[0.35, 4.8, 0.35]} />
         </mesh>
-        <mesh position={[5.2, 2.4, frontZ - 1.5]} material={GOLD} castShadow>
+        <mesh position={[5.2, 2.4, frontZ - 1.5]} material={GOLD}>
           <boxGeometry args={[0.35, 4.8, 0.35]} />
         </mesh>
         <mesh position={[0, 4.8, frontZ - 1.5]} material={mat('#141824', 0.35, 0.4)} castShadow>
@@ -533,10 +572,44 @@ function FacilityArchitecture({ fac }: { fac: CityFacilitySpec }) {
     case 'airport-hub':
       body = (
         <group>
-          <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]} material={ASPHALT} receiveShadow>
-            <planeGeometry args={[localW, localD]} />
+          {/* Terminal 2 Plinth & Architectural Core */}
+          <mesh position={[0, h * 0.44, 0]} material={mat('#e2e8f0', 0.52, 0.15)} castShadow receiveShadow>
+            <boxGeometry args={[localW - 4, h * 0.88, localD - 4]} />
           </mesh>
-          <FacilitySign text={fac.name} bg="#0f172a" fg="#22d3ee" w={signW} h={signH} y={3.4} z={frontZ - 0.3} />
+          {/* Granite Base Plinth */}
+          <mesh position={[0, 0.55, 0]} material={TRIM} receiveShadow>
+            <boxGeometry args={[localW - 2.4, 1.1, localD - 2.4]} />
+          </mesh>
+          {/* Sculpted Wave-Shaped Roof Deck */}
+          {[-2, -1, 0, 1, 2].map((wi) => (
+            <mesh
+              key={wi}
+              position={[wi * ((localW - 2) / 5), h * 0.94 + Math.cos(wi * 0.85) * 1.15, 0]}
+              material={mat('#cbd5e1', 0.32, 0.52)}
+              castShadow
+            >
+              <boxGeometry args={[(localW + 2) / 5, 0.65, localD + 1.5]} />
+            </mesh>
+          ))}
+          {/* Illuminated Wave Crown Facade Strip */}
+          <mesh position={[0, h * 0.88, frontZ - 1.4]} material={accentMat}>
+            <boxGeometry args={[localW - 3, 0.45, 0.3]} />
+          </mesh>
+          {/* Mullioned Curtain-Wall Front */}
+          <mesh position={[0, h * 0.46, frontZ - 1.9]} material={GLASS}>
+            <planeGeometry args={[localW - 7, h * 0.62]} />
+          </mesh>
+          {Array.from({ length: 7 }, (_, i) => -localW * 0.5 + 4 + (i * (localW - 8)) / 6).map((mx) => (
+            <mesh key={mx} position={[mx, h * 0.46, frontZ - 1.82]} material={TRIM}>
+              <boxGeometry args={[0.38, h * 0.66, 0.38]} />
+            </mesh>
+          ))}
+          {/* Curbside Check-In Canopy */}
+          <mesh position={[0, 4.4, frontZ + 0.4]} material={mat('#0f172a', 0.4, 0.45)} castShadow>
+            <boxGeometry args={[localW * 0.65, 0.42, 4.8]} />
+          </mesh>
+          <IlluminatedDoorway width={7.2} height={3.8} z={frontZ - 1.78} accent={accent} withCanopy={false} />
+          <FacilitySign text="TERMINAL 2 · INTL" bg="#081424" fg="#22d3ee" w={Math.min(34, localW - 10)} h={3.2} y={h * 0.82} z={frontZ - 1.4} />
         </group>
       );
       break;
@@ -605,7 +678,7 @@ function FacilityArchitecture({ fac }: { fac: CityFacilitySpec }) {
             <boxGeometry args={[localW - 4, 0.5, localD * 0.55]} />
           </mesh>
           {[-localW * 0.34, 0, localW * 0.34].map((px) => (
-            <mesh key={px} position={[px, 2.2, -2]} material={TRIM} castShadow>
+            <mesh key={px} position={[px, 2.2, -2]} material={TRIM}>
               <cylinderGeometry args={[0.25, 0.25, 4.4, 10]} />
             </mesh>
           ))}
@@ -614,7 +687,8 @@ function FacilityArchitecture({ fac }: { fac: CityFacilitySpec }) {
       );
       break;
 
-    case 'fuel-ev-canopy':
+    case 'fuel-ev-canopy': {
+      const martFrontZ = -localD * 0.19;
       body = (
         <group>
           <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]} material={ASPHALT} receiveShadow>
@@ -628,21 +702,41 @@ function FacilityArchitecture({ fac }: { fac: CityFacilitySpec }) {
           </mesh>
           {[-7, 7].map((px) => (
             <group key={px} position={[px, 0, 2]}>
-              <mesh position={[0, 2.7, 0]} material={TRIM} castShadow>
+              <mesh position={[0, 2.7, 0]} material={TRIM}>
                 <boxGeometry args={[0.6, 5.4, 0.6]} />
               </mesh>
-              <mesh position={[2.2, 1.1, 0]} material={accentMat} castShadow>
-                <boxGeometry args={[1.1, 2.1, 0.8]} />
+              <mesh position={[2.2, 1.15, 0]} material={accentMat}>
+                <boxGeometry args={[1.15, 2.2, 0.85]} />
+              </mesh>
+              <mesh position={[2.2, 1.48, 0.44]} material={mat('#064e3b', 0.25, 0.15, '#4ade80', 1.3)}>
+                <planeGeometry args={[0.82, 0.46]} />
+              </mesh>
+              <mesh position={[2.2, 1.15, -0.44]} material={mat('#064e3b', 0.25, 0.15, '#4ade80', 1.1)}>
+                <planeGeometry args={[0.82, 0.46]} />
+              </mesh>
+              <mesh position={[1.56, 1.1, 0]} material={SLATE}>
+                <boxGeometry args={[0.14, 1.35, 0.18]} />
               </mesh>
             </group>
           ))}
           <mesh position={[0, 2.5, -localD * 0.32]} material={wallMat} castShadow receiveShadow>
             <boxGeometry args={[localW * 0.55, 5.0, localD * 0.26]} />
           </mesh>
+          <mesh position={[0, 5.08, -localD * 0.32]} material={accentMat}>
+            <boxGeometry args={[localW * 0.57, 0.36, localD * 0.28]} />
+          </mesh>
+          {[-localW * 0.16, localW * 0.16].map((wx) => (
+            <mesh key={wx} position={[wx, 2.25, martFrontZ + 0.03]} material={GLASS}>
+              <planeGeometry args={[localW * 0.14, 2.3]} />
+            </mesh>
+          ))}
+          <IlluminatedDoorway width={2.8} height={2.9} z={martFrontZ + 0.05} accent={accent} withCanopy={false} />
+          <FacilitySign text="24/7 MINI-MART & CAFE" bg="#052e16" fg="#4ade80" w={Math.min(10, localW * 0.38)} h={0.9} y={4.05} z={martFrontZ + 0.06} />
           <FacilitySign text={fac.name} bg="#0f172a" fg="#4ade80" w={signW} h={signH} y={6.2} z={2 + localD * 0.25} />
         </group>
       );
       break;
+    }
 
     case 'water-tower':
       body = (
@@ -897,6 +991,28 @@ function FacilityArchitecture({ fac }: { fac: CityFacilitySpec }) {
       break;
 
     case 'industrial-factory':
+      if (fac.subType === 'aircraft-hangar') {
+        body = (
+          <group>
+            <mesh position={[0, h * 0.42, 0]} material={mat('#cbd5e1', 0.55, 0.25)} castShadow receiveShadow>
+              <boxGeometry args={[localW - 2, h * 0.84, localD - 2]} />
+            </mesh>
+            <mesh position={[0, h * 0.88, 0]} material={mat('#0284c7', 0.4, 0.35)} castShadow>
+              <boxGeometry args={[localW, h * 0.14, localD + 0.8]} />
+            </mesh>
+            {[-localW * 0.28, 0, localW * 0.28].map((rx) => (
+              <mesh key={rx} position={[rx, h * 0.97, 0]} material={SLATE} castShadow>
+                <boxGeometry args={[localW * 0.18, 0.8, localD - 2]} />
+              </mesh>
+            ))}
+            <mesh position={[0, h * 0.38, frontZ - 0.85]} material={mat('#0f172a', 0.55, 0.35)}>
+              <boxGeometry args={[localW * 0.72, h * 0.68, 0.4]} />
+            </mesh>
+            <FacilitySign text={fac.name} bg="#0f172a" fg="#38bdf8" w={Math.min(28, localW - 10)} h={2.8} y={h * 0.82} z={frontZ - 0.6} />
+          </group>
+        );
+        break;
+      }
       body = (
         <group>
           <mesh position={[0, 5.2, 0]} material={wallMat} castShadow receiveShadow>
@@ -976,7 +1092,14 @@ function FacilityArchitecture({ fac }: { fac: CityFacilitySpec }) {
       );
       break;
 
-    case 'club-lounge':
+    case 'club-lounge': {
+      const goldTrimMat = mat('#e8c88a', 0.28, 0.82, '#f5c86b', 0.35);
+      const neonPink = mat('#ff2d95', 0.2, 0.25, '#ff2d95', 2.4);
+      const neonBlue = mat('#38bdf8', 0.2, 0.25, '#38bdf8', 2.0);
+      const bulbMat = mat('#fff3c4', 0.2, 0.1, '#ffd166', 3.2);
+      const carpetMat = mat('#6b0f1f', 0.92, 0.02);
+      const ropeMat = mat('#4a0b1d', 0.85, 0.02);
+      const bulbs = Array.from({ length: 9 }, (_, i) => -6 + i * 1.5);
       body = (
         <group>
           <mesh position={[0, h * 0.48, 0]} material={wallMat} castShadow receiveShadow>
@@ -985,13 +1108,59 @@ function FacilityArchitecture({ fac }: { fac: CityFacilitySpec }) {
           <mesh position={[0, h - 0.6, 0]} material={mat('#c026d3', 0.2, 0.2, '#e879f9', 0.8)}>
             <boxGeometry args={[localW - 1.6, 0.55, localD - 2.6]} />
           </mesh>
-          <mesh position={[0, 3.1, frontZ - 0.8]} material={mat('#7e22ce', 0.2, 0.3, '#e879f9', 0.7)}>
-            <boxGeometry args={[localW - 3.6, 0.5, 2.2]} />
+          <mesh position={[0, 4.55, frontZ + 1.3]} material={mat('#120b1c', 0.5, 0.4)} castShadow>
+            <boxGeometry args={[localW - 3.2, 0.4, 3.4]} />
           </mesh>
+          <mesh position={[0, 4.78, frontZ + 2.95]} material={goldTrimMat}>
+            <boxGeometry args={[localW - 3.0, 0.14, 0.16]} />
+          </mesh>
+          <mesh position={[0, 4.34, frontZ + 2.96]} material={neonPink}>
+            <boxGeometry args={[localW - 3.4, 0.1, 0.14]} />
+          </mesh>
+          {bulbs.map((bx) => (
+            <mesh key={`bulb-${bx}`} position={[bx, 4.18, frontZ + 3.02]} material={bulbMat}>
+              <boxGeometry args={[0.16, 0.16, 0.16]} />
+            </mesh>
+          ))}
+          <mesh position={[0, 0.05, frontZ + 3.6]} rotation={[-Math.PI / 2, 0, 0]} material={carpetMat} receiveShadow>
+            <planeGeometry args={[4.8, 7.4]} />
+          </mesh>
+          {[-2.7, 2.7].map((px) =>
+            [1.4, 4.4].map((pz) => (
+              <group key={`post-${px}-${pz}`} position={[px, 0, frontZ + pz]}>
+                <mesh position={[0, 0.55, 0]} material={goldTrimMat} castShadow>
+                  <cylinderGeometry args={[0.075, 0.075, 1.1, 10]} />
+                </mesh>
+                <mesh position={[0, 1.12, 0]} material={goldTrimMat}>
+                  <sphereGeometry args={[0.11, 12, 8]} />
+                </mesh>
+              </group>
+            )),
+          )}
+          {[-2.7, 2.7].map((px) => (
+            <mesh key={`rope-${px}`} position={[px, 0.95, frontZ + 2.9]} material={ropeMat}>
+              <boxGeometry args={[0.06, 0.06, 2.9]} />
+            </mesh>
+          ))}
+          {[-localW / 2 + 1.0, localW / 2 - 1.0].map((px, i) => (
+            <mesh key={`fin-${px}`} position={[px, h * 0.52, frontZ - 1.44]} material={i === 0 ? neonBlue : neonPink}>
+              <boxGeometry args={[0.34, h * 0.86, 0.16]} />
+            </mesh>
+          ))}
+          <mesh position={[0, 1.9, frontZ - 1.42]} material={GLASS}>
+            <boxGeometry args={[4.8, 3.6, 0.1]} />
+          </mesh>
+          {[-5.4, 5.4].map((px) => (
+            <mesh key={`spk-${px}`} position={[px, 0.85, frontZ - 1.1]} material={mat('#0b0b10', 0.4, 0.55)} castShadow>
+              <boxGeometry args={[1.1, 1.7, 0.9]} />
+            </mesh>
+          ))}
           <FacilitySign text={fac.name} bg="#090d16" fg="#f0abfc" w={signW} h={signH} y={6.5} z={frontZ - 1.3} />
+          <FacilitySign text="BOTTLE SERVICE" bg="#090d16" fg="#f5c86b" w={Math.min(localW - 6, 8)} h={1.1} y={3.35} z={frontZ - 1.28} />
         </group>
       );
       break;
+    }
 
     case 'amusement-ride':
       body = (
@@ -1037,10 +1206,16 @@ function FacilityArchitecture({ fac }: { fac: CityFacilitySpec }) {
             <boxGeometry args={[localW - 2, 0.9, localD - 2]} />
           </mesh>
           {[-localW * 0.36, 0, localW * 0.36].map((bx, i) => (
-            <mesh key={i} position={[bx, h * 0.44, 0]} material={mat('#38bdf8', 0.2, 0.4, '#06b6d4', 0.35)} castShadow>
+            <mesh key={i} position={[bx, h * 0.44, 0]} material={mat('#38bdf8', 0.2, 0.4, '#06b6d4', 0.35)}>
               <boxGeometry args={[1.4, h * 0.78, 1.4]} />
             </mesh>
           ))}
+          <mesh position={[-localW * 0.28, 2.2, -localD * 0.28]} material={wallMat} castShadow receiveShadow>
+            <boxGeometry args={[localW * 0.32, 4.4, localD * 0.3]} />
+          </mesh>
+          <group position={[-localW * 0.28, 0, -localD * 0.13 + 0.04]}>
+            <IlluminatedDoorway width={2.2} height={2.6} z={0} accent={accent} withCanopy={false} />
+          </group>
           <FacilitySign text={fac.name} bg="#083344" fg="#22d3ee" w={signW} h={signH} y={h * 0.86} z={frontZ - 0.8} />
         </group>
       );
@@ -1116,12 +1291,13 @@ function FacilityArchitecture({ fac }: { fac: CityFacilitySpec }) {
           <mesh position={[0, h * 0.48, 0]} material={wallMat} castShadow receiveShadow>
             <boxGeometry args={[localW - 0.8, h * 0.92, localD - 0.8]} />
           </mesh>
-          <mesh position={[0, h * 0.96, 0.4]} material={accentMat} castShadow>
+          <mesh position={[0, h * 0.96, 0.4]} material={accentMat}>
             <boxGeometry args={[localW, 0.45, localD + 0.8]} />
           </mesh>
-          <mesh position={[0, h * 0.5, frontZ - 0.35]} material={GLASS}>
-            <planeGeometry args={[localW - 2, h * 0.55]} />
+          <mesh position={[0, h * 0.56, frontZ - 0.35]} material={GLASS}>
+            <planeGeometry args={[localW - 2, h * 0.42]} />
           </mesh>
+          <IlluminatedDoorway width={Math.min(2.4, localW * 0.42)} height={Math.min(2.6, h * 0.65)} z={frontZ - 0.32} accent={accent} withCanopy={false} />
           <FacilitySign text={fac.name} bg="#0f172a" fg={accent} w={Math.min(localW - 0.6, 10)} h={1.2} y={h - 0.6} z={frontZ + 0.25} />
         </group>
       );
@@ -1164,10 +1340,10 @@ function FacilityArchitecture({ fac }: { fac: CityFacilitySpec }) {
                 <mesh position={[0, ly - 0.2, 0]} material={STONE} castShadow receiveShadow>
                   <boxGeometry args={[localW - 2.6, 0.4, localD - 2.6]} />
                 </mesh>
-                <mesh position={[0, ly + 0.45, (localD - 3.2) * 0.5]} material={wallMat} castShadow>
+                <mesh position={[0, ly + 0.45, (localD - 3.2) * 0.5]} material={wallMat}>
                   <boxGeometry args={[localW - 2.6, 1.0, 0.42]} />
                 </mesh>
-                <mesh position={[0, ly + 0.45, -(localD - 3.2) * 0.5]} material={wallMat} castShadow>
+                <mesh position={[0, ly + 0.45, -(localD - 3.2) * 0.5]} material={wallMat}>
                   <boxGeometry args={[localW - 2.6, 1.0, 0.42]} />
                 </mesh>
               </group>
@@ -1418,6 +1594,48 @@ function FacilityArchitecture({ fac }: { fac: CityFacilitySpec }) {
 
     case 'hotel-tower':
     case 'highrise-tower':
+      if (fac.subType === 'air-traffic-control') {
+        body = (
+          <group>
+            {/* Operations Plinth */}
+            <mesh position={[0, 3.2, 0]} material={mat('#cbd5e1', 0.65)} castShadow receiveShadow>
+              <boxGeometry args={[localW - 2, 6.4, localD - 2]} />
+            </mesh>
+            {/* Tapered Octagonal Tower Shaft */}
+            <mesh position={[0, h * 0.45, 0]} material={mat('#e2e8f0', 0.5, 0.12)} castShadow receiveShadow>
+              <cylinderGeometry args={[3.9, 5.8, h * 0.82, 12]} />
+            </mesh>
+            {/* Observation Deck Gallery Collar */}
+            <mesh position={[0, h * 0.87, 0]} material={TRIM} castShadow>
+              <cylinderGeometry args={[8.6, 5.2, 2.2, 16]} />
+            </mesh>
+            {/* 360-degree Flared Glass ATC Control Cab */}
+            <mesh position={[0, h * 0.93, 0]} material={mat('#0ea5e9', 0.14, 0.45, '#38bdf8', 0.35, 0.86)} castShadow>
+              <cylinderGeometry args={[9.4, 8.2, 5.6, 16]} />
+            </mesh>
+            {Array.from({ length: 8 }, (_, mi) => {
+              const a = (mi / 8) * Math.PI * 2;
+              return (
+                <mesh
+                  key={mi}
+                  position={[Math.cos(a) * 8.85, h * 0.93, Math.sin(a) * 8.85]}
+                  rotation={[0, -a, 0]}
+                  material={TRIM}
+                >
+                  <boxGeometry args={[0.28, 5.8, 0.28]} />
+                </mesh>
+              );
+            })}
+            {/* Roof Cap + Live Rotating Radar */}
+            <mesh position={[0, h * 0.98, 0]} material={SLATE} castShadow>
+              <cylinderGeometry args={[9.8, 9.6, 1.3, 16]} />
+            </mesh>
+            <AirTrafficRadarHead y={h * 0.995} />
+            <FacilitySign text="FREECITY ATC TOWER" bg="#071220" fg="#22d3ee" w={signW} h={signH} y={6.0} z={frontZ - 0.8} />
+          </group>
+        );
+        break;
+      }
       body = (
         <group>
           <mesh position={[0, h * 0.5, 0]} material={wallMat} castShadow receiveShadow>
@@ -1537,6 +1755,26 @@ function FacilityArchitecture({ fac }: { fac: CityFacilitySpec }) {
   );
 }
 
+export function shouldRenderFacilityAtDistance(
+  dx: number,
+  dz: number,
+  facW: number,
+  facD: number,
+  renderDistance: number,
+  introPlaying: boolean,
+  isHighlighted: boolean,
+  facH = 12,
+): boolean {
+  if (isHighlighted) return true;
+  const effectiveRange = introPlaying
+    ? Math.max(renderDistance + 220, 560)
+    : facH >= 38
+      ? renderDistance + 120
+      : Math.min(renderDistance * 0.35, 255);
+  const maxDist = effectiveRange + Math.max(facW, facD) * 0.55;
+  return dx * dx + dz * dz <= maxDist * maxDist;
+}
+
 export function CityFacilities() {
   const selectedPlaceId = useGameStore((s) => s.selectedPlaceId);
   const gpsDestinationId = useGameStore((s) => s.gpsDestinationId);
@@ -1546,10 +1784,60 @@ export function CityFacilities() {
       ? getCityPlaceById(gpsDestinationId)
       : undefined;
 
+  const facilityGroupRefs = useRef<(THREE.Group | null)[]>([]);
+  const lastCullRef = useRef({ x: 99999, z: 99999, rd: -1, intro: false, sel: '', gps: '' });
+
+  useFrame((state) => {
+    const cam = state.camera.position;
+    const st = useGameStore.getState();
+    const sel = st.selectedPlaceId ?? '';
+    const gps = st.gpsDestinationId ?? '';
+    const last = lastCullRef.current;
+    const movedSq = (cam.x - last.x) * (cam.x - last.x) + (cam.z - last.z) * (cam.z - last.z);
+    if (
+      movedSq < 625 &&
+      last.rd === st.renderDistance &&
+      last.intro === st.introPlaying &&
+      last.sel === sel &&
+      last.gps === gps
+    ) {
+      return;
+    }
+    last.x = cam.x;
+    last.z = cam.z;
+    last.rd = st.renderDistance;
+    last.intro = st.introPlaying;
+    last.sel = sel;
+    last.gps = gps;
+
+    for (let i = 0; i < CITY_FACILITIES.length; i++) {
+      const grp = facilityGroupRefs.current[i];
+      if (!grp) continue;
+      const fac = CITY_FACILITIES[i];
+      grp.visible = shouldRenderFacilityAtDistance(
+        fac.x - cam.x,
+        fac.z - cam.z,
+        fac.w,
+        fac.d,
+        st.renderDistance,
+        st.introPlaying,
+        fac.id === sel || fac.id === gps,
+        fac.h,
+      );
+    }
+  });
+
   return (
     <group>
-      {CITY_FACILITIES.map((fac) => (
-        <FacilityArchitecture key={fac.id} fac={fac} />
+      {CITY_FACILITIES.map((fac, idx) => (
+        <group
+          key={fac.id}
+          ref={(el) => {
+            facilityGroupRefs.current[idx] = el;
+          }}
+        >
+          <FacilityArchitecture fac={fac} />
+        </group>
       ))}
 
       {selectedPlace && (

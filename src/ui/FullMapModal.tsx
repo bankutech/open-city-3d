@@ -589,6 +589,16 @@ export function FullMapModal() {
             >
               Landmarks ({BUILDING_DESTINATIONS.length})
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                audioEngine.playUiConfirm();
+                fastTravelToCoords([-51, 0.35, 529], 0);
+              }}
+              className="font-mono-hud shrink-0 rounded-[2px] border border-cyan-400/50 bg-cyan-500/15 px-2 py-1 text-[10px] font-bold text-cyan-200 uppercase transition hover:bg-cyan-500/30"
+            >
+              Beach Slides & Sea
+            </button>
             {PLACE_CATEGORIES.map((cat) => (
               <button
                 key={cat.id}

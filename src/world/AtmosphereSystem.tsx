@@ -4,6 +4,7 @@ import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 import { useGameStore, type WeatherType } from '../store/useGameStore';
 import { clampDelta } from '../utils/frameDelta';
+import { livePlayer } from '../vehicles/liveMotion';
 
 export interface TimePalette {
   zenith: THREE.Color;
@@ -132,7 +133,7 @@ export const liveAtmosphere = {
   nightFactor: 0.2,
 };
 
-const SHADOW_FRUSTUM_SIZE = 220;
+const SHADOW_FRUSTUM_SIZE = 170;
 const PALETTE_HOUR_EPSILON = 0.01;
 const LIGHTNING_TINT = new THREE.Color('#c8dcff');
 const SUN_DIR = new THREE.Vector3();
@@ -140,7 +141,10 @@ const LIGHT_DIR = new THREE.Vector3();
 const CAM_DIR = new THREE.Vector3();
 
 export function AtmosphereSystem() {
-  const timeOfDay = useGameStore((s) => s.timeOfDay);
+  const dayPhase = useGameStore((s) => {
+    const h = ((s.timeOfDay % 24) + 24) % 24;
+    return h < 5.5 || h > 19.5 ? 'night' : h < 8 || h > 17.5 ? 'dusk' : 'day';
+  });
   const autoTimeCycle = useGameStore((s) => s.autoTimeCycle);
   const syncRealTime = useGameStore((s) => s.syncRealTime);
   const weather = useGameStore((s) => s.weather);
@@ -154,6 +158,7 @@ export function AtmosphereSystem() {
   const camera = useThree((s) => s.camera);
   const sunRef = useRef<THREE.DirectionalLight>(null);
   const hemiRef = useRef<THREE.HemisphereLight>(null);
+  const ambientRef = useRef<THREE.AmbientLight>(null);
   const skyMatRef = useRef<THREE.ShaderMaterial>(null);
   const lightningFlashRef = useRef(0);
 
@@ -164,7 +169,10 @@ export function AtmosphereSystem() {
   const fogScratch = useRef(new THREE.Color());
   const backgroundColor = useRef(new THREE.Color());
 
-  const palette = useMemo(() => getAtmospherePalette(timeOfDay, weather), [timeOfDay, weather]);
+  const palette = useMemo(
+    () => getAtmospherePalette(useGameStore.getState().timeOfDay, weather),
+    [dayPhase, weather],
+  );
 
   const skyShader = useMemo(
     () => ({
@@ -172,7 +180,7 @@ export function AtmosphereSystem() {
         uZenith: { value: palette.zenith.clone() },
         uMidSky: { value: palette.midSky.clone() },
         uHorizon: { value: palette.horizon.clone() },
-        uSunDir: { value: computeSunDirection(timeOfDay).clone() },
+        uSunDir: { value: computeSunDirection(useGameStore.getState().timeOfDay).clone() },
         uSunColor: { value: palette.sunColor.clone() },
         uNight: { value: palette.nightFactor },
         uWarmth: { value: palette.warmthFactor },
@@ -214,11 +222,11 @@ export function AtmosphereSystem() {
         }
         float fbm(vec2 p) {
           float v = 0.0;
-          float a = 0.5;
-          for (int i = 0; i < 4; i++) {
+          float a = 0.52;
+          for (int i = 0; i < 3; i++) {
             v += a * noise(p);
-            p *= 2.02;
-            a *= 0.5;
+            p *= 2.04;
+            a *= 0.48;
           }
           return v;
         }
@@ -248,8 +256,8 @@ export function AtmosphereSystem() {
           if (dir.y > 0.025) {
             vec2 uv = dir.xz / (dir.y + 0.17) * 0.88 + vec2(uTime * 0.007, uTime * 0.003);
             float n = fbm(uv * 1.35);
-            float n2 = fbm(uv * 2.4 - vec2(uTime * 0.004, 0.0));
-            float cloudDensity = n * 0.72 + n2 * 0.28;
+            float n2 = noise(uv * 2.4 - vec2(uTime * 0.004, 0.0));
+            float cloudDensity = n * 0.74 + n2 * 0.26;
             float cloudMask = smoothstep(0.56 - uCloudCover * 0.30, 0.84, cloudDensity) * smoothstep(0.025, 0.22, dir.y);
             vec3 litRim = mix(uHorizon * 1.15, uSunColor * 1.25, pow(sunDot, 2.6) * (0.45 + 0.55 * uWarmth));
             vec3 cloudShade = mix(uMidSky * 0.92, litRim, smoothstep(0.45, 0.78, cloudDensity) * 0.85);
@@ -275,8 +283,6 @@ export function AtmosphereSystem() {
     [],
   );
 
-  const hourNow = ((timeOfDay % 24) + 24) % 24;
-  const dayPhase = hourNow < 5.5 || hourNow > 19.5 ? 'night' : hourNow < 8 || hourNow > 17.5 ? 'dusk' : 'day';
   const envKey = `${dayPhase}-${weather === 'storm' || weather === 'heavy-rain' ? 'storm' : 'clear'}`;
   const shadowMapSize = quality === 'ULTRA' ? 1536 : quality === 'HIGH' ? 1024 : 512;
 
@@ -286,10 +292,10 @@ export function AtmosphereSystem() {
 
     if (syncRealTime) {
       timeAccRef.current += dt;
-      if (timeAccRef.current >= 0.45) {
+      if (timeAccRef.current >= 1.0) {
         const now = new Date();
         const realHours = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
-        if (Math.abs(realHours - store.timeOfDay) > 0.0005) {
+        if (Math.abs(realHours - store.timeOfDay) > 0.0002) {
           useGameStore.setState({ timeOfDay: realHours });
         }
         timeAccRef.current = 0;
@@ -298,7 +304,7 @@ export function AtmosphereSystem() {
       timeAccRef.current += dt;
       if (timeAccRef.current >= 1.0) {
         useGameStore.setState({
-          timeOfDay: (((store.timeOfDay + timeAccRef.current * 0.012) % 24) + 24) % 24,
+          timeOfDay: (((store.timeOfDay + timeAccRef.current * 0.0022 * store.gameTimeScale) % 24) + 24) % 24,
         });
         timeAccRef.current = 0;
       }
@@ -352,9 +358,9 @@ export function AtmosphereSystem() {
     liveAtmosphere.sunColor.copy(p.sunColor);
     liveAtmosphere.nightFactor = p.nightFactor;
 
-    const texel = SHADOW_FRUSTUM_SIZE / shadowMapSize;
-    let focusX = store.playerPos[0];
-    let focusZ = store.playerPos[2];
+    const texel = (SHADOW_FRUSTUM_SIZE / shadowMapSize) * 2;
+    let focusX = store.introPlaying ? camera.position.x : livePlayer.position.x;
+    let focusZ = store.introPlaying ? camera.position.z : livePlayer.position.z;
     if (store.introPlaying) {
       camera.getWorldDirection(CAM_DIR);
       focusX = camera.position.x + CAM_DIR.x * 140;
@@ -377,7 +383,11 @@ export function AtmosphereSystem() {
     if (hemiRef.current) {
       hemiRef.current.color.copy(p.hemiSky);
       hemiRef.current.groundColor.copy(p.hemiGround);
-      hemiRef.current.intensity = p.hemiIntensity + lightningFlashRef.current * 1.4;
+      hemiRef.current.intensity = p.hemiIntensity * 1.18 + lightningFlashRef.current * 1.4;
+    }
+    if (ambientRef.current) {
+      ambientRef.current.intensity = p.nightFactor > 0.5 ? 0.26 : 0.42;
+      ambientRef.current.color.copy(p.hemiSky);
     }
 
     if (skyMatRef.current) {
@@ -440,22 +450,11 @@ export function AtmosphereSystem() {
         shadow-normalBias={0.04}
       />
 
-      <ambientLight intensity={palette.nightFactor > 0.5 ? 0.14 : 0.22} color={palette.hemiSky} />
+      <ambientLight ref={ambientRef} intensity={palette.nightFactor > 0.5 ? 0.26 : 0.42} color={palette.hemiSky} />
 
       <hemisphereLight
         ref={hemiRef}
-        args={[palette.hemiSky, palette.hemiGround, palette.hemiIntensity]}
-      />
-
-      <directionalLight
-        position={[-220, 160, 280]}
-        intensity={palette.nightFactor > 0.5 ? 0.34 : 0.72}
-        color={palette.hemiSky}
-      />
-      <directionalLight
-        position={[160, 95, -280]}
-        intensity={palette.nightFactor > 0.5 ? 0.38 : 0.52}
-        color={palette.sunColor}
+        args={[palette.hemiSky, palette.hemiGround, palette.hemiIntensity * 1.18]}
       />
 
       <Environment key={envKey} frames={1} resolution={64}>

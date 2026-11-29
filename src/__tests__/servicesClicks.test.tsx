@@ -61,7 +61,7 @@ describe('clicking service buttons in the place panel', () => {
     parkCar('car-b', wash.entrance[0], wash.entrance[1] + 1);
     useServicesStore.setState({ dirt: { 'car-b': 60 } });
     openPanel(wash.id);
-    fireEvent.click(screen.getByRole('button', { name: /Car wash/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Car wash\b/i }));
     expect(useServicesStore.getState().dirt['car-b']).toBe(0);
     expect(useGameStore.getState().playerCash).toBe(488);
   });

@@ -42,6 +42,7 @@ export function SettingsMenu() {
   const timeOfDay = useGameStore((s) => s.timeOfDay);
   const autoTimeCycle = useGameStore((s) => s.autoTimeCycle);
   const syncRealTime = useGameStore((s) => s.syncRealTime);
+  const gameTimeScale = useGameStore((s) => s.gameTimeScale);
   const weather = useGameStore((s) => s.weather);
   const fps = useGameStore((s) => s.fps);
   const cameraPerspective = useGameStore((s) => s.cameraPerspective);
@@ -62,6 +63,7 @@ export function SettingsMenu() {
   const setTimeOfDay = useGameStore((s) => s.setTimeOfDay);
   const setAutoTimeCycle = useGameStore((s) => s.setAutoTimeCycle);
   const setSyncRealTime = useGameStore((s) => s.setSyncRealTime);
+  const setGameTimeScale = useGameStore((s) => s.setGameTimeScale);
   const setWeather = useGameStore((s) => s.setWeather);
   const fastTravelTo = useGameStore((s) => s.fastTravelTo);
 
@@ -266,32 +268,23 @@ export function SettingsMenu() {
                   <button
                     type="button"
                     onClick={() => {
-                      if (syncRealTime) setSyncRealTime(false);
-                      setAutoTimeCycle(!autoTimeCycle);
+                      setSyncRealTime(false);
+                      setAutoTimeCycle(true);
                     }}
-                    className={`min-h-[40px] rounded px-2.5 py-1 text-[11px] font-bold ${
-                      autoTimeCycle && !syncRealTime ? 'bg-[#ffc23a] text-[#0b1018]' : 'bg-white/10 text-slate-300'
+                    className={`min-h-[36px] rounded px-2.5 py-1 text-[11px] font-bold ${
+                      !syncRealTime ? 'bg-[#ffc23a] text-[#0b1018]' : 'bg-white/10 text-slate-300'
                     }`}
                   >
-                    Auto 24h: {autoTimeCycle && !syncRealTime ? 'ON' : 'OFF'}
+                    Game Time
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      const next = !syncRealTime;
-                      setSyncRealTime(next);
-                      if (next) {
-                        const d = new Date();
-                        useGameStore.setState({
-                          timeOfDay: d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600,
-                        });
-                      }
-                    }}
-                    className={`min-h-[40px] rounded px-2.5 py-1 text-[11px] font-bold ${
+                    onClick={() => setSyncRealTime(true)}
+                    className={`min-h-[36px] rounded px-2.5 py-1 text-[11px] font-bold ${
                       syncRealTime ? 'bg-cyan-400 text-[#0b1018]' : 'bg-white/10 text-slate-300'
                     }`}
                   >
-                    Real Clock: {syncRealTime ? 'ON' : 'OFF'}
+                    Real Time
                   </button>
                 </div>
               </div>
@@ -304,6 +297,36 @@ export function SettingsMenu() {
                 onChange={(e) => setTimeOfDay(parseFloat(e.target.value))}
                 className="w-full accent-[#ffc23a]"
               />
+              <div className="mt-2.5 grid grid-cols-5 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSyncRealTime(false);
+                    setAutoTimeCycle(false);
+                  }}
+                  className={`rounded py-1.5 text-[10px] font-bold uppercase ${
+                    !syncRealTime && !autoTimeCycle
+                      ? 'bg-[#ffc23a] text-[#0b1018]'
+                      : 'bg-white/10 text-slate-300'
+                  }`}
+                >
+                  Pause
+                </button>
+                {[0.25, 1, 3, 8].map((sp) => (
+                  <button
+                    key={sp}
+                    type="button"
+                    onClick={() => setGameTimeScale(sp)}
+                    className={`rounded py-1.5 text-[10px] font-bold uppercase ${
+                      !syncRealTime && autoTimeCycle && gameTimeScale === sp
+                        ? 'bg-[#ffc23a] text-[#0b1018]'
+                        : 'bg-white/10 text-slate-300'
+                    }`}
+                  >
+                    {sp}x
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2">

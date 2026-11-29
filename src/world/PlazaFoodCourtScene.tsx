@@ -430,10 +430,8 @@ export function PlazaFoodCourtScene({ fac }: { fac: CityFacilitySpec }) {
       </mesh>
       <mesh position={[0, 4.55, 12.6]} rotation={[Math.PI / 2, 0, 0]}>
         <planeGeometry args={[25.0, 4.8]} />
-        <meshStandardMaterial color="#fff7ed" emissive="#fef3c7" emissiveIntensity={0.65} />
+        <meshStandardMaterial color="#fff7ed" emissive="#fef3c7" emissiveIntensity={0.95} />
       </mesh>
-      <pointLight position={[-6, 3.6, 13.0]} color="#ffedd5" intensity={9} distance={14} decay={2} />
-      <pointLight position={[6, 3.6, 13.0]} color="#ffedd5" intensity={9} distance={14} decay={2} />
 
       {/* Kitchen Menu Signboard inside kitchen */}
       <mesh position={[0, 3.55, 10.42]}>

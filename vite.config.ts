@@ -8,15 +8,15 @@ function openCityDevApi(): Plugin {
     name: 'open-city-dev-api',
     apply: 'serve',
     async configureServer(server) {
-      const [{ createOpenCityApp }, { OpenCityDatabase }, { loadOrCreateSessionSecret }] =
+      const [{ createOpenCityApp }, { OpenCityDatabase }, { loadOrCreateSessionSecret, resolveRuntimeDataDir }] =
         await Promise.all([
           import('./server/app.ts'),
           import('./server/db.ts'),
           import('./server/security.ts'),
         ]);
-      const cwd = process.cwd();
-      const dbPath = process.env.OPENCITY_DB_PATH?.trim() || resolve(cwd, 'data', 'opencity.sqlite');
-      const secretPath = resolve(cwd, 'data', '.session-secret');
+      const runtimeDataDir = resolveRuntimeDataDir();
+      const dbPath = process.env.OPENCITY_DB_PATH?.trim() || resolve(runtimeDataDir, 'opencity.sqlite');
+      const secretPath = process.env.OPENCITY_SESSION_SECRET_FILE?.trim() || resolve(runtimeDataDir, '.session-secret');
       const db = new OpenCityDatabase(dbPath);
       const sessionSecret = loadOrCreateSessionSecret(secretPath);
       const apiServer = createOpenCityApp({ db, sessionSecret });

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { getSurfaceHeight } from '../config/cityLayout';
@@ -15,6 +15,8 @@ import { useServicesStore } from '../store/useServicesStore';
 
 
 function DrivableVehicleEntity({ spec, simplified }: { spec: VehicleRuntimeState; simplified: boolean }) {
+  const isOccupied = useGameStore((s) => s.activeVehicleId === spec.id);
+  const headlights = useGameStore((s) => Boolean(s.vehicles[spec.id]?.headlights));
   const groupRef = useRef<THREE.Group>(null);
   const animRef = useRef<VehicleLiveAnim>({
     steerAngle: 0,
@@ -48,19 +50,19 @@ function DrivableVehicleEntity({ spec, simplified }: { spec: VehicleRuntimeState
   }, []);
 
   useEffect(() => {
-    if (spec.occupied) {
-      posRef.current.set(...spec.position);
-      yawRef.current = spec.yaw;
-      velYawRef.current = spec.yaw;
-      speedRef.current = spec.speed;
+    const liveSpec = useGameStore.getState().vehicles[spec.id] ?? spec;
+    if (isOccupied) {
+      posRef.current.set(...liveSpec.position);
+      yawRef.current = liveSpec.yaw;
+      velYawRef.current = liveSpec.yaw;
+      speedRef.current = liveSpec.speed;
       liveActiveVehicle.activeId = spec.id;
-      liveActiveVehicle.position.set(...spec.position);
-      liveActiveVehicle.yaw = spec.yaw;
-      liveActiveVehicle.speed = spec.speed;
+      liveActiveVehicle.position.set(...liveSpec.position);
+      liveActiveVehicle.yaw = liveSpec.yaw;
+      liveActiveVehicle.speed = liveSpec.speed;
       liveActiveVehicle.steerAngle = 0;
       liveActiveVehicle.drifting = false;
     } else if (liveActiveVehicle.activeId === spec.id) {
-
       posRef.current.copy(liveActiveVehicle.position);
       yawRef.current = liveActiveVehicle.yaw;
       velYawRef.current = liveActiveVehicle.yaw;
@@ -69,8 +71,30 @@ function DrivableVehicleEntity({ spec, simplified }: { spec: VehicleRuntimeState
     steerSmoothRef.current = 0;
     suspYRef.current = posRef.current.y;
     suspVelRef.current = 0;
-    speedRef.current = spec.occupied ? spec.speed : 0;
-  }, [spec.occupied, spec.id]);
+    speedRef.current = isOccupied ? liveSpec.speed : 0;
+  }, [isOccupied, spec]);
+
+  useEffect(() => {
+    return useGameStore.subscribe((state, prevState) => {
+      const nextV = state.vehicles[spec.id];
+      const prevV = prevState.vehicles[spec.id];
+      if (!nextV || !prevV || nextV === prevV) return;
+      const d = Math.hypot(nextV.position[0] - posRef.current.x, nextV.position[2] - posRef.current.z);
+      if (d > 6) {
+        posRef.current.set(...nextV.position);
+        yawRef.current = nextV.yaw;
+        velYawRef.current = nextV.yaw;
+        speedRef.current = nextV.speed;
+        suspYRef.current = nextV.position[1];
+        if (state.activeVehicleId === spec.id) {
+          liveActiveVehicle.activeId = spec.id;
+          liveActiveVehicle.position.set(...nextV.position);
+          liveActiveVehicle.yaw = nextV.yaw;
+          liveActiveVehicle.speed = nextV.speed;
+        }
+      }
+    });
+  }, [spec.id]);
 
   useEffect(() => {
     const onDown = (e: KeyboardEvent) => {
@@ -346,7 +370,7 @@ function DrivableVehicleEntity({ spec, simplified }: { spec: VehicleRuntimeState
   });
 
   const isNightOrWet = useGameStore((s) => s.timeOfDay >= 17.8 || s.timeOfDay <= 6.2 || s.weather !== 'clear');
-  const headlightsActive = spec.occupied && (spec.headlights || isNightOrWet);
+  const headlightsActive = isOccupied && (headlights || isNightOrWet);
 
   return (
     <group ref={groupRef}>
@@ -381,12 +405,13 @@ function DrivableVehicleEntity({ spec, simplified }: { spec: VehicleRuntimeState
 }
 
 export function VehicleController() {
-  const vehicles = useGameStore((s) => s.vehicles);
+  const initialSpecs = useMemo(() => Object.values(useGameStore.getState().vehicles), []);
   const introPlaying = useGameStore((s) => s.introPlaying);
+  const activeVehicleId = useGameStore((s) => s.activeVehicleId);
   return (
     <group>
-      {Object.values(vehicles).map((v) => (
-        <DrivableVehicleEntity key={v.id} spec={v} simplified={introPlaying} />
+      {initialSpecs.map((v) => (
+        <DrivableVehicleEntity key={v.id} spec={v} simplified={introPlaying || activeVehicleId !== v.id} />
       ))}
     </group>
   );

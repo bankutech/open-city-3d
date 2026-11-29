@@ -1,4 +1,5 @@
 import { WATER_START_Z } from '../config/cityLayout';
+import type { AcousticLevel } from '../config/buildingGuide2060';
 import type { WeatherType } from '../store/useGameStore';
 import { planStationStep, type MusicStationId, type SynthVoiceNote } from './MusicComposer';
 
@@ -534,6 +535,8 @@ export class ProceduralAudioEngine {
     playerYaw?: number;
     inInterior: boolean;
     activeInteriorId?: string | null;
+    acousticLevel?: AcousticLevel;
+    nearTrafficCount?: number;
     weather: WeatherType;
     driving: boolean;
     vehicleSpeed: number;
@@ -565,33 +568,61 @@ export class ProceduralAudioEngine {
     const masterVol = finiteOr(params.masterVolume, 0.65);
     const ambienceVol = finiteOr(params.ambienceVolume, 0.7);
     const sfxVol = finiteOr(params.sfxVolume, 0.85);
+    const acoustic = params.acousticLevel ?? 'moderate';
+    // Quiet civic/medical/library spaces attenuate room ambience ~12dB (0.25x); loud clubs boost venue music presence
+    const acousticAmbienceMul = params.inInterior
+      ? acoustic === 'quiet'
+        ? 0.25
+        : acoustic === 'loud'
+          ? 1.15
+          : 0.75
+      : 1.0;
+    const acousticMusicMul = params.inInterior
+      ? acoustic === 'quiet'
+        ? 0.42
+        : acoustic === 'loud'
+          ? 1.22
+          : 0.9
+      : 1.0;
+
     this.masterGain?.gain.setTargetAtTime(
       Math.min(1.15, masterVol * 1.15),
       now,
       0.08,
     );
-    this.ambienceGain?.gain.setTargetAtTime(ambienceVol * 0.8, now, 0.1);
+    this.ambienceGain?.gain.setTargetAtTime(ambienceVol * 0.8 * acousticAmbienceMul, now, 0.12);
     this.sfxGain?.gain.setTargetAtTime(sfxVol, now, 0.1);
     this.musicGain?.gain.setTargetAtTime(
-      params.musicStation === 'off' ? 0 : this.musicVolume * 2.15,
+      params.musicStation === 'off' ? 0 : this.musicVolume * 2.15 * acousticMusicMul,
       now,
       0.18,
     );
     if (this.musicFilter) {
       const targetCutoff =
-        params.activeInteriorId === 'soundstage'
-          ? 5200
-          : params.inInterior
-            ? 2600
-            : 4000;
+        params.activeInteriorId === 'soundstage' || acoustic === 'loud'
+          ? 5400
+          : acoustic === 'quiet'
+            ? 1650
+            : params.inInterior
+              ? 2600
+              : 4000;
       this.musicFilter.frequency.setTargetAtTime(targetCutoff, now, 0.25);
     }
     this.scheduleMusicAhead();
 
-    const cityAmp = params.inInterior ? 0.02 : 0.055;
+    const nearTraffic = Math.max(0, Math.min(10, finiteOr(params.nearTrafficCount ?? 0, 0)));
+    const cityAmp = params.inInterior
+      ? acoustic === 'quiet'
+        ? 0.008
+        : 0.02
+      : 0.042 + nearTraffic * 0.007;
     this.cityLevel?.gain.setTargetAtTime(cityAmp, now, 0.25);
     if (this.cityFilter) {
-      this.cityFilter.frequency.setTargetAtTime(params.inInterior ? 130 : 280, now, 0.25);
+      this.cityFilter.frequency.setTargetAtTime(
+        params.inInterior ? 130 : 240 + nearTraffic * 24,
+        now,
+        0.25,
+      );
     }
 
     const playerZ = finiteOr(params.playerZ, 56);
@@ -742,6 +773,27 @@ export class ProceduralAudioEngine {
     osc.connect(gain).connect(this.sfxGain);
     osc.start(now);
     osc.stop(now + 0.09);
+  }
+
+  playWaterSplash(big = false) {
+    if (this.videoSilenced || this.muted) return;
+    this.resume();
+    if (!this.started || !this.ctx || !this.sfxGain || !this.noiseBuffer) return;
+    const now = this.ctx.currentTime;
+    const src = this.ctx.createBufferSource();
+    src.buffer = this.noiseBuffer;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(big ? 1150 : 880, now);
+    filter.frequency.exponentialRampToValueAtTime(220, now + (big ? 0.65 : 0.34));
+    filter.Q.value = 0.85;
+    const gain = this.ctx.createGain();
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(big ? 0.24 : 0.12, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + (big ? 0.72 : 0.36));
+    src.connect(filter).connect(gain).connect(this.sfxGain);
+    src.start(now);
+    src.stop(now + (big ? 0.75 : 0.38));
   }
 
   playConversationBlip(pan = 0, isResident = false) {

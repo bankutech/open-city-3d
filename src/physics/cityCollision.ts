@@ -226,7 +226,7 @@ export function ensureCollisionGrid() {
       stamp: 0,
     });
   }
-  // 3 Check-in & Ticket Sales Counter Desks inside the central concourse
+  // Check-in & Ticket Sales Desks + Self-Bag-Drop Kiosks inside the central concourse
   for (const [ci, cz] of [-95, -60, -25].entries()) {
     insertCollider({
       id: `west-airport-ticket-counter-${ci}`,
@@ -240,16 +240,22 @@ export function ensureCollisionGrid() {
     });
   }
 
-  insertCollider({
-    id: 'west-airport-atc-tower',
-    minX: -684,
-    maxX: -664,
-    minZ: -230,
-    maxZ: -210,
-    maxY: 72,
-    blocksCamera: false,
-    stamp: 0,
-  });
+  // Arrivals Baggage Claim Carousels (south end of central concourse, clear of aisles & gates)
+  for (const [bi, [bx, bz]] of [
+    [-708, 25],
+    [-730, 25],
+  ].entries()) {
+    insertCollider({
+      id: `west-airport-baggage-carousel-${bi}`,
+      minX: bx - 5.2,
+      maxX: bx + 5.2,
+      minZ: bz - 2.3,
+      maxZ: bz + 2.3,
+      maxY: 1.2,
+      blocksCamera: false,
+      stamp: 0,
+    });
+  }
 
   for (const [hi, hz] of [-420, -345, -270].entries()) {
     insertCollider({
@@ -264,15 +270,15 @@ export function ensureCollisionGrid() {
     });
   }
 
-  // Outer jetbridges outside central concourse remain light obstacle pylons (high ceiling clearance)
-  for (const [gi, gz] of [-165, 60].entries()) {
+  // Outer gates G1, G5, G6 grounded rotunda pylons + G2..G4 rotunda support columns
+  for (const [gi, gz] of [-165, 15, 60].entries()) {
     insertCollider({
       id: `west-airport-jetbridge-${gi}`,
-      minX: -774,
-      maxX: -746,
-      minZ: gz - 1.6,
-      maxZ: gz + 1.6,
-      maxY: 5.8,
+      minX: -772.0,
+      maxX: -770.0,
+      minZ: gz - 6.6,
+      maxZ: gz - 4.6,
+      maxY: 4.5,
       blocksCamera: false,
       stamp: 0,
     });
@@ -506,6 +512,7 @@ export function resolveWorldMovement(
   z: number,
   radius: number,
   currentY = 0,
+  allowWater = false,
 ): [number, number, boolean] {
   const onRacewayBridge = x >= 540 && x <= 616 && Math.abs(z) <= 13;
   const onRacewayPeninsula = x >= 605 && z >= -154 && z <= 214;
@@ -604,7 +611,8 @@ export function resolveWorldMovement(
   const distIsland = Math.hypot(nx - BAYVIEW_ISLAND_CENTER[0], nz - BAYVIEW_ISLAND_CENTER[1]);
   const onIsland = distIsland <= BAYVIEW_ISLAND_RADIUS - 4;
 
-  if (nz > WATER_START_Z - 3 && !onCauseway && !onIsland) {
+  const inSwimCove = allowWater && nx >= -245 && nx <= 335 && nz <= 705;
+  if (nz > WATER_START_Z - 3 && !onCauseway && !onIsland && !inSwimCove) {
     if (nz < 740 && Math.abs(nx - -300) < 16) {
 
       nx = Math.max(-309.5, Math.min(-290.5, nx));
@@ -615,8 +623,8 @@ export function resolveWorldMovement(
       nz = BAYVIEW_ISLAND_CENTER[1] + Math.sin(ang) * (BAYVIEW_ISLAND_RADIUS - 4);
       collided = true;
     } else {
-      nz = WATER_START_Z - 3;
-      collided = true;
+      nz = allowWater ? Math.min(705, nz) : WATER_START_Z - 3;
+      collided = !allowWater || nz >= 705;
     }
   }
 

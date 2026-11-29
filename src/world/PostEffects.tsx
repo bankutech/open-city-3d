@@ -30,7 +30,8 @@ export function PostEffects() {
 
   const cinemaVideoCutoutActive =
     activeInteriorId === 'grand-cinema' && cinemaScreenMode === 'feature' && cinemaCurtainsOpen;
-  if (isSoftGl || introPlaying || !reflectionsEnabled || quality === 'LOW' || cinemaVideoCutoutActive) return null;
+  // Use native WebGL MSAA + ACESFilmic directly on LOW/MEDIUM/HIGH for crisp 60+ FPS; keep EffectComposer Bloom on ULTRA only
+  if (isSoftGl || introPlaying || !reflectionsEnabled || quality !== 'ULTRA' || cinemaVideoCutoutActive) return null;
 
   return (
     <EffectComposer multisampling={0}>

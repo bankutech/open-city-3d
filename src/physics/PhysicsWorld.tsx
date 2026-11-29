@@ -87,7 +87,7 @@ export function PhysicsWorld() {
       sim.vehiclePusher.velocity.set(Math.sin(yaw) * sp, 0, Math.cos(yaw) * sp);
       sim.vehiclePusher.aabbNeedsUpdate = true;
 
-      const wakeRadiusSq = 14 * 14;
+      const wakeRadiusSq = 8 * 8;
       for (const list of [sim.cones, sim.crates, sim.barriers, sim.balls]) {
         for (const item of list) {
           const dx = item.body.position.x - vp.x;
@@ -101,7 +101,7 @@ export function PhysicsWorld() {
       sim.vehiclePusher.aabbNeedsUpdate = true;
     }
 
-    const pWakeSq = 4.5 * 4.5;
+    const pWakeSq = 4.0 * 4.0;
     for (const list of [sim.cones, sim.crates, sim.barriers, sim.balls]) {
       for (const item of list) {
         const dx = item.body.position.x - pp.x;
@@ -110,8 +110,20 @@ export function PhysicsWorld() {
       }
     }
 
-    sim.world.step(FIXED_STEP, dt, MAX_SUBSTEPS);
-    syncAll();
+    let anyAwake = false;
+    for (const list of [sim.cones, sim.crates, sim.barriers, sim.balls]) {
+      for (const item of list) {
+        if (item.body.sleepState !== Body.SLEEPING) {
+          anyAwake = true;
+          break;
+        }
+      }
+      if (anyAwake) break;
+    }
+    if (anyAwake) {
+      sim.world.step(FIXED_STEP, dt, MAX_SUBSTEPS);
+      syncAll();
+    }
   });
 
   if (activeInteriorId) return null;
@@ -119,7 +131,7 @@ export function PhysicsWorld() {
   return (
     <group visible={!introPlaying}>
 
-      <instancedMesh ref={coneRef} args={[undefined, undefined, sim.cones.length]} castShadow={!introPlaying} frustumCulled={false}>
+      <instancedMesh ref={coneRef} args={[undefined, undefined, sim.cones.length]} frustumCulled={false}>
         <coneGeometry args={[0.32, 0.85, 10]} />
         <meshStandardMaterial color="#f97316" roughness={0.55} />
       </instancedMesh>
@@ -134,7 +146,7 @@ export function PhysicsWorld() {
         <meshStandardMaterial color="#ea580c" roughness={0.7} />
       </instancedMesh>
 
-      <instancedMesh ref={ballRef} args={[undefined, undefined, sim.balls.length]} castShadow={!introPlaying} frustumCulled={false}>
+      <instancedMesh ref={ballRef} args={[undefined, undefined, sim.balls.length]} frustumCulled={false}>
         <sphereGeometry args={[0.55, 16, 12]} />
         <meshStandardMaterial roughness={0.28} metalness={0.05} />
       </instancedMesh>

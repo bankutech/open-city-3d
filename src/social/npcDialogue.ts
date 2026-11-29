@@ -1,8 +1,15 @@
 import type { DistrictId } from '../config/destinations';
 import type { WeatherType } from '../store/useGameStore';
 import { personaFor, RESIDENT_INDEX, type Mood, type Role } from './persona';
+import {
+  getCuriosityQuestion,
+  getNpcMemory,
+  getNpcNeeds,
+  getSchedulePhase,
+  summarizeTopNeed,
+} from './npcState';
 
-export type NpcDialogueChoice = 'area' | 'smalltalk' | 'bye';
+export type NpcDialogueChoice = 'area' | 'smalltalk' | 'curiosity' | 'needs' | 'bye';
 
 export interface NpcDialogueContext {
   district: DistrictId;
@@ -21,6 +28,12 @@ export interface NpcDialogueState {
   isResident: boolean;
   text: string;
   turn: number;
+  occupation?: string;
+  scheduleLabel?: string;
+  needSummary?: string;
+  meetings?: number;
+  rememberedNote?: string;
+  curiosityPrompt?: string;
 }
 
 const DISTRICT_TIPS: Record<DistrictId, string[]> = {
@@ -129,6 +142,11 @@ export function createNpcDialogue(npcIndex: number, ctx: NpcDialogueContext): Np
   const isResident = npcIndex === RESIDENT_INDEX;
   const rnd = ctx.random ?? Math.random;
   const h = ((ctx.timeOfDay % 24) + 24) % 24;
+  const mem = getNpcMemory(npcIndex);
+  const schedule = getSchedulePhase(npcIndex, h);
+  const needs = getNpcNeeds(npcIndex);
+  const needSummary = summarizeTopNeed(needs, schedule);
+  const curiosityPrompt = getCuriosityQuestion(npcIndex, ctx.district, h, ctx.weather);
 
   let text: string;
   if (isResident) {
@@ -140,6 +158,8 @@ export function createNpcDialogue(npcIndex: number, ctx: NpcDialogueContext): Np
       text = "Morning! I'm Maya — coffee's fresh if you're heading into Personal HQ or exploring the plaza.";
     } else if (h >= 18) {
       text = "Evening! I'm Maya. Long walk around Open City? Pull up a patio chair or ask about the neighborhood.";
+    } else if (mem.meetings > 0 && mem.lastTopic) {
+      text = `Welcome back! Still remember our chat about ${mem.lastTopic} — coffee's on if you want another plaza tip.`;
     } else {
       text = "Hey there! I'm Maya, the plaza barista. Need tips on what to explore around Open City?";
     }
@@ -153,7 +173,8 @@ export function createNpcDialogue(npcIndex: number, ctx: NpcDialogueContext): Np
       jogger: `Hey! I'm ${persona.name} — catching my breath for a second.`,
     };
     const wNote = rnd() < 0.35 ? weatherComment(ctx.weather, h) : null;
-    text = wNote ? `${greetings[persona.role]} ${wNote}` : greetings[persona.role];
+    const memNote = mem.meetings > 0 && mem.lastTopic ? ` Good seeing you again since we talked about ${mem.lastTopic}!` : '';
+    text = (wNote ? `${greetings[persona.role]} ${wNote}` : greetings[persona.role]) + memNote;
   }
 
   return {
@@ -164,6 +185,12 @@ export function createNpcDialogue(npcIndex: number, ctx: NpcDialogueContext): Np
     isResident,
     text: applyMood(text, persona.mood),
     turn: 0,
+    occupation: schedule.occupation,
+    scheduleLabel: schedule.goalLabel,
+    needSummary,
+    meetings: mem.meetings,
+    rememberedNote: mem.notes[mem.notes.length - 1],
+    curiosityPrompt,
   };
 }
 
@@ -174,6 +201,10 @@ export function advanceNpcDialogue(
 ): NpcDialogueState {
   const rnd = ctx.random ?? Math.random;
   const h = ((ctx.timeOfDay % 24) + 24) % 24;
+  const schedule = getSchedulePhase(current.npcIndex, h);
+  const needs = getNpcNeeds(current.npcIndex);
+  const needSummary = summarizeTopNeed(needs, schedule);
+  const curiosityPrompt = getCuriosityQuestion(current.npcIndex, ctx.district, h, ctx.weather);
   let line: string;
 
   if (choice === 'area') {
@@ -181,10 +212,14 @@ export function advanceNpcDialogue(
       line =
         ctx.tokenCount < 8
           ? `You have ${ctx.tokenCount}/8 Dev Tokens and ${ctx.visitedCount}/11 landmarks so far. Try the Ferris wheel or Open University next.`
-          : 'You found all 8 Dev Tokens! Ride the Personal HQ elevator up to Floor 30 Skydeck for the best view.';
+          : 'You found all 8 Dev Tokens! Ride the Personal HQ elevator up to Floor 144 Skydeck for the best view.';
     } else {
       line = pickLine(DISTRICT_TIPS[ctx.district] ?? DISTRICT_TIPS.downtown, current.turn, rnd);
     }
+  } else if (choice === 'curiosity') {
+    line = `${curiosityPrompt} Always fun hearing what routes visitors take across town.`;
+  } else if (choice === 'needs') {
+    line = `I work as ${schedule.occupation}. Right now (${schedule.phase} block) I'm focused on: ${schedule.goalLabel.toLowerCase()} — appetite ${needs.hunger}%, energy ${needs.energy}%, social battery ${needs.social}%.`;
   } else {
     const wNote = current.turn % 3 === 1 ? weatherComment(ctx.weather, h) : null;
     line = wNote ?? pickLine(ROLE_SMALLTALK[current.role], current.turn, rnd);
@@ -194,6 +229,10 @@ export function advanceNpcDialogue(
     ...current,
     text: applyMood(line, current.mood),
     turn: current.turn + 1,
+    occupation: schedule.occupation,
+    scheduleLabel: schedule.goalLabel,
+    needSummary,
+    curiosityPrompt,
   };
 }
 

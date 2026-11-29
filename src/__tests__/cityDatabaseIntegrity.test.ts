@@ -2,13 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { ALL_CITY_PLACES } from '../config/cityPlaces';
 import { CITY_FACILITIES } from '../config/cityPlacesData';
 
-describe('city database integrity (209 named places)', () => {
-  it('contains the expected 209 named places: 11 landmarks, 19 civic lots, 179 facilities', () => {
+describe('city database integrity (300 named places)', () => {
+  it('contains the expected 300 named places: 11 landmarks, 19 civic lots, 270 facilities', () => {
     const count = (src: string) => ALL_CITY_PLACES.filter((p) => p.source === src).length;
-    expect(ALL_CITY_PLACES).toHaveLength(209);
+    expect(ALL_CITY_PLACES).toHaveLength(300);
     expect(count('landmark')).toBe(11);
     expect(count('civic')).toBe(19);
-    expect(count('facility')).toBe(179);
+    expect(count('facility')).toBe(270);
   });
 
   it('every place ID is unique', () => {

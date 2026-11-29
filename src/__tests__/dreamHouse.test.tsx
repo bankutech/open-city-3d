@@ -44,6 +44,13 @@ import {
   clampTowerDeckPos,
   liveHelicopterPose,
 } from '../vehicles/liveMotion';
+import {
+  DREAM_HOUSE_FLOOR_LIST,
+  DREAM_HOUSE_MAX_FLOOR,
+  getAllFloorDirectories,
+  getDreamHouseFloorMeta,
+} from '../config/buildingFloors';
+import { ARCHITECTURAL_STANDARDS, isWithinRange } from '../interiors/realWorldDimensions';
 import { DreamHouseInspector } from '../ui/DreamHouseInspector';
 import { getBuildingSeats } from '../utils/seating';
 
@@ -219,5 +226,42 @@ describe('Personal Developer Dream House data, trophies, rooms, and inspector', 
     useGameStore.getState().setTowerClimb('deck', SKYWATCH_DECK_Y);
     expect(useGameStore.getState().towerClimbMode).toBe('deck');
     expect(useGameStore.getState().towerAltitude).toBe(140);
+  });
+
+  it('serves every floor 1 to 144 in Dream House lift, provides real per-building floor lists, and enforces Section 5 real-world dimensions', () => {
+    expect(DREAM_HOUSE_MAX_FLOOR).toBe(144);
+    expect(DREAM_HOUSE_FLOOR_LIST).toHaveLength(144);
+    expect(DREAM_HOUSE_FLOOR_LIST[0]).toBe(1);
+    expect(DREAM_HOUSE_FLOOR_LIST[143]).toBe(144);
+
+    for (const sampleFloor of [1, 2, 17, 25, 30, 88, 120, 144]) {
+      const meta = getDreamHouseFloorMeta(sampleFloor);
+      expect(meta.floor).toBe(sampleFloor);
+      expect(getBuildingSeats('personal-hq', sampleFloor).length).toBeGreaterThanOrEqual(3);
+      useGameStore.getState().setPersonalHqFloor(sampleFloor);
+      expect(useGameStore.getState().personalHqFloor).toBe(sampleFloor);
+    }
+
+    const dirs = getAllFloorDirectories();
+    expect(dirs.get('office--480--240')?.floors.length).toBe(22);
+    expect(dirs.get('hotel-480--480')?.floors.length).toBe(9);
+    expect(dirs.get('fac-goldcrest-hotel')?.floors.length).toBe(20);
+    expect(dirs.get('hospital--480--480')?.floors.length).toBe(4);
+    for (const [id, d] of dirs) {
+      expect(d.floors[0], `${id} ground exit floor`).toBe(1);
+    }
+
+    expect(isWithinRange(ARCHITECTURAL_STANDARDS.internalDoor.width, 0.8, 0.9)).toBe(true);
+    expect(isWithinRange(ARCHITECTURAL_STANDARDS.internalDoor.height, 2.0, 2.1)).toBe(true);
+    expect(isWithinRange(ARCHITECTURAL_STANDARDS.mainEntranceDoor.width, 1.0, 1.2)).toBe(true);
+    expect(ARCHITECTURAL_STANDARDS.corridor.width).toBeGreaterThanOrEqual(1.2);
+    expect(isWithinRange(ARCHITECTURAL_STANDARDS.stair.rise, 0.15, 0.19)).toBe(true);
+    expect(isWithinRange(ARCHITECTURAL_STANDARDS.stair.tread, 0.25, 0.28)).toBe(true);
+    expect(ARCHITECTURAL_STANDARDS.stair.handrailHeight).toBe(0.9);
+    expect(isWithinRange(ARCHITECTURAL_STANDARDS.desk.width, 1.2, 1.6)).toBe(true);
+    expect(isWithinRange(ARCHITECTURAL_STANDARDS.doubleBed.width, 1.4, 1.6)).toBe(true);
+    expect(isWithinRange(ARCHITECTURAL_STANDARDS.doubleBed.length, 1.9, 2.0)).toBe(true);
+    expect(isWithinRange(ARCHITECTURAL_STANDARDS.parkingBay.width, 2.4, 2.5)).toBe(true);
+    expect(isWithinRange(ARCHITECTURAL_STANDARDS.parkingBay.length, 4.8, 5.0)).toBe(true);
   });
 });

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import { createBirds } from '../cityLife/ambientBirds';
 import {
   getStreetLabelAt,
@@ -7,7 +8,11 @@ import {
   WEST_AIRPORT_BOUNDS,
   WEST_AIRPORT_BRIDGES,
 } from '../config/cityLayout';
+import { CITY_FACILITIES } from '../config/cityPlacesData';
 import { ensureCollisionGrid, resolveWorldMovement } from '../physics/cityCollision';
+import { computeJetbridgeSpan } from '../world/TerrainAndRoads';
+import { shouldRenderFacilityAtDistance } from '../world/CityFacilities';
+import { AirportInteriorConcourseLife, AirportLivingSystem, ArticulatedAirportPerson } from '../cityLife/AirportLivingSystem';
 
 describe('expanded city bird flocks', () => {
   it('generates abundant flocks across coast, plaza streets, parks, districts, and high V-formations', () => {
@@ -76,5 +81,59 @@ describe('airport bridge heights, coastline separation, and jet colliders', () =
     // Concourse aisle between desks and benches stays walkable
     const [, , hitAisle] = resolveWorldMovement(-710, -60, 0.55, 0.2);
     expect(hitAisle).toBe(false);
+  });
+
+  it('aligns nested jetbridge transforms to aircraft L1 doors with zero roll twist and keeps Terminal Dr & runways clear', () => {
+    const portal = [-746, 0.2, -75] as const;
+    const rotunda = [-771, 2.55, -80.6] as const;
+    const l1Door = [-796.5, 4.54, -78.71] as const;
+
+    for (const [a, b] of [
+      [portal, rotunda],
+      [rotunda, l1Door],
+    ] as const) {
+      const span = computeJetbridgeSpan(a, b);
+      // Outer yaw -> inner local-Z pitch keeps up/deck level with zero side roll
+      const yawQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), span.yaw);
+      const pitchQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), span.pitch);
+      const combined = yawQ.clone().multiply(pitchQ);
+      const halfVec = new THREE.Vector3(span.length * 0.5, 0, 0).applyQuaternion(combined);
+      const endPos = new THREE.Vector3(...span.mid).add(halfVec);
+      expect(endPos.x).toBeCloseTo(b[0], 3);
+      expect(endPos.y).toBeCloseTo(b[1], 3);
+      expect(endPos.z).toBeCloseTo(b[2], 3);
+      // Horizontal Z axis of bridge deck remains horizontal (y component === 0 -> zero lateral twist)
+      const sideVec = new THREE.Vector3(0, 0, 1).applyQuaternion(combined);
+      expect(Math.abs(sideVec.y)).toBeLessThan(1e-6);
+    }
+
+    // All airport support buildings stay west of Mega-Airport Terminal Drive curb (-670..-604) & east of runways (-930, -1060)
+    const supportIds = [
+      'fac-atc-tower',
+      'fac-aviation-hangar',
+      'fac-air-cargo-terminal',
+      'fac-airport-ground-ops',
+      'fac-airport-terminal-2',
+    ];
+    for (const id of supportIds) {
+      const fac = CITY_FACILITIES.find((f) => f.id === id)!;
+      expect(fac).toBeDefined();
+      expect(fac.x + fac.w * 0.5).toBeLessThan(-672);
+      expect(fac.x - fac.w * 0.5).toBeGreaterThan(-900);
+    }
+  });
+
+  it('culls distant low/mid-rise city facilities from Mega-Airport while keeping local airport structures and highlighted targets active', () => {
+    expect(typeof AirportLivingSystem).toBe('function');
+    expect(typeof AirportInteriorConcourseLife).toBe('function');
+    expect(typeof ArticulatedAirportPerson).toBe('function');
+
+    // Local Mega-Airport hangar (within 260m) must remain visible
+    expect(shouldRenderFacilityAtDistance(120, -210, 48, 36, 950, false, false, 18)).toBe(true);
+    // Distant East Tech Corridor low-rise shop (~920m away from airport) must cull at normal play
+    expect(shouldRenderFacilityAtDistance(900, 180, 26, 24, 950, false, false, 14)).toBe(false);
+    // Highlighted GPS/selected destination or tall skyline landmark (h >= 38m) remains visible
+    expect(shouldRenderFacilityAtDistance(900, 180, 26, 24, 950, false, true, 14)).toBe(true);
+    expect(shouldRenderFacilityAtDistance(820, 120, 44, 44, 950, false, false, 58)).toBe(true);
   });
 });

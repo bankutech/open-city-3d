@@ -21,6 +21,11 @@ import {
 import { BUILDING_DESTINATIONS, DESTINATIONS_URLS } from '../config/destinations';
 import { ALL_CITY_PLACES, getCityPlaceById } from '../config/cityPlaces';
 import { DREAM_HOUSE_ROOMS } from '../config/dreamHouseData';
+import {
+  DREAM_HOUSE_MAX_FLOOR,
+  getBuildingFloorDirectory,
+  getDreamHouseFloorMeta,
+} from '../config/buildingFloors';
 import { CINEMA_QUICK_SPOTS } from '../interiors/cinemaLayout';
 import { UNIVERSITY_FLOORS, type UniversityFloorId } from '../interiors/university/universityConfig';
 import { DISTRICT_INFO } from '../config/cityLayout';
@@ -98,10 +103,234 @@ function WeatherBadge({ weather }: { weather: WeatherType }) {
   );
 }
 
+function MobileClockButton({
+  clockOpen,
+  onToggle,
+}: {
+  clockOpen: boolean;
+  onToggle: () => void;
+}) {
+  const timeOfDay = useGameStore((s) => s.timeOfDay);
+  const { clockWithSec, label: timeLabel } = formatClock24h(timeOfDay);
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={clockOpen}
+      aria-label="Open 24-Hour Sky and Clock Controls"
+      className={`hud-arch font-mono-hud pointer-events-auto inline-flex min-h-10 items-center gap-1.5 px-2.5 text-[10px] font-semibold tracking-[0.08em] text-white transition hover:border-[#ffc23a] sm:hidden ${
+        clockOpen ? 'border-[#ffc23a]' : ''
+      }`}
+    >
+      <Sun className="h-3.5 w-3.5 text-[#ffc23a]" />
+      <span className="tabular-nums">{clockWithSec.slice(0, 5)}</span>
+      <span className="text-[#ffc23a]">{timeLabel}</span>
+    </button>
+  );
+}
+
+function DesktopClockButton({
+  clockOpen,
+  onToggle,
+}: {
+  clockOpen: boolean;
+  onToggle: () => void;
+}) {
+  const timeOfDay = useGameStore((s) => s.timeOfDay);
+  const autoTimeCycle = useGameStore((s) => s.autoTimeCycle);
+  const syncRealTime = useGameStore((s) => s.syncRealTime);
+  const gameTimeScale = useGameStore((s) => s.gameTimeScale);
+  const { clockWithSec, label: timeLabel } = formatClock24h(timeOfDay);
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-expanded={clockOpen}
+      title="Open 24-Hour Time & Sunrise/Sunset Controls (or press T)"
+      className={`hud-arch font-mono-hud hidden min-h-10 flex-col justify-center px-3 py-1.5 text-right transition hover:border-[#ffc23a] sm:flex ${
+        clockOpen ? 'border-[#ffc23a]' : ''
+      }`}
+    >
+      <div className="tabular-nums text-[11px] font-semibold tracking-[0.1em] text-white">
+        {clockWithSec} <span className="text-[#ffc23a]">{timeLabel}</span>
+      </div>
+      <div className="tabular-nums text-[9px] tracking-[0.12em] text-slate-400">
+        {syncRealTime ? 'REAL TIME · LIVE' : autoTimeCycle ? `GAME TIME · ${gameTimeScale}X` : 'GAME TIME · PAUSED'}
+      </div>
+    </button>
+  );
+}
+
+function ClockPopover() {
+  const timeOfDay = useGameStore((s) => s.timeOfDay);
+  const autoTimeCycle = useGameStore((s) => s.autoTimeCycle);
+  const syncRealTime = useGameStore((s) => s.syncRealTime);
+  const gameTimeScale = useGameStore((s) => s.gameTimeScale);
+  const setTimeOfDay = useGameStore((s) => s.setTimeOfDay);
+  const setAutoTimeCycle = useGameStore((s) => s.setAutoTimeCycle);
+  const setSyncRealTime = useGameStore((s) => s.setSyncRealTime);
+  const setGameTimeScale = useGameStore((s) => s.setGameTimeScale);
+  const { clockWithSec, label: timeLabel } = formatClock24h(timeOfDay);
+  return (
+    <aside
+      aria-label="24-Hour Sky & Time Controls"
+      className="hud-arch pointer-events-auto fixed top-[112px] right-3 left-3 z-30 border-r-2 border-r-[#ffc23a] p-3.5 sm:left-auto sm:top-[82px] sm:right-6 sm:w-80 md:top-24"
+    >
+      <div className="mb-2.5 flex items-center justify-between border-b border-white/10 pb-1.5">
+        <span className="font-mono-hud text-[10px] font-bold tracking-[0.14em] text-[#ffc23a] uppercase">
+          24H SKY &amp; SOLAR CLOCK
+        </span>
+        <span className="font-mono-hud tabular-nums text-[11px] font-bold text-white">
+          {clockWithSec} ({timeLabel})
+        </span>
+      </div>
+      <div className="mb-2 grid grid-cols-2 gap-1.5">
+        <button
+          type="button"
+          onClick={() => {
+            audioEngine.playUiConfirm();
+            setSyncRealTime(false);
+            setAutoTimeCycle(true);
+          }}
+          className={`font-mono-hud rounded-[2px] border py-1.5 text-[10px] font-bold uppercase ${
+            !syncRealTime
+              ? 'border-[#ffc23a] bg-[#ffc23a] text-[#070a10]'
+              : 'border-white/15 bg-white/5 text-slate-300'
+          }`}
+        >
+          Game Time
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            audioEngine.playUiConfirm();
+            setSyncRealTime(true);
+          }}
+          className={`font-mono-hud rounded-[2px] border py-1.5 text-[10px] font-bold uppercase ${
+            syncRealTime
+              ? 'border-cyan-400 bg-cyan-400 text-[#070a10]'
+              : 'border-white/15 bg-white/5 text-slate-300'
+          }`}
+        >
+          Real Time
+        </button>
+      </div>
+      <div className="grid grid-cols-4 gap-1.5">
+        {[
+          { label: 'Sunrise', hour: 6.25 },
+          { label: 'Noon', hour: 12.5 },
+          { label: 'Sunset', hour: 18.05 },
+          { label: 'Night', hour: 23.25 },
+        ].map((p) => (
+          <button
+            key={p.label}
+            type="button"
+            onClick={() => {
+              audioEngine.playUiConfirm();
+              setTimeOfDay(p.hour);
+            }}
+            className="font-mono-hud rounded-[2px] border border-white/15 bg-white/5 py-1.5 text-[10px] font-semibold text-white uppercase hover:border-[#ffc23a] hover:text-[#ffc23a]"
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <input
+        type="range"
+        aria-label="24-hour time slider"
+        min={0}
+        max={23.95}
+        step={0.05}
+        value={timeOfDay}
+        onChange={(e) => setTimeOfDay(parseFloat(e.target.value))}
+        className="mt-3 w-full accent-[#ffc23a]"
+      />
+      <div className="mt-2.5">
+        <div className="font-mono-hud mb-1 flex items-center justify-between text-[9px] tracking-[0.12em] text-slate-400 uppercase">
+          <span>Game Clock Speed</span>
+          <span className="text-[#ffc23a]">
+            {syncRealTime ? 'LIVE SYSTEM CLOCK' : autoTimeCycle ? `${gameTimeScale}X` : 'PAUSED'}
+          </span>
+        </div>
+        <div className="grid grid-cols-5 gap-1">
+          <button
+            type="button"
+            onClick={() => {
+              audioEngine.playUiConfirm();
+              setSyncRealTime(false);
+              setAutoTimeCycle(false);
+            }}
+            className={`font-mono-hud rounded-[2px] border py-1 text-[9px] font-bold uppercase ${
+              !syncRealTime && !autoTimeCycle
+                ? 'border-[#ffc23a] bg-[#ffc23a] text-[#070a10]'
+                : 'border-white/15 bg-white/5 text-slate-300'
+            }`}
+          >
+            Pause
+          </button>
+          {[0.25, 1, 3, 8].map((sp) => (
+            <button
+              key={sp}
+              type="button"
+              onClick={() => {
+                audioEngine.playUiConfirm();
+                setGameTimeScale(sp);
+              }}
+              className={`font-mono-hud rounded-[2px] border py-1 text-[9px] font-bold uppercase ${
+                !syncRealTime && autoTimeCycle && gameTimeScale === sp
+                  ? 'border-[#ffc23a] bg-[#ffc23a] text-[#070a10]'
+                  : 'border-white/15 bg-white/5 text-slate-300'
+              }`}
+            >
+              {sp}x
+            </button>
+          ))}
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+function VehicleSpeedBadge({ vehicleName }: { vehicleName: string }) {
+  const vehicleSpeedKmh = useGameStore((s) => s.vehicleSpeedKmh);
+  const vehicleGear = useGameStore((s) => s.vehicleGear);
+  const headlightsOn = useGameStore((s) => s.headlightsOn);
+  const speedBarPct = Math.min(100, Math.round((vehicleSpeedKmh / 160) * 100));
+  return (
+    <div className="hud-arch pointer-events-auto relative ml-auto mb-20 min-w-[210px] border-r-2 border-r-[#ffc23a] px-4 py-3 text-right md:mb-0">
+      <div className="font-mono-hud flex items-center justify-end gap-2 text-[10px] font-semibold tracking-[0.14em] text-[#ffc23a] uppercase">
+        <span>{headlightsOn ? 'LIGHTS ON' : 'LIGHTS OFF'}</span>
+        <span className="text-white/25">//</span>
+        <span>{vehicleName}</span>
+      </div>
+      <div className="mt-1 flex items-baseline justify-end gap-2">
+        <span className="font-display tabular-nums text-4xl font-bold tracking-tight text-white">
+          {vehicleSpeedKmh}
+        </span>
+        <span className="font-mono-hud text-[11px] font-semibold text-slate-400">KM/H</span>
+        <span className="font-mono-hud ml-1 border border-[#ffc23a]/50 bg-[#ffc23a]/15 px-2 py-0.5 text-xs font-bold text-[#ffc23a]">
+          {vehicleGear}
+        </span>
+      </div>
+      <div className="mt-2 h-1 w-full overflow-hidden bg-white/10">
+        <div
+          className="h-full bg-[#ffc23a] transition-[width] duration-75"
+          style={{ width: `${speedBarPct}%` }}
+        />
+      </div>
+      <div className="font-mono-hud mt-2 hidden text-[10px] tracking-[0.06em] text-slate-400 uppercase sm:block">
+        W/S DRIVE · A/D STEER · SPACE DRIFT · L LIGHTS · H HORN · R RADIO · F EXIT
+      </div>
+    </div>
+  );
+}
+
 export function HUD() {
   const [commsOpen, setCommsOpen] = useState(false);
   const [clockOpen, setClockOpen] = useState(false);
   const [roomsOpen, setRoomsOpen] = useState(false);
+  const [liftPanelOpen, setLiftPanelOpen] = useState(false);
+  const [liftBandStart, setLiftBandStart] = useState(1);
   const [promptHidden, setPromptHidden] = useState(false);
   const commsHistory = useSyncExternalStore(
     subscribeConversations,
@@ -111,15 +340,12 @@ export function HUD() {
   const introPlaying = useGameStore((s) => s.introPlaying);
   const activeInteriorId = useGameStore((s) => s.activeInteriorId);
   const personalHqFloor = useGameStore((s) => s.personalHqFloor);
+  const facilityFloor = useGameStore((s) => s.facilityFloor);
+  const rideElevatorTo = useGameStore((s) => s.rideElevatorTo);
+  const rideFacilityElevatorTo = useGameStore((s) => s.rideFacilityElevatorTo);
   const currentDistrict = useGameStore((s) => s.currentDistrict);
   const currentStreet = useGameStore((s) => s.currentStreet);
   const weather = useGameStore((s) => s.weather);
-  const timeOfDay = useGameStore((s) => s.timeOfDay);
-  const autoTimeCycle = useGameStore((s) => s.autoTimeCycle);
-  const syncRealTime = useGameStore((s) => s.syncRealTime);
-  const setTimeOfDay = useGameStore((s) => s.setTimeOfDay);
-  const setAutoTimeCycle = useGameStore((s) => s.setAutoTimeCycle);
-  const setSyncRealTime = useGameStore((s) => s.setSyncRealTime);
   const fps = useGameStore((s) => s.fps);
   const playerCash = useGameStore((s) => s.playerCash);
   const wantedLevel = useGameStore((s) => s.wantedLevel);
@@ -130,10 +356,7 @@ export function HUD() {
   const cameraPerspective = useGameStore((s) => s.cameraPerspective);
   const activePrompt = useGameStore((s) => s.activePrompt);
   const activeVehicleId = useGameStore((s) => s.activeVehicleId);
-  const vehicles = useGameStore((s) => s.vehicles);
-  const vehicleSpeedKmh = useGameStore((s) => s.vehicleSpeedKmh);
-  const vehicleGear = useGameStore((s) => s.vehicleGear);
-  const headlightsOn = useGameStore((s) => s.headlightsOn);
+  const activeVehicleName = useGameStore((s) => (s.activeVehicleId ? s.vehicles[s.activeVehicleId]?.name ?? null : null));
   const gpsDestinationId = useGameStore((s) => s.gpsDestinationId);
   const gpsDistanceMeters = useGameStore((s) => s.gpsDistanceMeters);
   const gpsEtaSeconds = useGameStore((s) => s.gpsEtaSeconds);
@@ -152,6 +375,9 @@ export function HUD() {
   const setHologramMode = useGameStore((s) => s.setHologramMode);
   const ridingFerris = useGameStore((s) => s.ridingFerris);
   const boatingActive = useGameStore((s) => s.boatingActive);
+  const swimmingActive = useGameStore((s) => s.swimmingActive);
+  const swimTubeId = useGameStore((s) => s.swimTubeId);
+  const slidingWaterSlide = useGameStore((s) => s.slidingWaterSlide);
   const helicopterActive = useGameStore((s) => s.helicopterActive);
   const helicopterAltitude = useGameStore((s) => s.helicopterAltitude);
   const helicopterSpeedKmh = useGameStore((s) => s.helicopterSpeedKmh);
@@ -164,6 +390,7 @@ export function HUD() {
   const navigateDreamHouseRoom = useGameStore((s) => s.navigateDreamHouseRoom);
   const universityFloor = useGameStore((s) => s.universityFloor);
   const universityRoomLabel = useGameStore((s) => s.universityRoomLabel);
+  const landmarkFloorLabel = useGameStore((s) => s.landmarkFloorLabel);
   const navigateUniversityRoom = useGameStore((s) => s.navigateUniversityRoom);
   const cinemaLightingMode = useGameStore((s) => s.cinemaLightingMode);
   const setCinemaLightingMode = useGameStore((s) => s.setCinemaLightingMode);
@@ -227,7 +454,13 @@ export function HUD() {
     if (introPlaying || activeInteriorId) return;
     const mapCanvas = getSatelliteCityMap();
     let raf = 0;
-    const renderMinimap = () => {
+    let lastDrawMs = 0;
+    const renderMinimap = (now = 0) => {
+      if (now - lastDrawMs < 65) {
+        raf = requestAnimationFrame(renderMinimap);
+        return;
+      }
+      lastDrawMs = now;
       const canvas = minimapRef.current;
       if (canvas) {
         const ctx = canvas.getContext('2d');
@@ -366,14 +599,11 @@ export function HUD() {
     );
   }
 
-  const { clockWithSec, label: timeLabel } = formatClock24h(timeOfDay);
   const districtMeta = DISTRICT_INFO[currentDistrict];
   const activeDest = BUILDING_DESTINATIONS.find((d) => d.id === activeInteriorId);
   const activeFacilityPlace = !activeDest && activeInteriorId ? getCityPlaceById(activeInteriorId) : undefined;
   const gpsPlace = getCityPlaceById(gpsDestinationId);
   const gpsDestLabel = gpsPlace?.landmarkDest?.signText ?? gpsPlace?.name;
-  const activeVehicle = activeVehicleId ? vehicles[activeVehicleId] : null;
-  const speedBarPct = Math.min(100, Math.round((vehicleSpeedKmh / 160) * 100));
   const stationMeta = getStationMeta(musicStation);
   const videoSilenced = isCityAudioMutedForVideo({ activeInteriorId, websiteOverlay });
   const effectiveMuted = muted || videoSilenced;
@@ -407,8 +637,8 @@ export function HUD() {
       )}
 
       <div className="pointer-events-none fixed inset-0 z-20 flex h-dvh w-screen flex-col justify-between overflow-hidden p-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-5 sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <div className="flex items-start justify-between gap-2 sm:gap-3">
-          <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5 sm:flex-initial">
+        <div className="flex flex-col-reverse items-stretch justify-between gap-1.5 sm:flex-row sm:items-start sm:gap-3">
+          <div className="flex min-w-0 max-w-[calc(100%-108px)] flex-col items-start gap-1.5 sm:flex-1 sm:max-w-none">
             <div className="hud-arch pointer-events-auto relative max-w-full border-l-2 border-l-[#ffc23a] px-2.5 py-1.5 sm:max-w-none sm:px-3.5 sm:py-2">
               <span className="pointer-events-none absolute top-0 right-0 h-1.5 w-1.5 border-t border-r border-white/30" />
               <div className="font-display truncate text-[11px] font-bold tracking-[0.06em] text-white uppercase sm:text-base sm:tracking-[0.14em]">
@@ -417,7 +647,7 @@ export function HUD() {
                     {activeDest.signText}
                     {activeDest.id === 'personal-hq' && (
                       <span className="hidden sm:inline">
-                        {` · ${personalHqFloor === 30 ? 'ROOFTOP' : personalHqFloor === 25 ? 'FL 2 LABS' : 'FL 1'}`}
+                        {` · ${personalHqFloor}F/${DREAM_HOUSE_MAX_FLOOR}F`}
                       </span>
                     )}
                   </>
@@ -431,16 +661,14 @@ export function HUD() {
                 <span className="truncate text-[#ffc23a]">
                   {activeInteriorId
                     ? activeDest?.id === 'personal-hq'
-                      ? personalHqFloor === 30
-                        ? 'ROOFTOP TERRACE'
-                        : personalHqFloor === 25
-                          ? 'FL 2 · SKILL LABS'
-                          : 'FL 1 · SHOWCASE'
+                      ? getDreamHouseFloorMeta(personalHqFloor).title
                       : activeDest?.id === 'open-university'
                         ? universityRoomLabel
-                        : activeFacilityPlace
-                          ? `${activeFacilityPlace.subTypeLabel} · ${activeFacilityPlace.categoryLabel}`
-                          : 'INTERIOR FLOOR'
+                        : activeDest
+                          ? landmarkFloorLabel
+                          : activeFacilityPlace
+                            ? `${activeFacilityPlace.subTypeLabel} · FL ${facilityFloor}/${getBuildingFloorDirectory(activeFacilityPlace).floors.length}`
+                            : 'INTERIOR FLOOR'
                     : towerClimbMode === 'climbing'
                       ? `SKYWATCH LADDER · ${towerAltitude}M`
                       : towerClimbMode === 'deck'
@@ -449,9 +677,15 @@ export function HUD() {
                           ? 'AIR-1 HELICOPTER FLIGHT'
                           : ridingFerris
                             ? 'BAYVIEW FERRIS WHEEL'
-                            : boatingActive
-                              ? 'BAYVIEW CRUISER'
-                              : currentStreet}
+                            : slidingWaterSlide
+                              ? 'BAYVIEW AQUA SLIDE'
+                              : swimTubeId
+                                ? 'SWIM TUBE · BAYVIEW SEA'
+                                : swimmingActive
+                                  ? 'SWIMMING · BAYVIEW SEA'
+                                  : boatingActive
+                                    ? 'BAYVIEW CRUISER'
+                                    : currentStreet}
                 </span>
                 {seatedLabel && (
                   <span className="inline-flex items-center gap-1 text-cyan-300">
@@ -511,22 +745,13 @@ export function HUD() {
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={() => {
+            <MobileClockButton
+              clockOpen={clockOpen}
+              onToggle={() => {
                 audioEngine.playUiConfirm();
                 setClockOpen((v) => !v);
               }}
-              aria-expanded={clockOpen}
-              aria-label="Open 24-Hour Sky and Clock Controls"
-              className={`hud-arch font-mono-hud pointer-events-auto inline-flex min-h-10 items-center gap-1.5 px-2.5 text-[10px] font-semibold tracking-[0.08em] text-white transition hover:border-[#ffc23a] sm:hidden ${
-                clockOpen ? 'border-[#ffc23a]' : ''
-              }`}
-            >
-              <Sun className="h-3.5 w-3.5 text-[#ffc23a]" />
-              <span className="tabular-nums">{clockWithSec.slice(0, 5)}</span>
-              <span className="text-[#ffc23a]">{timeLabel}</span>
-            </button>
+            />
             {activeInteriorId === 'personal-hq' && (
               <div className="pointer-events-auto md:hidden">
                 <button
@@ -673,26 +898,14 @@ export function HUD() {
             )}
           </div>
 
-          <div className="pointer-events-auto flex shrink-0 items-stretch gap-1 sm:gap-1.5">
-            <button
-              type="button"
-              onClick={() => {
+          <div className="pointer-events-auto flex shrink-0 items-stretch justify-end gap-1 sm:gap-1.5">
+            <DesktopClockButton
+              clockOpen={clockOpen}
+              onToggle={() => {
                 audioEngine.playUiConfirm();
                 setClockOpen((v) => !v);
               }}
-              aria-expanded={clockOpen}
-              title="Open 24-Hour Time & Sunrise/Sunset Controls (or press T)"
-              className={`hud-arch font-mono-hud hidden min-h-10 flex-col justify-center px-3 py-1.5 text-right transition hover:border-[#ffc23a] sm:flex ${
-                clockOpen ? 'border-[#ffc23a]' : ''
-              }`}
-            >
-              <div className="tabular-nums text-[11px] font-semibold tracking-[0.1em] text-white">
-                {clockWithSec} <span className="text-[#ffc23a]">{timeLabel}</span>
-              </div>
-              <div className="tabular-nums text-[9px] tracking-[0.12em] text-slate-400">
-                24H {syncRealTime ? 'LIVE CLOCK' : autoTimeCycle ? 'AUTO CYCLE' : 'MANUAL'}
-              </div>
-            </button>
+            />
 
             <button
               type="button"
@@ -824,89 +1037,7 @@ export function HUD() {
           </div>
         </div>
 
-        {clockOpen && (
-          <aside
-            aria-label="24-Hour Sky & Time Controls"
-            className="hud-arch pointer-events-auto fixed top-[112px] right-3 left-3 z-30 border-r-2 border-r-[#ffc23a] p-3.5 sm:left-auto sm:top-[82px] sm:right-6 sm:w-80 md:top-24"
-          >
-            <div className="mb-2.5 flex items-center justify-between border-b border-white/10 pb-1.5">
-              <span className="font-mono-hud text-[10px] font-bold tracking-[0.14em] text-[#ffc23a] uppercase">
-                24H SKY &amp; SOLAR CLOCK
-              </span>
-              <span className="font-mono-hud tabular-nums text-[11px] font-bold text-white">
-                {clockWithSec} ({timeLabel})
-              </span>
-            </div>
-            <div className="grid grid-cols-4 gap-1.5">
-              {[
-                { label: 'Sunrise', hour: 6.25 },
-                { label: 'Noon', hour: 12.5 },
-                { label: 'Sunset', hour: 18.05 },
-                { label: 'Night', hour: 23.25 },
-              ].map((p) => (
-                <button
-                  key={p.label}
-                  type="button"
-                  onClick={() => {
-                    audioEngine.playUiConfirm();
-                    setTimeOfDay(p.hour);
-                  }}
-                  className="font-mono-hud rounded-[2px] border border-white/15 bg-white/5 py-1.5 text-[10px] font-semibold text-white uppercase hover:border-[#ffc23a] hover:text-[#ffc23a]"
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
-            <input
-              type="range"
-              aria-label="24-hour time slider"
-              min={0}
-              max={23.95}
-              step={0.05}
-              value={timeOfDay}
-              onChange={(e) => setTimeOfDay(parseFloat(e.target.value))}
-              className="mt-3 w-full accent-[#ffc23a]"
-            />
-            <div className="mt-2.5 grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  audioEngine.playUiConfirm();
-                  if (syncRealTime) setSyncRealTime(false);
-                  setAutoTimeCycle(!autoTimeCycle);
-                }}
-                className={`font-mono-hud rounded-[2px] border py-1.5 text-[10px] font-bold uppercase ${
-                  autoTimeCycle && !syncRealTime
-                    ? 'border-[#ffc23a] bg-[#ffc23a] text-[#070a10]'
-                    : 'border-white/15 bg-white/5 text-slate-300'
-                }`}
-              >
-                Auto 24h: {autoTimeCycle && !syncRealTime ? 'ON' : 'OFF'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  audioEngine.playUiConfirm();
-                  const next = !syncRealTime;
-                  setSyncRealTime(next);
-                  if (next) {
-                    const d = new Date();
-                    useGameStore.setState({
-                      timeOfDay: d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600,
-                    });
-                  }
-                }}
-                className={`font-mono-hud rounded-[2px] border py-1.5 text-[10px] font-bold uppercase ${
-                  syncRealTime
-                    ? 'border-cyan-400 bg-cyan-400 text-[#070a10]'
-                    : 'border-white/15 bg-white/5 text-slate-300'
-                }`}
-              >
-                Real Clock: {syncRealTime ? 'ON' : 'OFF'}
-              </button>
-            </div>
-          </aside>
-        )}
+        {clockOpen && <ClockPopover />}
 
         {commsOpen && (
           <aside
@@ -991,10 +1122,15 @@ export function HUD() {
               <div className="font-mono-hud flex flex-wrap items-center gap-1.5 text-[10px] uppercase">
                 <span className="font-bold tracking-wider text-[#34d399]">{activeNpcDialogue.name}</span>
                 <span className="text-white/25">·</span>
-                <span className="text-slate-300">{activeNpcDialogue.role}</span>
+                <span className="text-slate-300">{activeNpcDialogue.occupation ?? activeNpcDialogue.role}</span>
                 {activeNpcDialogue.isResident && (
                   <span className="rounded-[2px] border border-[#34d399]/40 bg-[#34d399]/15 px-1.5 py-0.5 text-[9px] font-bold text-[#34d399]">
                     RESIDENT
+                  </span>
+                )}
+                {typeof activeNpcDialogue.meetings === 'number' && activeNpcDialogue.meetings > 0 && (
+                  <span className="rounded-[2px] border border-cyan-400/35 bg-cyan-500/12 px-1.5 py-0.5 text-[9px] font-semibold text-cyan-300">
+                    Met {activeNpcDialogue.meetings}×
                   </span>
                 )}
               </div>
@@ -1010,6 +1146,18 @@ export function HUD() {
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
+            {(activeNpcDialogue.needSummary || activeNpcDialogue.rememberedNote) && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[10px] text-slate-400">
+                {activeNpcDialogue.needSummary && (
+                  <span className="rounded bg-white/5 px-1.5 py-0.5 text-amber-200/90">
+                    {activeNpcDialogue.needSummary}
+                  </span>
+                )}
+                {activeNpcDialogue.rememberedNote && (
+                  <span className="truncate text-cyan-200/80">Memory: {activeNpcDialogue.rememberedNote}</span>
+                )}
+              </div>
+            )}
             <p className="mt-2 text-xs leading-relaxed text-slate-100 sm:text-[13px]">
               “{activeNpcDialogue.text}”
             </p>
@@ -1032,10 +1180,26 @@ export function HUD() {
               </button>
               <button
                 type="button"
+                onClick={() => replyToNpcInteraction('curiosity')}
+                className="font-mono-hud inline-flex min-h-[32px] items-center gap-1.5 rounded-[2px] border border-cyan-400/40 bg-cyan-500/12 px-2.5 py-1 text-[10px] font-bold text-cyan-200 uppercase transition hover:bg-cyan-500/25"
+              >
+                <span className="rounded-[2px] bg-cyan-400/20 px-1 text-cyan-100">3</span>
+                Curiosity
+              </button>
+              <button
+                type="button"
+                onClick={() => replyToNpcInteraction('needs')}
+                className="font-mono-hud inline-flex min-h-[32px] items-center gap-1.5 rounded-[2px] border border-emerald-400/40 bg-emerald-500/12 px-2.5 py-1 text-[10px] font-bold text-emerald-200 uppercase transition hover:bg-emerald-500/25"
+              >
+                <span className="rounded-[2px] bg-emerald-400/20 px-1 text-emerald-100">4</span>
+                Routine
+              </button>
+              <button
+                type="button"
                 onClick={() => replyToNpcInteraction('bye')}
                 className="font-mono-hud inline-flex min-h-[32px] items-center gap-1.5 rounded-[2px] border border-white/15 bg-white/5 px-2.5 py-1 text-[10px] font-semibold text-slate-300 uppercase transition hover:border-white/40 hover:text-white"
               >
-                <span className="rounded-[2px] bg-white/10 px-1 text-slate-300">3</span>
+                <span className="rounded-[2px] bg-white/10 px-1 text-slate-300">5</span>
                 Goodbye
               </button>
             </div>
@@ -1159,6 +1323,98 @@ export function HUD() {
                   ))}
                 </div>
               )}
+              <div className="hud-arch-strip font-mono-hud pointer-events-auto flex flex-col gap-1 border-l-2 border-l-cyan-400 px-2.5 py-1.5 text-[9px] uppercase">
+                <div className="flex flex-wrap items-center gap-1">
+                  <span className="mr-1 font-bold text-cyan-300">LIFT ({personalHqFloor}/144F):</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      audioEngine.playElevatorChime();
+                      rideElevatorTo(Math.max(1, personalHqFloor - 1));
+                    }}
+                    className="rounded-[2px] border border-white/15 bg-white/5 px-1.5 py-0.5 font-bold text-slate-200 hover:border-cyan-400"
+                  >
+                    ▼ -1F
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      audioEngine.playElevatorChime();
+                      rideElevatorTo(Math.min(144, personalHqFloor + 1));
+                    }}
+                    className="rounded-[2px] border border-white/15 bg-white/5 px-1.5 py-0.5 font-bold text-slate-200 hover:border-cyan-400"
+                  >
+                    ▲ +1F
+                  </button>
+                  {[1, 25, 30, 75, 100, 144].map((fNum) => (
+                    <button
+                      key={`ql-${fNum}`}
+                      type="button"
+                      onClick={() => {
+                        audioEngine.playElevatorChime();
+                        rideElevatorTo(fNum);
+                      }}
+                      className={`rounded-[2px] border px-1.5 py-0.5 font-bold transition ${
+                        personalHqFloor === fNum
+                          ? 'border-[#ffc23a] bg-[#ffc23a]/20 text-[#ffc23a]'
+                          : 'border-white/10 bg-black/30 text-slate-300 hover:border-cyan-400'
+                      }`}
+                    >
+                      {fNum}F
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      audioEngine.playUiConfirm();
+                      setLiftPanelOpen((v) => !v);
+                    }}
+                    className="ml-1 rounded-[2px] border border-cyan-400/50 bg-cyan-400/15 px-1.5 py-0.5 font-bold text-cyan-200 hover:bg-cyan-400/25"
+                  >
+                    {liftPanelOpen ? 'HIDE 1–144F ▲' : 'ALL FLOORS 1–144F ▾'}
+                  </button>
+                </div>
+                {liftPanelOpen && (
+                  <div className="mt-1 border-t border-white/10 pt-1.5">
+                    <div className="mb-1 flex flex-wrap gap-1">
+                      {[1, 25, 49, 73, 97, 121].map((band) => (
+                        <button
+                          key={`band-${band}`}
+                          type="button"
+                          onClick={() => setLiftBandStart(band)}
+                          className={`rounded-[2px] border px-1.5 py-0.5 text-[8px] font-bold ${
+                            liftBandStart === band
+                              ? 'border-cyan-400 bg-cyan-400/20 text-white'
+                              : 'border-white/10 bg-black/40 text-slate-400'
+                          }`}
+                        >
+                          {band}–{band + 23}F
+                        </button>
+                      ))}
+                    </div>
+                    <div className="grid grid-cols-8 gap-1">
+                      {Array.from({ length: 24 }, (_, idx) => liftBandStart + idx).map((fNum) => (
+                        <button
+                          key={`fl-${fNum}`}
+                          type="button"
+                          onClick={() => {
+                            audioEngine.playElevatorChime();
+                            rideElevatorTo(fNum);
+                            setLiftPanelOpen(false);
+                          }}
+                          className={`rounded-[2px] border py-0.5 text-[9px] font-bold transition ${
+                            personalHqFloor === fNum
+                              ? 'border-[#ffc23a] bg-[#ffc23a] text-[#070a10]'
+                              : 'border-white/10 bg-black/35 text-slate-200 hover:border-cyan-400'
+                          }`}
+                        >
+                          {fNum}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           ) : activeInteriorId === 'grand-cinema' ? (
             <div className="hidden min-w-0 max-w-[min(640px,56vw)] flex-col gap-1 md:flex">
@@ -1273,6 +1529,49 @@ export function HUD() {
                 )}
               </div>
             </div>
+          ) : activeFacilityPlace && getBuildingFloorDirectory(activeFacilityPlace).floors.length > 1 ? (
+            <div className="hidden min-w-0 max-w-[min(560px,54vw)] flex-col gap-1 md:flex">
+              <div className="hud-arch-strip font-mono-hud pointer-events-auto flex flex-wrap items-center gap-1 border-l-2 border-l-cyan-400 px-2 py-1 text-[9px] uppercase">
+                <span className="mr-1 font-bold text-cyan-300">
+                  BUILDING LIFT ({facilityFloor}/{getBuildingFloorDirectory(activeFacilityPlace).floors.length}F):
+                </span>
+                {getBuildingFloorDirectory(activeFacilityPlace)
+                  .floors.slice(0, 14)
+                  .map((fNum) => (
+                    <button
+                      key={`fac-fl-${fNum}`}
+                      type="button"
+                      onClick={() => {
+                        audioEngine.playElevatorChime();
+                        rideFacilityElevatorTo(fNum);
+                      }}
+                      className={`rounded-[2px] border px-1.5 py-0.5 text-[9px] font-bold transition ${
+                        facilityFloor === fNum
+                          ? 'border-[#ffc23a] bg-[#ffc23a]/20 text-[#ffc23a]'
+                          : 'border-white/10 bg-black/30 text-slate-300 hover:border-cyan-400'
+                      }`}
+                    >
+                      {fNum}F
+                    </button>
+                  ))}
+                {getBuildingFloorDirectory(activeFacilityPlace).floors.length > 14 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const topF =
+                        getBuildingFloorDirectory(activeFacilityPlace).floors[
+                          getBuildingFloorDirectory(activeFacilityPlace).floors.length - 1
+                        ];
+                      audioEngine.playElevatorChime();
+                      rideFacilityElevatorTo(topF);
+                    }}
+                    className="rounded-[2px] border border-white/15 bg-black/35 px-1.5 py-0.5 text-[9px] font-bold text-cyan-300 hover:border-cyan-400"
+                  >
+                    TOP ({getBuildingFloorDirectory(activeFacilityPlace).floors.length}F)
+                  </button>
+                )}
+              </div>
+            </div>
           ) : (
             <div className="hidden md:block" />
           )}
@@ -1326,32 +1625,8 @@ export function HUD() {
                 W/SPACE CLIMB UP · S/C CLIMB DOWN · SHIFT FAST · DRAG LOOK 360°
               </div>
             </div>
-          ) : activeVehicle ? (
-            <div className="hud-arch pointer-events-auto relative ml-auto mb-20 min-w-[210px] border-r-2 border-r-[#ffc23a] px-4 py-3 text-right md:mb-0">
-              <div className="font-mono-hud flex items-center justify-end gap-2 text-[10px] font-semibold tracking-[0.14em] text-[#ffc23a] uppercase">
-                <span>{headlightsOn ? 'LIGHTS ON' : 'LIGHTS OFF'}</span>
-                <span className="text-white/25">//</span>
-                <span>{activeVehicle.name}</span>
-              </div>
-              <div className="mt-1 flex items-baseline justify-end gap-2">
-                <span className="font-display tabular-nums text-4xl font-bold tracking-tight text-white">
-                  {vehicleSpeedKmh}
-                </span>
-                <span className="font-mono-hud text-[11px] font-semibold text-slate-400">KM/H</span>
-                <span className="font-mono-hud ml-1 border border-[#ffc23a]/50 bg-[#ffc23a]/15 px-2 py-0.5 text-xs font-bold text-[#ffc23a]">
-                  {vehicleGear}
-                </span>
-              </div>
-              <div className="mt-2 h-1 w-full overflow-hidden bg-white/10">
-                <div
-                  className="h-full bg-[#ffc23a] transition-[width] duration-75"
-                  style={{ width: `${speedBarPct}%` }}
-                />
-              </div>
-              <div className="font-mono-hud mt-2 hidden text-[10px] tracking-[0.06em] text-slate-400 uppercase sm:block">
-                W/S DRIVE · A/D STEER · SPACE DRIFT · L LIGHTS · H HORN · R RADIO · F EXIT
-              </div>
-            </div>
+          ) : activeVehicleId && activeVehicleName ? (
+            <VehicleSpeedBadge vehicleName={activeVehicleName} />
           ) : (
             <div className="hud-arch-strip font-mono-hud pointer-events-auto ml-auto hidden whitespace-nowrap px-2 py-1 text-[9px] tracking-[0.04em] text-slate-300 uppercase xl:px-2.5 xl:text-[9.5px] md:block">
               <span className="font-bold text-white">WASD</span> MOVE ·{' '}

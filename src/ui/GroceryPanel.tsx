@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { GROCERY_TAX_RATE, formatCents } from '../economy/groceryCatalog';
 import { findAnyProduct, getShopProducts } from '../economy/shopStock';
-import { buildReceipt } from '../economy/groceryCart';
+import { buildReceipt, DEFAULT_PRODUCT_STOCK } from '../economy/groceryCart';
 import { useGroceryStore } from '../store/useGroceryStore';
 import { useGameStore } from '../store/useGameStore';
 import { getCivicLot } from '../config/civicLots';
@@ -26,11 +26,13 @@ export function GroceryPanel() {
   const activeShopName = useGroceryStore((s) => s.activeShopName);
   const cashCents = useGroceryStore((s) => s.cashCents);
   const inventory = useGroceryStore((s) => s.inventory);
+  const shopStock = useGroceryStore((s) => s.shopStock);
   const lastError = useGroceryStore((s) => s.lastError);
   const receipts = useGroceryStore((s) => s.receipts);
   const addItem = useGroceryStore((s) => s.addItem);
   const setItemQuantity = useGroceryStore((s) => s.setItemQuantity);
   const checkoutBasket = useGroceryStore((s) => s.checkoutBasket);
+  const restockShops = useGroceryStore((s) => s.restockShops);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -78,26 +80,44 @@ export function GroceryPanel() {
         return (
         <section key={aisle} className="flex flex-col gap-1">
           <h3 className="text-xs uppercase tracking-widest text-amber-300/80">{AISLE_LABELS[aisle]}</h3>
-          {products.map((p) => (
+          {products.map((p) => {
+            const shelfStock = shopStock[activeShop]?.[p.id] ?? DEFAULT_PRODUCT_STOCK;
+            const soldOut = shelfStock <= 0;
+            const atLimit = (basket[p.id] ?? 0) >= shelfStock;
+            return (
             <div key={p.id} className="flex items-center justify-between rounded border border-white/10 px-3 py-2">
               <div>
                 <div className="text-sm">{p.name}</div>
                 <div className="text-xs text-white/50">
-                  {p.unit} · {formatCents(p.priceCents)} · owned {inventory[p.id] ?? 0}
+                  {p.unit} · {formatCents(p.priceCents)} · owned {inventory[p.id] ?? 0} ·{' '}
+                  <span className={soldOut ? 'font-semibold text-rose-300' : 'text-emerald-300/80'}>
+                    {soldOut ? 'SOLD OUT' : `${shelfStock} in stock`}
+                  </span>
                 </div>
               </div>
               <button
                 type="button"
+                disabled={soldOut || atLimit}
                 onClick={() => addItem(p.id)}
-                className="rounded border border-white/15 px-3 py-1 text-sm hover:bg-white/10"
+                className="rounded border border-white/15 px-3 py-1 text-sm hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
               >
-                Add
+                {soldOut ? 'Sold out' : 'Add'}
               </button>
             </div>
-          ))}
+            );
+          })}
         </section>
         );
       })}
+      {Object.values(shopStock[activeShop] ?? {}).some((q) => q < DEFAULT_PRODUCT_STOCK) && (
+        <button
+          type="button"
+          onClick={() => restockShops(4)}
+          className="rounded border border-cyan-400/35 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-500/20"
+        >
+          Receive Store Restock Delivery (+4 per SKU)
+        </button>
+      )}
 
       <section className="flex flex-col gap-2 border-t border-white/10 pt-3">
         <h3 className="text-xs uppercase tracking-widest text-amber-300/80">Basket</h3>
@@ -105,13 +125,14 @@ export function GroceryPanel() {
         {Object.entries(basket).map(([id, qty]) => {
           const product = findAnyProduct(id);
           if (!product) return null;
+          const shelfStock = shopStock[activeShop]?.[id] ?? DEFAULT_PRODUCT_STOCK;
           return (
             <div key={id} className="flex items-center justify-between text-sm">
               <span>{product.name}</span>
               <span className="flex items-center gap-2">
                 <button type="button" aria-label={`Remove one ${product.name}`} onClick={() => setItemQuantity(id, qty - 1)} className="rounded border border-white/15 px-2">-</button>
                 <span>{qty}</span>
-                <button type="button" aria-label={`Add one ${product.name}`} onClick={() => setItemQuantity(id, qty + 1)} className="rounded border border-white/15 px-2">+</button>
+                <button type="button" aria-label={`Add one ${product.name}`} disabled={qty >= shelfStock} onClick={() => setItemQuantity(id, qty + 1)} className="rounded border border-white/15 px-2 disabled:opacity-40">+</button>
                 <span className="w-20 text-right">{formatCents(product.priceCents * qty)}</span>
               </span>
             </div>

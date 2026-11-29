@@ -12,6 +12,7 @@ export type FacilityInteriorTheme =
   | 'hospitality'
   | 'library-museum'
   | 'entertainment'
+  | 'nightclub'
   | 'transit'
   | 'workshop'
   | 'office';
@@ -46,7 +47,10 @@ export function getFacilityInteriorTheme(
     st === 'laundry' ||
     st === 'pet-shop' ||
     st === 'courier-office' ||
-    st === 'pharmacy'
+    st === 'pharmacy' ||
+    st === 'petrol-pump' ||
+    st === 'street-shop' ||
+    st === 'local-market'
   ) {
     return 'retail';
   }
@@ -60,11 +64,31 @@ export function getFacilityInteriorTheme(
   }
   if (place.category === 'accommodation' || place.category === 'residential') return 'hospitality';
   if (st === 'library' || st === 'museum' || st === 'heritage-site') return 'library-museum';
+  if (st === 'club' || place.archKind === 'club-lounge') return 'nightclub';
   if (place.category === 'entertainment') return 'entertainment';
-  if (st === 'metro-station' || st === 'railway-station' || st === 'bus-terminal' || st === 'airport') {
+  if (
+    st === 'metro-station' ||
+    st === 'railway-station' ||
+    st === 'bus-terminal' ||
+    st === 'airport' ||
+    st === 'ferry-terminal' ||
+    st === 'water-taxi' ||
+    st === 'interstate-bus-terminal' ||
+    st === 'rest-plaza' ||
+    st === 'toll-plaza'
+  ) {
     return 'transit';
   }
-  if (st === 'garage' || st === 'car-service' || st === 'factory' || st === 'industrial-estate' || st === 'warehouse') {
+  if (
+    st === 'garage' ||
+    st === 'car-service' ||
+    st === 'car-wash' ||
+    st === 'ev-charging' ||
+    st === 'parking-building' ||
+    st === 'factory' ||
+    st === 'industrial-estate' ||
+    st === 'warehouse'
+  ) {
     return 'workshop';
   }
   return 'office';
@@ -137,6 +161,14 @@ export function getFacilityThemeSeats(theme: FacilityInteriorTheme, placeId: str
       addCouchSpots(out, `${placeId}-bench-l`, 'GALLERY BENCH', -8.0, 3.4, 'east');
       addCouchSpots(out, `${placeId}-bench-r`, 'GALLERY BENCH', 8.0, 3.4, 'west');
       break;
+    case 'nightclub':
+      [-2.6, -0.6, 1.4, 3.4].forEach((z, i) => {
+        out.push(spot(`${placeId}-barstool-${i}`, 'BAR STOOL', 9.0, z, Math.PI / 2, 8.1, z, 0.82));
+      });
+      addCouchSpots(out, `${placeId}-vip-a`, 'VIP BOOTH', -11.0, 5.4, 'east');
+      addCouchSpots(out, `${placeId}-vip-b`, 'VIP BOOTH', -11.0, 9.6, 'east');
+      addCouchSpots(out, `${placeId}-lounge`, 'LOUNGE SOFA', 4.8, 10.3, 'north');
+      break;
     case 'transit':
       addCouchSpots(out, `${placeId}-wait-l`, 'CONCOURSE BENCH', -8.2, 2.5, 'east');
       addCouchSpots(out, `${placeId}-wait-r`, 'CONCOURSE BENCH', 8.2, 2.5, 'west');
@@ -161,5 +193,6 @@ export function getFacilityThemeSeats(theme: FacilityInteriorTheme, placeId: str
 export function getFacilityCounterPosition(theme: FacilityInteriorTheme): [number, number, number] {
   if (theme === 'auto-showroom') return [0, 0, -6.8];
   if (theme === 'retail') return [0, 0, -6.4];
+  if (theme === 'nightclub') return [-4.1, 0, 8.65];
   return [0, 0, -6.2];
 }

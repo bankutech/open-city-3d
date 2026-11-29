@@ -96,11 +96,17 @@ export function getBuildingSeats(buildingId: string, floor: number): SeatSpot[] 
         makeTransformedSpot('hq25-web-chair', 'WEB STUDIO CHAIR', 18.4, -9.0, Math.PI / 2, 0, 0, 0, -0.95, 0.5),
       );
       addSofaSpots(seats, 'hq25-sofa', 'ATRIUM SOFA', 0, 3.0, Math.PI, 3.0, 1.15);
-    } else if (floor === 30) {
-      addSofaSpots(seats, 'hq30-sofa', 'SKY TERRACE SOFA', 12.5, 4.0, -Math.PI / 2, 3.4, 1.1);
+    } else if (floor === 30 || floor === 144) {
+      addSofaSpots(seats, `hq${floor}-sofa`, 'SKY TERRACE SOFA', 12.5, 4.0, -Math.PI / 2, 3.4, 1.1);
       seats.push(
-        makeTransformedSpot('hq30-chair-1', 'TERRACE LOUNGER', -13.5, 1.5, Math.PI / 2, 0, 0.08, 0, 1.08, 0.5),
-        makeTransformedSpot('hq30-chair-2', 'TERRACE LOUNGER', -13.5, 5.2, Math.PI / 2, 0, 0.08, 0, 1.08, 0.5),
+        makeTransformedSpot(`hq${floor}-chair-1`, 'TERRACE LOUNGER', -13.5, 1.5, Math.PI / 2, 0, 0.08, 0, 1.08, 0.45),
+        makeTransformedSpot(`hq${floor}-chair-2`, 'TERRACE LOUNGER', -13.5, 5.2, Math.PI / 2, 0, 0.08, 0, 1.08, 0.45),
+      );
+    } else {
+      addSofaSpots(seats, `hq${floor}-sofa`, `FL ${floor} LOUNGE SOFA`, 0, 2.8, Math.PI, 2.8, 1.1);
+      seats.push(
+        makeTransformedSpot(`hq${floor}-desk-l`, `FL ${floor} WORKSTATION`, -12.6, -4.6, 0, 0, 0, -0.95, 0, 0.45),
+        makeTransformedSpot(`hq${floor}-desk-r`, `FL ${floor} WORKSTATION`, 12.6, -4.6, Math.PI, 0, 0, 0.95, 0, 0.45),
       );
     }
     return seats;

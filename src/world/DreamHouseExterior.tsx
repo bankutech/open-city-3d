@@ -32,11 +32,19 @@ export function DreamHouseExterior({
   const textures = useMemo(() => getCityTextures(), []);
   const [ex, ez] = dest.entranceOffset;
   const facingYaw = Math.atan2(ex, ez);
+  const rootRef = useRef<THREE.Group>(null);
   const parkedChopperRef = useRef<THREE.Group>(null);
 
-  useFrame(() => {
+  useFrame(({ camera }) => {
+    const store = useGameStore.getState();
+    if (rootRef.current) {
+      const cullRange = Math.max(260, Math.min(store.renderDistance * 0.45, 340));
+      rootRef.current.visible =
+        store.introPlaying ||
+        store.helicopterActive ||
+        Math.hypot(camera.position.x - dest.position[0], camera.position.z - dest.position[2]) <= cullRange;
+    }
     if (parkedChopperRef.current) {
-      const store = useGameStore.getState();
       parkedChopperRef.current.visible = !(store.helicopterActive && liveHelicopterPose.origin === 'dreamhouse');
     }
   });
@@ -57,7 +65,7 @@ export function DreamHouseExterior({
   }, [geos]);
 
   return (
-    <group position={[dest.position[0], SIDEWALK_HEIGHT, dest.position[2]]}>
+    <group ref={rootRef} position={[dest.position[0], SIDEWALK_HEIGHT, dest.position[2]]}>
       
       <mesh position={[0, 0.06, 0]} receiveShadow>
         <boxGeometry args={[78, 0.12, 78]} />

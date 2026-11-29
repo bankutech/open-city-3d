@@ -10,7 +10,8 @@ import {
   pickCityPlaceByRay,
   placeToRouteTarget,
 } from '../config/cityPlaces';
-import { canEnterPlaceInterior, getPlaceActions } from '../config/placeActions';
+import { canEnterPlaceInterior, getPlaceActions, isRestrictedSite } from '../config/placeActions';
+import { getVenueRuntimeStatus } from '../config/citySchedule';
 import { shopForSubType } from '../economy/shopStock';
 import { getDistrictAt, getStreetLabelAt, getSurfaceHeight } from '../config/cityLayout';
 import { getCityBlueprint } from '../world/cityData';
@@ -43,6 +44,17 @@ import { audioEngine, computeStereoPan } from '../audio/AudioEngine';
 import { setSpeakCueListener } from '../social/conversationDirector';
 import { personaFor, RESIDENT_INDEX } from '../social/persona';
 import { closeNpcInteraction, replyToNpcInteraction, startNpcInteraction } from '../social/npcSession';
+import { getBuildingGuideProfile } from '../config/buildingGuide2060';
+import {
+  liveSwimState,
+  SLIDE_ENTRY_POS,
+  SWIM_COVE_BOUNDS,
+  TUBE_RACK_POS,
+  clampOceanSwimPos,
+  findNearestSwimTube,
+  isInOceanSwimZone,
+  sampleWaterSlidePose,
+} from '../world/beachWaterLogic';
 import { clampDelta } from '../utils/frameDelta';
 import { PlayerAvatar } from './PlayerAvatar';
 
@@ -70,18 +82,21 @@ function separateFromDynamicObstacles(
 
   for (const id in vehicles) {
     const v = vehicles[id];
-    if (v.occupied || Math.abs(v.position[1] - y) > OBSTACLE_MAX_Y_DELTA) continue;
+    if (v.occupied || Math.abs(v.position[0] - px) > 7 || Math.abs(v.position[2] - pz) > 7 || Math.abs(v.position[1] - y) > OBSTACLE_MAX_Y_DELTA) continue;
     [px, pz] = pushOutOfCircle(px, pz, PLAYER_RADIUS, v.position[0], v.position[2], PARKED_CAR_RADIUS);
   }
 
   for (let i = 0; i < liveTrafficPoses.length; i++) {
     const tr = liveTrafficPoses[i];
-    if (!tr.active || Math.abs(tr.y - y) > OBSTACLE_MAX_Y_DELTA) continue;
+    if (!tr.active || Math.abs(tr.x - px) > 7 || Math.abs(tr.z - pz) > 7 || Math.abs(tr.y - y) > OBSTACLE_MAX_Y_DELTA) continue;
     [px, pz] = pushOutOfCircle(px, pz, PLAYER_RADIUS, tr.x, tr.z, tr.radius);
   }
 
   for (let i = 0; i < livePedestrians.count; i++) {
-    [px, pz] = pushOutOfCircle(px, pz, PLAYER_RADIUS, livePedestrians.x[i], livePedestrians.z[i], PEDESTRIAN_RADIUS);
+    const pedX = livePedestrians.x[i];
+    const pedZ = livePedestrians.z[i];
+    if (Math.abs(pedX - px) > 3 || Math.abs(pedZ - pz) > 3) continue;
+    [px, pz] = pushOutOfCircle(px, pz, PLAYER_RADIUS, pedX, pedZ, PEDESTRIAN_RADIUS);
   }
 
   return [px, pz];
@@ -142,6 +157,8 @@ export function PlayerController() {
   const ndcRef = useRef(new THREE.Vector2());
   const gpsTimerRef = useRef(0);
   const storeSyncRef = useRef(0);
+  const promptScanTimerRef = useRef(0.2);
+  const lastPromptFoundRef = useRef<ReturnType<ReturnType<typeof useGameStore.getState>['setActivePrompt']> | null>(null);
   const lastActionTriggerRef = useRef(0);
   const lastVehicleTriggerRef = useRef(0);
   const introWasPlayingRef = useRef(introPlaying);
@@ -348,10 +365,15 @@ export function PlayerController() {
       const groceryState = useGroceryStore.getState();
       if (store.introPlaying || store.isPaused || store.isMapOpen || store.websiteOverlay || store.activeInteriorId || store.transitionLabel || groceryState.panelOpen || groceryState.infoFor) return;
 
-      if (store.activeNpcDialogue && (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3')) {
+      if (
+        store.activeNpcDialogue &&
+        (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3' || e.code === 'Digit4' || e.code === 'Digit5')
+      ) {
         e.preventDefault();
         if (e.code === 'Digit1') replyToNpcInteraction('area');
         else if (e.code === 'Digit2') replyToNpcInteraction('smalltalk');
+        else if (e.code === 'Digit3') replyToNpcInteraction('curiosity');
+        else if (e.code === 'Digit4') replyToNpcInteraction('needs');
         else replyToNpcInteraction('bye');
         return;
       }
@@ -404,6 +426,14 @@ export function PlayerController() {
         }
       }
 
+      if (code === 'KeyE' && store.activeVehicleId && !store.activeInteriorId && !store.boatingActive && !store.helicopterActive) {
+        const prompt = store.activePrompt;
+        if (prompt?.actionType === 'inspect-place') {
+          activateFacilityPrompt(prompt.targetId);
+          return;
+        }
+      }
+
       if (code === 'KeyE' && !store.activeInteriorId && !store.activeVehicleId && !store.boatingActive && !store.helicopterActive) {
         if (seatedSeatRef.current) {
           audioEngine.playUiConfirm();
@@ -432,6 +462,32 @@ export function PlayerController() {
         } else if (prompt?.actionType === 'ride-attraction' && prompt.targetId === 'ferris-wheel') {
           audioEngine.playUiConfirm();
           store.setRidingFerris(true);
+        } else if (prompt?.actionType === 'ride-attraction' && prompt.targetId === 'beach-water-slide') {
+          liveSwimState.slideIdx = (liveSwimState.slideIdx + 1) % 2;
+          liveSwimState.slideProgress = 0;
+          audioEngine.playUiConfirm();
+          store.setSlidingWaterSlide(true);
+        } else if (prompt?.actionType === 'ride-attraction' && prompt.targetId === 'grab-swim-tube') {
+          const tube = liveSwimState.tubes['tube-coral'];
+          tube.x = -62;
+          tube.z = 561;
+          tube.yaw = Math.PI;
+          posRef.current.set(tube.x, SWIM_COVE_BOUNDS.waterSurfaceY - 0.14, tube.z);
+          livePlayer.position.copy(posRef.current);
+          audioEngine.playWaterSplash(false);
+          store.setSwimTubeId('tube-coral');
+        } else if (prompt?.actionType === 'ride-attraction' && prompt.targetId.startsWith('swim-tube:')) {
+          const tId = prompt.targetId.slice('swim-tube:'.length);
+          const tube = liveSwimState.tubes[tId];
+          if (tube) {
+            posRef.current.set(tube.x, SWIM_COVE_BOUNDS.waterSurfaceY - 0.14, tube.z);
+            livePlayer.position.copy(posRef.current);
+          }
+          audioEngine.playWaterSplash(false);
+          store.setSwimTubeId(tId);
+        } else if (prompt?.actionType === 'ride-attraction' && prompt.targetId === 'exit-swim-tube') {
+          audioEngine.playWaterSplash(false);
+          store.setSwimTubeId(null);
         } else if (prompt?.actionType === 'ride-attraction' && prompt.targetId === 'helicopter-pad') {
           audioEngine.playDoorTransition();
           store.setHelicopterActive(true);
@@ -617,6 +673,17 @@ export function PlayerController() {
         : activeV
           ? activeV.speed
           : 0;
+    const interiorGuide = store.activeInteriorId ? getBuildingGuideProfile(store.activeInteriorId) : null;
+    let nearTrafficCount = 0;
+    if (!store.activeInteriorId) {
+      const px = posRef.current.x;
+      const pz = posRef.current.z;
+      for (let ti = 0; ti < liveTrafficPoses.length; ti++) {
+        const tp = liveTrafficPoses[ti];
+        if (!tp.active) continue;
+        if (Math.hypot(tp.x - px, tp.z - pz) < 48) nearTrafficCount++;
+      }
+    }
     audioEngine.updateFrame({
       muted: store.muted || isCityAudioMutedForVideo(store),
       masterVolume: store.masterVolume,
@@ -628,6 +695,8 @@ export function PlayerController() {
       playerYaw: store.introPlaying ? state.camera.rotation.y : camYawRef.current,
       inInterior: Boolean(store.activeInteriorId),
       activeInteriorId: store.activeInteriorId,
+      acousticLevel: interiorGuide?.acousticLevel,
+      nearTrafficCount,
       weather: store.weather,
       driving: Boolean(activeV),
       vehicleSpeed: liveSpeed,
@@ -737,9 +806,48 @@ export function PlayerController() {
         }
         return;
       }
+      if (store.slidingWaterSlide) {
+        audioEngine.playWaterSplash(true);
+        store.setSlidingWaterSlide(false);
+        return;
+      }
       if (store.activePrompt?.actionType === 'ride-attraction' && store.activePrompt.targetId === 'ferris-wheel') {
         audioEngine.playUiConfirm();
         store.setRidingFerris(true);
+        return;
+      }
+      if (store.activePrompt?.actionType === 'ride-attraction' && store.activePrompt.targetId === 'beach-water-slide') {
+        liveSwimState.slideIdx = (liveSwimState.slideIdx + 1) % 2;
+        liveSwimState.slideProgress = 0;
+        audioEngine.playUiConfirm();
+        store.setSlidingWaterSlide(true);
+        return;
+      }
+      if (store.activePrompt?.actionType === 'ride-attraction' && store.activePrompt.targetId === 'grab-swim-tube') {
+        const tube = liveSwimState.tubes['tube-coral'];
+        tube.x = -62;
+        tube.z = 561;
+        tube.yaw = Math.PI;
+        posRef.current.set(tube.x, SWIM_COVE_BOUNDS.waterSurfaceY - 0.14, tube.z);
+        livePlayer.position.copy(posRef.current);
+        audioEngine.playWaterSplash(false);
+        store.setSwimTubeId('tube-coral');
+        return;
+      }
+      if (store.activePrompt?.actionType === 'ride-attraction' && store.activePrompt.targetId.startsWith('swim-tube:')) {
+        const tId = store.activePrompt.targetId.slice('swim-tube:'.length);
+        const tube = liveSwimState.tubes[tId];
+        if (tube) {
+          posRef.current.set(tube.x, SWIM_COVE_BOUNDS.waterSurfaceY - 0.14, tube.z);
+          livePlayer.position.copy(posRef.current);
+        }
+        audioEngine.playWaterSplash(false);
+        store.setSwimTubeId(tId);
+        return;
+      }
+      if (store.activePrompt?.actionType === 'ride-attraction' && store.activePrompt.targetId === 'exit-swim-tube') {
+        audioEngine.playWaterSplash(false);
+        store.setSwimTubeId(null);
         return;
       }
       if (store.activePrompt?.actionType === 'ride-attraction' && store.activePrompt.targetId === 'harbor-boat') {
@@ -916,6 +1024,37 @@ export function PlayerController() {
       return;
     }
 
+    if (store.slidingWaterSlide) {
+      liveSwimState.slideProgress = Math.min(1, liveSwimState.slideProgress + dt * 0.42);
+      const pose = sampleWaterSlidePose(liveSwimState.slideIdx, liveSwimState.slideProgress);
+      posRef.current.set(pose.x, pose.y, pose.z);
+      yawRef.current = pose.yaw;
+      speedRef.current = 12;
+      groundedRef.current = true;
+      livePlayer.position.copy(posRef.current);
+      const behindX = pose.x - Math.sin(pose.yaw) * 6.2;
+      const behindZ = pose.z - Math.cos(pose.yaw) * 6.2;
+      camSmoothPos.current.lerp(tmpVec.set(behindX, pose.y + 2.7, behindZ), 1 - Math.exp(-8 * dt));
+      camera.position.copy(camSmoothPos.current);
+      camera.lookAt(pose.x + Math.sin(pose.yaw) * 4, pose.y - 0.3, pose.z + Math.cos(pose.yaw) * 4);
+      if (liveSwimState.slideProgress >= 1) {
+        audioEngine.playWaterSplash(true);
+        store.setSlidingWaterSlide(false);
+        store.setSwimmingActive(true);
+        posRef.current.set(pose.x, SWIM_COVE_BOUNDS.waterSurfaceY - 0.56, pose.z);
+        livePlayer.position.copy(posRef.current);
+      } else if (store.activePrompt?.targetId !== 'beach-water-slide-exit') {
+        store.setActivePrompt({
+          key: 'E',
+          label: 'SPLASHING DOWN AQUA SLIDE!',
+          sublabel: 'Hold on — splashing straight into the swimming sea',
+          actionType: 'ride-attraction',
+          targetId: 'beach-water-slide-exit',
+        });
+      }
+      return;
+    }
+
     if (store.boatingActive) {
       posRef.current.set(liveBoatPose.x, 1.4, liveBoatPose.z);
       yawRef.current = liveBoatPose.yaw;
@@ -968,8 +1107,8 @@ export function PlayerController() {
       }
 
       const targetFov = 60 + Math.min(9.5, Math.abs(vspeed) * 0.22);
-      if (camera instanceof THREE.PerspectiveCamera && Math.abs(camera.fov - targetFov) > 0.05) {
-        camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-6 * dt));
+      if (camera instanceof THREE.PerspectiveCamera && Math.abs(camera.fov - targetFov) > 0.15) {
+        camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-8 * dt));
         camera.updateProjectionMatrix();
       }
 
@@ -994,8 +1133,8 @@ export function PlayerController() {
       camera.position.copy(camSmoothPos.current);
       camera.lookAt(camLookSmooth.current);
     } else {
-      if (camera instanceof THREE.PerspectiveCamera && Math.abs(camera.fov - 60) > 0.05) {
-        camera.fov += (60 - camera.fov) * (1 - Math.exp(-8 * dt));
+      if (camera instanceof THREE.PerspectiveCamera && Math.abs(camera.fov - 60) > 0.15) {
+        camera.fov += (60 - camera.fov) * (1 - Math.exp(-10 * dt));
         camera.updateProjectionMatrix();
       }
 
@@ -1094,20 +1233,41 @@ export function PlayerController() {
             store.setCrouching(false);
           }
           const crouchingNow = useGameStore.getState().isCrouching;
+          const ridingTube = Boolean(store.swimTubeId);
+          const swimmingNow = store.swimmingActive;
           const targetSpeed =
-            dirLen > 0.01 ? (sprinting ? 9.4 : crouchingNow ? 2.6 : 4.5) : 0;
+            dirLen > 0.01
+              ? ridingTube
+                ? sprinting
+                  ? 9.6
+                  : 6.4
+                : swimmingNow
+                  ? sprinting
+                    ? 5.6
+                    : 3.6
+                  : sprinting
+                    ? 9.4
+                    : crouchingNow
+                      ? 2.6
+                      : 4.5
+              : 0;
 
           const targetVx = dirX * targetSpeed;
           const targetVz = dirZ * targetSpeed;
-          const accel = dirLen > 0.01 ? 11.0 : 14.0;
+          const accel = dirLen > 0.01 ? 16.0 : 20.0;
           velRef.current.x += (targetVx - velRef.current.x) * Math.min(1, dt * accel);
         velRef.current.z += (targetVz - velRef.current.z) * Math.min(1, dt * accel);
 
         if (keys.has('Space') && groundedRef.current && !store.isPaused && !store.isMapOpen) {
-          velRef.current.y = 6.6;
+          if (swimmingNow || ridingTube) {
+            velRef.current.y = 3.2;
+            audioEngine.playWaterSplash(false);
+          } else {
+            velRef.current.y = 6.6;
+          }
           groundedRef.current = false;
         }
-        velRef.current.y -= 18.5 * dt;
+        velRef.current.y -= (swimmingNow || ridingTube ? 9.5 : 18.5) * dt;
 
         const nextX = posRef.current.x + velRef.current.x * dt;
         const nextZ = posRef.current.z + velRef.current.z * dt;
@@ -1125,20 +1285,47 @@ export function PlayerController() {
             groundedRef.current = false;
           }
         } else {
-          const [wallX, wallZ] = resolveWorldMovement(nextX, nextZ, PLAYER_RADIUS, posRef.current.y);
+          const [wallX, wallZ] = resolveWorldMovement(nextX, nextZ, PLAYER_RADIUS, posRef.current.y, true);
           const [sepX, sepZ] = separateFromDynamicObstacles(wallX, wallZ, posRef.current.y, store.vehicles);
           [resolvedX, resolvedZ] =
             sepX === wallX && sepZ === wallZ
               ? [wallX, wallZ]
-              : resolveWorldMovement(sepX, sepZ, PLAYER_RADIUS, posRef.current.y);
+              : resolveWorldMovement(sepX, sepZ, PLAYER_RADIUS, posRef.current.y, true);
 
-          const groundY = getSurfaceHeight(resolvedX, resolvedZ, posRef.current.y);
-          if (nextY <= groundY) {
-            nextY = groundY;
-            velRef.current.y = 0;
-            groundedRef.current = true;
-          } else if (nextY > groundY + 0.25) {
-            groundedRef.current = false;
+          const inSeaZone = isInOceanSwimZone(resolvedX, resolvedZ, posRef.current.y);
+          if (store.swimTubeId) {
+            [resolvedX, resolvedZ] = clampOceanSwimPos(resolvedX, resolvedZ);
+            const waveBob = Math.sin(state.clock.elapsedTime * 2.2) * 0.045;
+            const floatY = SWIM_COVE_BOUNDS.waterSurfaceY - 0.14 + waveBob;
+            if (nextY <= floatY) {
+              nextY = floatY;
+              velRef.current.y = 0;
+              groundedRef.current = true;
+            }
+          } else if (inSeaZone) {
+            if (!store.swimmingActive) {
+              store.setSwimmingActive(true);
+              audioEngine.playWaterSplash(false);
+            }
+            [resolvedX, resolvedZ] = clampOceanSwimPos(resolvedX, resolvedZ);
+            const swimY = SWIM_COVE_BOUNDS.waterSurfaceY - 0.56 + Math.sin(state.clock.elapsedTime * 2.5) * 0.035;
+            if (nextY <= swimY) {
+              nextY = swimY;
+              velRef.current.y = 0;
+              groundedRef.current = true;
+            }
+          } else {
+            if (store.swimmingActive) {
+              store.setSwimmingActive(false);
+            }
+            const groundY = getSurfaceHeight(resolvedX, resolvedZ, posRef.current.y);
+            if (nextY <= groundY) {
+              nextY = groundY;
+              velRef.current.y = 0;
+              groundedRef.current = true;
+            } else if (nextY > groundY + 0.25) {
+              groundedRef.current = false;
+            }
           }
         }
 
@@ -1152,6 +1339,13 @@ export function PlayerController() {
         const horizSpeed = Math.hypot(velRef.current.x, velRef.current.z);
         speedRef.current = horizSpeed;
 
+        if (store.swimTubeId && liveSwimState.tubes[store.swimTubeId]) {
+          liveSwimState.tubes[store.swimTubeId].x = resolvedX;
+          liveSwimState.tubes[store.swimTubeId].z = resolvedZ;
+          liveSwimState.tubes[store.swimTubeId].yaw = yawRef.current;
+          liveSwimState.tubes[store.swimTubeId].speed = horizSpeed;
+        }
+
         if (store.cameraPerspective === 'first-person') {
           yawRef.current = camYawRef.current + Math.PI;
         } else if (horizSpeed > 0.45) {
@@ -1159,7 +1353,7 @@ export function PlayerController() {
           yawRef.current += normalizeAngleDiff(moveYaw, yawRef.current) * Math.min(1, dt * 11);
         }
 
-          if (horizSpeed > 0.8 && groundedRef.current) {
+          if (horizSpeed > 0.8 && groundedRef.current && !store.swimmingActive && !store.swimTubeId) {
             audioEngine.playFootstep(sprinting, false);
           }
         }
@@ -1193,24 +1387,26 @@ export function PlayerController() {
                   rawCamZ,
                 );
           const handoff = introHandoffRef.current > 0;
-          camSmoothPos.current.lerp(tmpVec.set(cx, cy, cz), Math.min(1, dt * (handoff ? 2.2 : 14)));
+          camSmoothPos.current.lerp(
+            tmpVec.set(cx, cy, cz),
+            handoff ? Math.min(1, dt * 2.2) : 1 - Math.exp(-24 * dt),
+          );
           camera.position.copy(camSmoothPos.current);
           tmpLook.set(posRef.current.x, shoulderY + 0.85, posRef.current.z);
-          if (handoff) {
-            camLookSmooth.current.lerp(tmpLook, 1 - Math.exp(-2.2 * dt));
-            camera.lookAt(camLookSmooth.current);
-          } else {
-            camera.lookAt(tmpLook);
-          }
+          camLookSmooth.current.lerp(tmpLook, handoff ? Math.min(1, dt * 2.2) : 1 - Math.exp(-26 * dt));
+          camera.lookAt(camLookSmooth.current);
         }
       }
     }
 
     if (!store.activeVehicleId) {
-      let promptFound = null;
-      let bestDist = Infinity;
-      const px = posRef.current.x;
-      const pz = posRef.current.z;
+      promptScanTimerRef.current += dt;
+      if (promptScanTimerRef.current >= 0.1 || store.activeNpcDialogue !== null) {
+        promptScanTimerRef.current = 0;
+        let promptFound = null;
+        let bestDist = Infinity;
+        const px = posRef.current.x;
+        const pz = posRef.current.z;
 
       if (seatedSeatRef.current) {
         promptFound = {
@@ -1263,12 +1459,30 @@ export function PlayerController() {
         const maxDist = place.source === 'civic' ? 5.2 : 4.8;
         if (d < maxDist && d < bestDist) {
           bestDist = d;
+          const runtimeStatus = getVenueRuntimeStatus(place, store.timeOfDay);
+          const statusTag =
+            runtimeStatus.state === 'outage'
+              ? ' [MAINTENANCE]'
+              : runtimeStatus.state === 'closed'
+                ? ' [CLOSED]'
+                : '';
+          const statusNote =
+            runtimeStatus.state !== 'open' ? ` · ${runtimeStatus.reason}` : '';
+
           if (canEnterPlaceInterior(place)) {
             promptFound = {
               key: 'E',
-              label: `ENTER ${place.name.toUpperCase()}`,
-              sublabel: `${place.subTypeLabel} · ${place.categoryLabel}`,
+              label: `ENTER ${place.name.toUpperCase()}${statusTag}`,
+              sublabel: `${place.subTypeLabel} · ${place.categoryLabel}${statusNote}`,
               actionType: 'enter-building' as const,
+              targetId: place.id,
+            };
+          } else if (isRestrictedSite(place)) {
+            promptFound = {
+              key: 'E',
+              label: `STAFF GATE · ${place.name.toUpperCase()}${statusTag}`,
+              sublabel: `Restricted municipal site · staff & contractors only${statusNote}`,
+              actionType: 'inspect-place' as const,
               targetId: place.id,
             };
           } else {
@@ -1276,18 +1490,18 @@ export function PlayerController() {
             const shopType = shopForSubType(place.subType);
             const actionLabel =
               shopType && !actions.includes('services') && !actions.includes('bank-services')
-                ? `${shopType === 'restaurant' || shopType === 'cafe' || shopType === 'bakery' || shopType === 'juice' ? 'ORDER' : 'SHOP'} · ${place.name.toUpperCase()}`
+                ? `${shopType === 'restaurant' || shopType === 'cafe' || shopType === 'bakery' || shopType === 'juice' ? 'ORDER' : 'SHOP'} · ${place.name.toUpperCase()}${statusTag}`
                 : actions.includes('bank-services')
-                  ? `ATM & BANK · ${place.name.toUpperCase()}`
+                  ? `ATM & BANK · ${place.name.toUpperCase()}${statusTag}`
                   : actions.includes('services')
-                    ? `SERVICES · ${place.name.toUpperCase()}`
+                    ? `SERVICES · ${place.name.toUpperCase()}${statusTag}`
                     : actions.includes('recreation')
-                      ? `ACTIVITY · ${place.name.toUpperCase()}`
-                      : `INSPECT ${place.name.toUpperCase()}`;
+                      ? `ACTIVITY · ${place.name.toUpperCase()}${statusTag}`
+                      : `INSPECT ${place.name.toUpperCase()}${statusTag}`;
             promptFound = {
               key: 'E',
               label: actionLabel,
-              sublabel: `${place.subTypeLabel} · ${place.categoryLabel}`,
+              sublabel: `${place.subTypeLabel} · ${place.categoryLabel}${statusNote}`,
               actionType: 'inspect-place' as const,
               targetId: place.id,
             };
@@ -1320,6 +1534,53 @@ export function PlayerController() {
           actionType: 'ride-attraction' as const,
           targetId: 'ferris-wheel',
         };
+      }
+
+      const dSlide = Math.hypot(px - SLIDE_ENTRY_POS[0], pz - SLIDE_ENTRY_POS[1]);
+      if (dSlide < 6.8 && dSlide < bestDist) {
+        bestDist = dSlide;
+        promptFound = {
+          key: 'E',
+          label: 'RIDE BAYVIEW WATER SLIDE',
+          sublabel: 'Splash straight down the beach slide into the sea!',
+          actionType: 'ride-attraction' as const,
+          targetId: 'beach-water-slide',
+        };
+      }
+
+      const dTubeStand = Math.hypot(px - TUBE_RACK_POS[0], pz - TUBE_RACK_POS[1]);
+      if (dTubeStand < 5.5 && dTubeStand < bestDist && !store.swimTubeId) {
+        bestDist = dTubeStand;
+        promptFound = {
+          key: 'E',
+          label: 'GRAB SWIM TUBE & ENTER SEA',
+          sublabel: 'Float across Bayview Ocean with inflatable tubes',
+          actionType: 'ride-attraction' as const,
+          targetId: 'grab-swim-tube',
+        };
+      }
+
+      if (store.swimTubeId) {
+        bestDist = 0;
+        promptFound = {
+          key: 'E',
+          label: 'HOP OFF SWIM TUBE (SWIM FREE)',
+          sublabel: 'WASD Paddle · Shift Kick Fast · Space Splash · E Dismount',
+          actionType: 'ride-attraction' as const,
+          targetId: 'exit-swim-tube',
+        };
+      } else {
+        const nearTube = findNearestSwimTube(px, pz, 4.4);
+        if (nearTube) {
+          bestDist = 0.5;
+          promptFound = {
+            key: 'E',
+            label: `RIDE ${nearTube.label.toUpperCase()}`,
+            sublabel: 'Floating Ocean Swim Tube · Press E to float & paddle',
+            actionType: 'ride-attraction' as const,
+            targetId: `swim-tube:${nearTube.id}`,
+          };
+        }
       }
 
         const dBoat = Math.min(
@@ -1431,30 +1692,97 @@ export function PlayerController() {
         }
       }
 
-      if (
-        promptFound?.targetId !== store.activePrompt?.targetId ||
-        promptFound?.actionType !== store.activePrompt?.actionType
-      ) {
-        store.setActivePrompt(promptFound);
+        void lastPromptFoundRef;
+        if (
+          promptFound?.targetId !== store.activePrompt?.targetId ||
+          promptFound?.actionType !== store.activePrompt?.actionType
+        ) {
+          store.setActivePrompt(promptFound);
+        }
       }
-    } else if (store.activePrompt !== null) {
-      store.setActivePrompt(null);
+    } else {
+      promptScanTimerRef.current += dt;
+      if (promptScanTimerRef.current >= 0.1) {
+        promptScanTimerRef.current = 0;
+        const veh = store.vehicles[store.activeVehicleId];
+        let vehPrompt = null;
+        if (veh) {
+          const vx = veh.position[0];
+          const vz = veh.position[2];
+          let bestDist = Infinity;
+          for (const place of ALL_CITY_PLACES) {
+            if (place.source === 'landmark') continue;
+            const st = place.subType;
+            const isDriveUpService =
+              st === 'petrol-pump' ||
+              st === 'ev-charging' ||
+              st === 'car-wash' ||
+              st === 'car-service' ||
+              st === 'garage' ||
+              st === 'fast-food';
+            if (!isDriveUpService) continue;
+            const dCenter = Math.hypot(vx - place.position[0], vz - place.position[2]);
+            const dEnt = distanceToFacilityEntrance(vx, vz, place);
+            const reach = Math.max(place.size[0], place.size[2]) * 0.56 + 4.5;
+            const d = Math.min(dCenter, dEnt);
+            if (dCenter < reach || dEnt < 7.5) {
+              if (d < bestDist) {
+                bestDist = d;
+                const actionVerb =
+                  st === 'car-wash'
+                    ? 'DRIVE-THRU CAR WASH'
+                    : st === 'ev-charging'
+                      ? 'FAST EV CHARGE'
+                      : st === 'car-service' || st === 'garage'
+                        ? 'AUTO REPAIR BAY'
+                        : st === 'fast-food'
+                          ? 'DRIVE-THRU ORDER'
+                          : 'REFUEL VEHICLE';
+                vehPrompt = {
+                  key: 'E',
+                  label: `${actionVerb} · ${place.name.toUpperCase()}`,
+                  sublabel: `Press E in vehicle · Or F to exit & enter ${place.subType === 'petrol-pump' ? 'Mini-Mart' : 'Building'}`,
+                  actionType: 'inspect-place' as const,
+                  targetId: place.id,
+                };
+              }
+            }
+          }
+        }
+        if (
+          vehPrompt?.targetId !== store.activePrompt?.targetId ||
+          vehPrompt?.actionType !== store.activePrompt?.actionType
+        ) {
+          store.setActivePrompt(vehPrompt);
+        }
+      }
     }
 
     storeSyncRef.current += dt;
-    if (storeSyncRef.current > 0.1) {
+    if (storeSyncRef.current > 0.14) {
       storeSyncRef.current = 0;
-      const district = getDistrictAt(posRef.current.x, posRef.current.z);
-      const street = getStreetLabelAt(posRef.current.x, posRef.current.z);
-      store.setPlayerPose(
-        [posRef.current.x, posRef.current.y, posRef.current.z],
-        yawRef.current,
-        speedRef.current,
-        groundedRef.current,
-        district,
-        street,
-      );
-      store.setCameraAngles(camYawRef.current, camPitchRef.current, camZoomRef.current);
+      const px = posRef.current.x;
+      const py = posRef.current.y;
+      const pz = posRef.current.z;
+      const prevPose = store.playerPos;
+      if (
+        Math.abs(px - prevPose[0]) > 0.16 ||
+        Math.abs(py - prevPose[1]) > 0.16 ||
+        Math.abs(pz - prevPose[2]) > 0.16 ||
+        Math.abs(speedRef.current - store.playerSpeed) > 0.25 ||
+        Math.abs(yawRef.current - store.playerYaw) > 0.05
+      ) {
+        const district = getDistrictAt(px, pz);
+        const street = getStreetLabelAt(px, pz);
+        store.setPlayerPose(
+          [px, py, pz],
+          yawRef.current,
+          speedRef.current,
+          groundedRef.current,
+          district,
+          street,
+        );
+      }
     }
 
     gpsTimerRef.current += dt;

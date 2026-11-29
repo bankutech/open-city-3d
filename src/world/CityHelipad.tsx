@@ -371,6 +371,7 @@ export function DeveloperHelicopterMesh({
 export function CityHelipadSystem() {
   const helicopterActive = useGameStore((s) => s.helicopterActive);
   const introPlaying = useGameStore((s) => s.introPlaying);
+  const rootRef = useRef<THREE.Group>(null);
   const heliRef = useRef<THREE.Group>(null);
   const ringRef = useRef<THREE.Mesh>(null);
   const keysRef = useRef<Set<string>>(new Set());
@@ -389,9 +390,16 @@ export function CityHelipadSystem() {
     };
   }, []);
 
-  useFrame((_, rawDelta) => {
+  useFrame(({ camera }, rawDelta) => {
     const dt = clampDelta(rawDelta);
     const store = useGameStore.getState();
+    if (rootRef.current) {
+      const cullRange = Math.max(240, Math.min(store.renderDistance * 0.4, 320));
+      rootRef.current.visible =
+        store.introPlaying ||
+        store.helicopterActive ||
+        Math.hypot(camera.position.x - HARBOR_HELIPAD_POS[0], camera.position.z - HARBOR_HELIPAD_POS[2]) <= cullRange;
+    }
 
     if (store.helicopterActive && !store.isPaused && !store.isMapOpen) {
       const keys = keysRef.current;
@@ -462,7 +470,7 @@ export function CityHelipadSystem() {
   });
 
   return (
-    <group>
+    <group ref={rootRef}>
       <HelipadPlatform position={[HARBOR_HELIPAD_POS[0], 0.34, HARBOR_HELIPAD_POS[2]]} radius={8.6} height={0.42} />
 
       

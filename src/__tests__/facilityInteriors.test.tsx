@@ -98,4 +98,26 @@ describe('Enterable facility & civic building interiors', () => {
       expect(seats.length, `${p.id} should have sittable interior seats`).toBeGreaterThan(0);
     }
   });
+
+  it('tracks live 3D gym workout sessions across treadmill, squat rack, dumbbells, and heavy bag', () => {
+    useGameStore.setState({ workoutSetsCompleted: 0, activeWorkout: null });
+    useGameStore.getState().enterBuilding('fac-meridian-gym');
+    vi.advanceTimersByTime(500);
+    expect(useGameStore.getState().activeInteriorId).toBe('fac-meridian-gym');
+
+    useGameStore.getState().startWorkout('squat', 'fac-meridian-gym-squat-0', [-6.85, 0, -5.2]);
+    expect(useGameStore.getState().activeWorkout?.kind).toBe('squat');
+    useGameStore.getState().completeWorkoutSet();
+    expect(useGameStore.getState().workoutSetsCompleted).toBe(1);
+    expect(useGameStore.getState().rewardToast).toContain('BARBELL SQUAT SET');
+
+    useGameStore.getState().stopWorkout();
+    expect(useGameStore.getState().activeWorkout).toBeNull();
+
+    useGameStore.getState().startWorkout('boxing', 'fac-meridian-gym-boxing', [9.5, 0, -10.4]);
+    expect(useGameStore.getState().activeWorkout?.kind).toBe('boxing');
+    useGameStore.getState().exitBuilding();
+    vi.advanceTimersByTime(450);
+    expect(useGameStore.getState().activeWorkout).toBeNull();
+  });
 });

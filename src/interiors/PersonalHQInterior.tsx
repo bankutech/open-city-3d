@@ -8,6 +8,7 @@ import {
   DREAM_HOUSE_PROJECTS,
   SKILL_TROPHIES,
 } from '../config/dreamHouseData';
+import { clampDreamHouseFloor, getDreamHouseFloorMeta } from '../config/buildingFloors';
 import { useGameStore, type HologramMode, type PersonalHqFloor } from '../store/useGameStore';
 import { DeveloperHelicopterMesh } from '../world/CityHelipad';
 import { SignBoard } from '../world/SignBoard';
@@ -25,16 +26,21 @@ import {
   CoffeeTable,
   Column,
   Desk,
+  DiningTable,
+  DoubleBed,
   ElevatorBank,
+  FireSafetyStation,
   LedWall,
   Monitor,
   OfficeChair,
   Pendant,
   Plant,
+  ProtectedStairwell,
   Rug,
   ServerRack,
   Sofa,
   TerminalKiosk,
+  ToiletCubicle,
   Whiteboard,
 } from './furniture';
 import { SagnikHologram } from './SagnikHologram';
@@ -512,7 +518,154 @@ function UpperSkillLabsFloor({
 
 const HELIPAD_BEACON_ANGLES = Array.from({ length: 8 }, (_, i) => (i / 8) * Math.PI * 2);
 
-function RooftopTerraceFloor() {
+function DreamHouseTowerFloor({
+  floor,
+  hologramMode,
+}: {
+  floor: number;
+  hologramMode: HologramMode;
+}) {
+  const meta = getDreamHouseFloorMeta(floor);
+  const indicator = useMemo(() => screenTexture('brand', meta.accent, floor % 12), [meta.accent, floor]);
+  const screenTex = useMemo(() => screenTexture(floor < 25 ? 'dashboard' : 'code', meta.accent, floor), [floor, meta.accent]);
+  const rugTex = useMemo(() => rugTexture('#182235', meta.accent, floor % 9), [meta.accent, floor]);
+  const isResidentialTier = floor >= 26 && floor <= 49;
+  const H_FLOOR = 4.8;
+
+  return (
+    <RoomShell
+      width={W}
+      depth={D}
+      height={H_FLOOR}
+      floor={isResidentialTier ? 'walnut' : 'marble'}
+      floorTile={3.5}
+      wallColor="#1b2639"
+      ceilingColor="#101826"
+      walls={{
+        north: {
+          openings: [
+            { from: 2.0, to: 14.0, bottom: 0.7, top: 3.9, kind: 'window' },
+            { from: 30.0, to: W - 2.0, bottom: 0.7, top: 3.9, kind: 'window' },
+          ],
+        },
+        east: { openings: [{ from: 2.0, to: D - 2.0, bottom: 0.7, top: 3.9, kind: 'window' }] },
+        west: { openings: [{ from: 2.0, to: D - 2.0, bottom: 0.7, top: 3.9, kind: 'window' }] },
+        south: {
+          openings: [
+            { from: 2.0, to: HW - 5.5, bottom: 0.7, top: 3.9, kind: 'window' },
+            { from: HW + 5.5, to: W - 2.0, bottom: 0.7, top: 3.9, kind: 'window' },
+          ],
+        },
+      }}
+    >
+      {[-13, 0, 13].flatMap((x) =>
+        [-9, 0, 9].map((z) => (
+          <CeilingPanel key={`${x}-${z}`} x={x} z={z} y={H_FLOOR} w={2.2} d={0.6} color="#dbeafe" intensity={1.75} />
+        )),
+      )}
+
+      {/* Interior Partition Wing Walls with 0.88m real-world internal doorways */}
+      <Wall
+        start={[-6.5, -HD]}
+        end={[-6.5, HD]}
+        height={H_FLOOR}
+        color="#182234"
+        openings={[{ from: 15.0, to: 18.0, bottom: 0, top: 2.08, kind: 'door' }]}
+      />
+      <Blocker x={-6.5} z={-10.5} w={0.44} d={15.0} />
+      <Blocker x={-6.5} z={9.0} w={0.44} d={18.0} />
+
+      <Wall
+        start={[6.5, -HD]}
+        end={[6.5, HD]}
+        height={H_FLOOR}
+        color="#182234"
+        openings={[{ from: 15.0, to: 18.0, bottom: 0, top: 2.08, kind: 'door' }]}
+      />
+      <Blocker x={6.5} z={-10.5} w={0.44} d={15.0} />
+      <Blocker x={6.5} z={9.0} w={0.44} d={18.0} />
+
+      {/* Floor Directory Sign (1..144) */}
+      <SignBoard
+        text={meta.title.toUpperCase()}
+        subtext={`${meta.wing} · Lift Serves Floors 1 to 144`}
+        position={[0, 3.85, -17.5]}
+        width={9.2}
+        height={1.35}
+        color={meta.accent}
+      />
+
+      {/* Central Sky Atrium Rug & Hologram Preview */}
+      <Rug texture={rugTex} w={8.8} d={15.0} position={[0, 0.01, -1.5]} />
+      <SagnikHologram position={[0, 0, -5.2]} scale={0.86} variant="executive" mode={hologramMode} />
+      <Blocker x={0} z={-5.2} w={1.9} d={1.9} />
+
+      <Sofa position={[0, 0, 2.8]} rotation={[0, Math.PI, 0]} color="#1e293b" w={2.8} />
+      <Blocker x={0} z={2.8} w={3.0} d={1.0} />
+      <CoffeeTable position={[0, 0, 0.5]} w={1.3} d={0.7} />
+      <Blocker x={0} z={0.5} w={1.4} d={0.8} />
+
+      {/* Express Dual Elevator Bank (Floors 1..144) + Protected Fire Stairwell */}
+      <ElevatorBank position={[-2.8, 0, 17.55]} rotation={[0, Math.PI, 0]} w={2.8} h={3.5} accent="#22d3ee" indicator={indicator} />
+      <SignBoard text={`LIFT · FLOORS 1–144 (NOW ${floor}F)`} position={[-2.8, 3.9, 17.2]} rotation={[0, Math.PI, 0]} width={3.6} height={0.55} color="#22d3ee" />
+      <Blocker x={-2.8} z={17.0} w={3.0} d={0.9} />
+
+      <ElevatorBank position={[2.8, 0, 17.55]} rotation={[0, Math.PI, 0]} w={2.8} h={3.5} accent="#ffc23a" indicator={indicator} />
+      <SignBoard text="TO 1F EXIT OR 144F HELIPAD" position={[2.8, 3.9, 17.2]} rotation={[0, Math.PI, 0]} width={3.4} height={0.55} color="#ffc23a" />
+      <Blocker x={2.8} z={17.0} w={3.0} d={0.9} />
+
+      <ProtectedStairwell position={[-3.8, 0, -15.4]} />
+      <Blocker x={-3.8} z={-15.4} w={1.7} d={2.3} />
+      <SignBoard text="FIRE STAIR · TO 1F EXIT" position={[-3.8, 2.75, -17.5]} width={3.0} height={0.55} color="#4ade80" />
+      <FireSafetyStation position={[4.8, 0, 17.3]} />
+
+      {/* West Wing: Workstation Studio & Archive Shelves */}
+      <Desk position={[-12.6, 0, -6.0]} w={1.4} d={0.75} top="#cbd5e1" legs="#1e293b" />
+      <Blocker x={-12.6} z={-6.0} w={1.5} d={0.9} />
+      <Monitor screen={screenTex} position={[-12.6, 0.75, -6.1]} />
+      <OfficeChair position={[-12.6, 0, -4.6]} color="#1e3a8a" />
+      <Blocker x={-12.6} z={-4.6} w={0.6} d={0.6} />
+
+      <DiningTable position={[-14.2, 0, 6.2]} />
+      <Blocker x={-14.2} z={6.2} w={0.95} d={0.95} />
+      <Bookshelf position={[-19.8, 0, -8.5]} rotation={[0, Math.PI / 2, 0]} w={2.4} h={2.0} d={0.36} seed={floor} />
+      <Blocker x={-19.8} z={-8.5} w={0.55} d={2.5} />
+      <Whiteboard position={[-14.0, 2.1, -17.7]} w={4.4} h={1.5} />
+
+      {/* East Wing: Residential Double Bed / Server Cluster + Accessible Toilet Cubicle */}
+      {isResidentialTier ? (
+        <>
+          <DoubleBed position={[14.5, 0, -6.5]} duvetColor={meta.accent} />
+          <Blocker x={14.5} z={-6.5} w={1.7} d={2.1} />
+        </>
+      ) : (
+        <>
+          <ServerRack position={[19.5, 0, -7.5]} rotation={[0, -Math.PI / 2, 0]} led={meta.accent} />
+          <Blocker x={19.5} z={-7.5} w={1.0} d={0.9} />
+          <Desk position={[12.6, 0, -6.0]} w={1.4} d={0.75} top="#cbd5e1" legs="#1e293b" />
+          <Blocker x={12.6} z={-6.0} w={1.5} d={0.9} />
+          <OfficeChair position={[12.6, 0, -4.6]} color="#0f766e" />
+        </>
+      )}
+
+      {/* Real-world Accessible Restroom Cubicle (1.5m x 1.7m) */}
+      <ToiletCubicle accessible position={[18.8, 0, 12.2]} rotation={[0, Math.PI, 0]} />
+      <Blocker x={18.8} z={12.2} w={1.85} d={1.65} />
+
+      {[
+        [-19.5, 14.5],
+        [19.5, -14.5],
+      ].map(([px, pz]) => (
+        <group key={`tp-${px}-${pz}`}>
+          <Plant position={[px, 0, pz]} scale={1.15} />
+          <Blocker x={px} z={pz} w={0.8} d={0.8} />
+        </group>
+      ))}
+    </RoomShell>
+  );
+}
+
+function RooftopTerraceFloor({ floor = 30 }: { floor?: number }) {
   const indicator = useMemo(() => screenTexture('brand', '#22d3ee', 21), []);
   const rug = useMemo(() => rugTexture('#1e293b', '#38bdf8', 22), []);
   const beaconMatRef = useRef<THREE.MeshBasicMaterial>(null);
@@ -642,10 +795,18 @@ function RooftopTerraceFloor() {
           <meshStandardMaterial color="#1e293b" roughness={0.45} metalness={0.45} />
         </mesh>
         <ElevatorBank position={[-4.8, 0, -0.15]} rotation={[0, Math.PI, 0]} w={2.9} h={3.6} indicator={indicator} />
-        <SignBoard text="TO LEVEL 2 SKILL LABS" position={[-4.8, 3.9, -0.25]} rotation={[0, Math.PI, 0]} width={3.1} height={0.58} color="#22d3ee" />
+        <SignBoard text={floor === 144 ? 'LIFT · 1–144F SKY TOWER' : 'TO LEVEL 2 SKILL LABS'} position={[-4.8, 3.9, -0.25]} rotation={[0, Math.PI, 0]} width={3.1} height={0.58} color="#22d3ee" />
         <ElevatorBank position={[4.8, 0, -0.15]} rotation={[0, Math.PI, 0]} w={2.9} h={3.6} indicator={indicator} />
         <SignBoard text="TO FL 1 MAIN FOYER" position={[4.8, 3.9, -0.25]} rotation={[0, Math.PI, 0]} width={2.8} height={0.58} color="#ffc23a" />
       </group>
+      <SignBoard
+        text={floor === 144 ? '144F · PINNACLE SKY HELIPAD (TOP FLOOR)' : '30F · EXECUTIVE PANORAMA HELIPAD DECK'}
+        subtext="AIR-1 HELICOPTER · EXPRESS LIFT (1–144F)"
+        position={[0, 1.85, -17.2]}
+        width={8.4}
+        height={1.15}
+        color="#ffc23a"
+      />
       <Blocker x={-4.8} z={16.9} w={3.1} d={1} />
       <Blocker x={4.8} z={16.9} w={3.1} d={1} />
 
@@ -675,7 +836,9 @@ export function PersonalHQInterior({
   hologramMode?: HologramMode;
 }) {
   const skillLevelOverrides = useGameStore((s) => s.skillLevelOverrides);
-  if (floor === 1) return <GroundShowcaseFloor hologramMode={hologramMode} />;
-  if (floor === 30) return <RooftopTerraceFloor />;
-  return <UpperSkillLabsFloor hologramMode={hologramMode} skillLevelOverrides={skillLevelOverrides} />;
+  const f = clampDreamHouseFloor(floor);
+  if (f === 1) return <GroundShowcaseFloor hologramMode={hologramMode} />;
+  if (f === 25) return <UpperSkillLabsFloor hologramMode={hologramMode} skillLevelOverrides={skillLevelOverrides} />;
+  if (f === 30 || f === 144) return <RooftopTerraceFloor floor={f} />;
+  return <DreamHouseTowerFloor floor={f} hologramMode={hologramMode} />;
 }

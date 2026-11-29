@@ -3,8 +3,15 @@ import * as THREE from 'three';
 import type { CivicKind, CivicLot } from '../config/civicLots';
 
 const matCache = new Map<string, THREE.MeshStandardMaterial>();
-function mat(color: string, roughness = 0.8, metalness = 0, emissive?: string, opacity?: number): THREE.MeshStandardMaterial {
-  const key = `${color}|${roughness}|${metalness}|${emissive ?? ''}|${opacity ?? 1}`;
+function mat(
+  color: string,
+  roughness = 0.8,
+  metalness = 0,
+  emissive?: string,
+  opacity?: number,
+  emissiveIntensity = 0.4,
+): THREE.MeshStandardMaterial {
+  const key = `${color}|${roughness}|${metalness}|${emissive ?? ''}|${opacity ?? 1}|${emissiveIntensity}`;
   let m = matCache.get(key);
   if (!m) {
     m = new THREE.MeshStandardMaterial({
@@ -12,7 +19,7 @@ function mat(color: string, roughness = 0.8, metalness = 0, emissive?: string, o
       roughness,
       metalness,
       emissive: emissive ?? '#000000',
-      emissiveIntensity: emissive ? 0.4 : 0,
+      emissiveIntensity: emissive ? emissiveIntensity : 0,
       transparent: opacity !== undefined && opacity < 1,
       opacity: opacity ?? 1,
     });
@@ -76,9 +83,9 @@ function Sign({ x, y, z, w, h, text, bg, fg }: { x: number; y: number; z: number
     return t;
   }, [text, bg, fg, w, h]);
   return (
-    <mesh position={[x, y, z]}>
+    <mesh position={[x, y, z]} rotation={[0, Math.PI, 0]}>
       <planeGeometry args={[w, h]} />
-      <meshStandardMaterial map={tex} emissive={fg} emissiveMap={tex} emissiveIntensity={0.25} />
+      <meshStandardMaterial map={tex} emissive={fg} emissiveMap={tex} emissiveIntensity={0.45} />
     </mesh>
   );
 }
@@ -324,46 +331,121 @@ function ShellFor({ lot }: { lot: CivicLot }) {
         </group>
       );
     case 'nightclub': {
-      const neonMagenta = mat('#ec4899', 0.22, 0.25, '#ec4899');
-      const neonCyan = mat('#22d3ee', 0.22, 0.25, '#22d3ee');
-      const goldTrim = mat('#eab308', 0.3, 0.72);
-      const redCarpet = mat('#991b1b', 0.85, 0.05);
-      const clubWall = mat('#141824', 0.42, 0.32);
-      const roofDeck = mat('#1e2436', 0.52, 0.24);
+      const neonMagenta = mat('#ff2d95', 0.22, 0.25, '#ff2d95', undefined, 2.4);
+      const neonCyan = mat('#38bdf8', 0.22, 0.25, '#38bdf8', undefined, 2.0);
+      const neonViolet = mat('#8b5cf6', 0.22, 0.25, '#8b5cf6', undefined, 1.8);
+      const goldTrim = mat('#e8c88a', 0.28, 0.82, '#f5c86b', undefined, 0.55);
+      const bulb = mat('#fff3c4', 0.2, 0.1, '#ffd166', undefined, 3.2);
+      const redCarpet = mat('#6b0f1f', 0.92, 0.02);
+      const rope = mat('#4a0b1d', 0.85, 0.02);
+      const clubWall = mat('#0e0b16', 0.42, 0.34);
+      const roofDeck = mat('#151024', 0.52, 0.26);
+      const darkMetal = mat('#0b0b10', 0.4, 0.55);
+
+      const marqueeBulbs = Array.from({ length: 13 }, (_, i) => -14.4 + i * 2.4);
+      const ropePosts = [frontZ - 4.2, frontZ - 8.0, frontZ - 11.8];
+
       return (
         <group>
           <Apron lot={lot} />
-          <Body lot={lot} h={11.5} color="#141824" roof="parapet" />
+          <Body lot={lot} h={11.5} color="#0e0b16" roof="parapet" />
           <Storefront lot={lot} y={2.8} h={4.4} />
-          {/* VIP red-carpet walkway & gold stanchions */}
+
+          {/* Entrance marquee canopy with a bulb border and gold trim */}
           <Boxes items={[
-            { x, y: 0.05, z: frontZ - 7, w: 6.2, h: 0.06, d: 14, m: redCarpet },
-            { x, y: 4.5, z: frontZ - 2.6, w: 24, h: 0.55, d: 5.2, m: clubWall },
-            { x, y: 4.28, z: frontZ - 5.15, w: 24.4, h: 0.16, d: 0.2, m: neonMagenta },
-            { x: x - 11.2, y: 2.25, z: frontZ - 4.8, w: 0.5, h: 4.5, d: 0.5, m: goldTrim },
-            { x: x + 11.2, y: 2.25, z: frontZ - 4.8, w: 0.5, h: 4.5, d: 0.5, m: goldTrim },
-            // Architectural vertical neon light fins
-            { x: x - 20, y: 6.0, z: frontZ - 0.15, w: 0.42, h: 10.6, d: 0.3, m: neonCyan },
-            { x: x - 14, y: 6.0, z: frontZ - 0.15, w: 0.42, h: 10.6, d: 0.3, m: neonMagenta },
-            { x: x + 14, y: 6.0, z: frontZ - 0.15, w: 0.42, h: 10.6, d: 0.3, m: neonMagenta },
-            { x: x + 20, y: 6.0, z: frontZ - 0.15, w: 0.42, h: 10.6, d: 0.3, m: neonCyan },
-            // Horizontal neon cornice strip
-            { x, y: 11.6, z: frontZ - 0.2, w: lot.width + 0.6, h: 0.34, d: 0.34, m: neonMagenta },
-            // Rooftop sky lounge pavilion & DJ pergola
+            { x, y: 5.05, z: frontZ - 3.4, w: 27, h: 0.55, d: 6.4, m: clubWall },
+            { x, y: 4.74, z: frontZ - 6.55, w: 27.2, h: 0.16, d: 0.28, m: goldTrim },
+            { x, y: 5.36, z: frontZ - 6.55, w: 27.2, h: 0.12, d: 0.24, m: neonMagenta },
+            { x: x - 13.4, y: 4.4, z: frontZ - 3.4, w: 0.22, h: 1.9, d: 0.22, m: goldTrim },
+            { x: x + 13.4, y: 4.4, z: frontZ - 3.4, w: 0.22, h: 1.9, d: 0.22, m: goldTrim },
+
+            /* Red-carpet arrival */
+            { x, y: 0.05, z: frontZ - 6.6, w: 6.4, h: 0.06, d: 12.6, m: redCarpet },
+            { x: x - 3.4, y: 0.07, z: frontZ - 6.6, w: 0.14, h: 0.07, d: 12.6, m: goldTrim },
+            { x: x + 3.4, y: 0.07, z: frontZ - 6.6, w: 0.14, h: 0.07, d: 12.6, m: goldTrim },
+
+            /* Gold glazed entrance */
+            { x: x - 7.0, y: 2.55, z: frontZ - 0.45, w: 0.4, h: 5.1, d: 0.4, m: goldTrim },
+            { x: x + 7.0, y: 2.55, z: frontZ - 0.45, w: 0.4, h: 5.1, d: 0.4, m: goldTrim },
+            { x, y: 5.15, z: frontZ - 0.45, w: 14.4, h: 0.34, d: 0.4, m: goldTrim },
+            { x, y: 2.45, z: frontZ - 0.42, w: 13.4, h: 4.6, d: 0.12, m: GLASS },
+
+            /* Architectural neon fins */
+            { x: x - 22, y: 6.1, z: frontZ - 0.18, w: 0.42, h: 10.6, d: 0.3, m: neonCyan },
+            { x: x - 16, y: 6.1, z: frontZ - 0.18, w: 0.42, h: 10.6, d: 0.3, m: neonViolet },
+            { x: x + 16, y: 6.1, z: frontZ - 0.18, w: 0.42, h: 10.6, d: 0.3, m: neonMagenta },
+            { x: x + 22, y: 6.1, z: frontZ - 0.18, w: 0.42, h: 10.6, d: 0.3, m: neonCyan },
+
+            /* Roofline neon cornice */
+            { x, y: 11.62, z: frontZ - 0.22, w: lot.width + 0.6, h: 0.32, d: 0.34, m: neonMagenta },
+            { x: x - lot.width / 2 - 0.2, y: 11.1, z, w: 0.32, h: 0.32, d: lot.depth - 1, m: neonCyan },
+            { x: x + lot.width / 2 + 0.2, y: 11.1, z, w: 0.32, h: 0.32, d: lot.depth - 1, m: neonCyan },
+
+            /* Velvet ropes between gold stanchions */
+            ...ropePosts.slice(0, -1).map((pz) => ({
+              x: x - 3.6,
+              y: 0.98,
+              z: pz - 1.9,
+              w: 0.07,
+              h: 0.07,
+              d: 3.7,
+              m: rope,
+            })),
+            ...ropePosts.slice(0, -1).map((pz) => ({
+              x: x + 3.6,
+              y: 0.98,
+              z: pz - 1.9,
+              w: 0.07,
+              h: 0.07,
+              d: 3.7,
+              m: rope,
+            })),
+
+            /* Marquee bulbs under the canopy edge */
+            ...marqueeBulbs.map((bx) => ({
+              x: x + bx,
+              y: 4.62,
+              z: frontZ - 6.72,
+              w: 0.17,
+              h: 0.17,
+              d: 0.17,
+              m: bulb,
+            })),
+
+            /* Rooftop sky lounge and pergola */
             { x, y: 13.75, z: z + 2, w: 38, h: 4.2, d: 22, m: roofDeck },
             { x, y: 15.95, z: z + 2, w: 38.6, h: 0.28, d: 22.6, m: neonCyan },
             { x, y: 12.9, z: z - 8.8, w: 38, h: 1.5, d: 0.25, m: GLASS },
             { x: x - 16, y: 13.7, z: z - 9.2, w: 0.7, h: 4.4, d: 0.7, m: goldTrim },
             { x: x + 16, y: 13.7, z: z - 9.2, w: 0.7, h: 4.4, d: 0.7, m: goldTrim },
+            ...[-15, -9, -3, 3, 9, 15].map((px) => ({
+              x: x + px,
+              y: 16.2,
+              z: z + 2,
+              w: 0.34,
+              h: 0.14,
+              d: 22.2,
+              m: goldTrim,
+            })),
+
+            /* Speaker stacks flanking the doors */
+            { x: x - 9.6, y: 0.85, z: frontZ - 1.4, w: 1.1, h: 1.7, d: 0.9, m: darkMetal },
+            { x: x + 9.6, y: 0.85, z: frontZ - 1.4, w: 1.1, h: 1.7, d: 0.9, m: darkMetal },
           ]} />
+
           <Cylinders items={[
-            { x: x - 3.3, y: 0.55, z: frontZ - 3.5, r: 0.08, h: 1.1, m: goldTrim, seg: 10 },
-            { x: x + 3.3, y: 0.55, z: frontZ - 3.5, r: 0.08, h: 1.1, m: goldTrim, seg: 10 },
-            { x: x - 3.3, y: 0.55, z: frontZ - 8.5, r: 0.08, h: 1.1, m: goldTrim, seg: 10 },
-            { x: x + 3.3, y: 0.55, z: frontZ - 8.5, r: 0.08, h: 1.1, m: goldTrim, seg: 10 },
+            ...ropePosts.flatMap((pz) => [
+              { x: x - 3.6, y: 0.55, z: pz, r: 0.075, h: 1.1, m: goldTrim, seg: 10 },
+              { x: x + 3.6, y: 0.55, z: pz, r: 0.075, h: 1.1, m: goldTrim, seg: 10 },
+            ]),
+            { x: x - 12.6, y: 12.25, z: z - 9.6, r: 0.85, h: 0.9, m: darkMetal, seg: 14 },
+            { x: x + 12.6, y: 12.25, z: z - 9.6, r: 0.85, h: 0.9, m: darkMetal, seg: 14 },
           ]} />
-          <Sign x={x} y={9.0} z={frontZ - 0.28} w={34} h={3.2} text="ECLIPSE NIGHT CLUB" bg="#090b12" fg="#f472b6" />
-          <Sign x={x} y={5.6} z={frontZ - 5.25} w={16} h={1.8} text="VIP ENTRANCE" bg="#0f172a" fg="#22d3ee" />
+
+          <Sign x={x} y={9.35} z={frontZ - 0.3} w={36} h={3.4} text="MIDNIGHT LOUNGE" bg="#08050e" fg="#f5c86b" />
+          <Sign x={x} y={6.55} z={frontZ - 0.32} w={24} h={1.25} text="WHERE EVERY NIGHT BECOMES A STORY" bg="#0a0612" fg="#e879f9" />
+          <Sign x={x} y={3.9} z={frontZ - 6.66} w={11} h={0.95} text="VIP ENTRANCE" bg="#0a0612" fg="#38bdf8" />
+          <Sign x={x + 19} y={2.5} z={frontZ - 0.26} w={7} h={1.2} text="OPEN TILL 4 AM" bg="#0a0612" fg="#f5c86b" />
         </group>
       );
     }

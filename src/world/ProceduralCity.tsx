@@ -54,7 +54,6 @@ export function ProceduralCity() {
   const blueprint = useMemo(() => getCityBlueprint(), []);
   const textures = useMemo(() => getCityTextures(), []);
   const shadowsEnabled = useGameStore((s) => s.shadowsEnabled);
-  const introPlaying = useGameStore((s) => s.introPlaying);
   const lastNightRef = useRef(-1);
   const lastSigXRef = useRef<string>('');
   const lastSigZRef = useRef<string>('');
@@ -1087,10 +1086,10 @@ export function ProceduralCity() {
 
       {oaks.length > 0 && (
         <>
-          <instancedMesh ref={oakTrunkRef} args={[oakTrunkGeo, undefined, oaks.length]} castShadow={shadowsEnabled && !introPlaying} frustumCulled={false}>
+          <instancedMesh ref={oakTrunkRef} args={[oakTrunkGeo, undefined, oaks.length]} frustumCulled={false}>
             <meshStandardMaterial vertexColors roughness={0.9} />
           </instancedMesh>
-          <instancedMesh ref={oakCrownRef} args={[oakCanopyGeo, undefined, oaks.length]} castShadow={shadowsEnabled && !introPlaying} frustumCulled={false}>
+          <instancedMesh ref={oakCrownRef} args={[oakCanopyGeo, undefined, oaks.length]} frustumCulled={false}>
             <meshStandardMaterial vertexColors roughness={0.86} />
           </instancedMesh>
           <instancedMesh ref={planterRef} args={[undefined, undefined, oaks.length]} receiveShadow frustumCulled={false}>

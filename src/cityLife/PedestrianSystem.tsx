@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
   BLOCK_COORDS,
+  getDistrictAt,
   ROAD_COORDS,
   ROAD_WIDTH,
   SIDEWALK_HEIGHT,
@@ -21,8 +22,14 @@ import {
   MAX_LIVE_PEDESTRIANS,
   PED_KNOCK_TIME,
 } from '../vehicles/liveMotion';
-import { updateConversations } from '../social/conversationDirector';
+import { isTalking, speakToPlayer, updateConversations } from '../social/conversationDirector';
 import { updateResident } from '../social/resident';
+import {
+  computeNpcApproachPlayer,
+  markNpcApproached,
+  updateNpcNeedsAndSchedules,
+} from '../social/npcState';
+import { computeCrowdWeatherFactor } from '../config/citySchedule';
 
 type PedMode = 'sidewalk' | 'block' | 'crosswalk' | 'boardwalk' | 'park';
 
@@ -82,6 +89,7 @@ const MOUTH_REL = new THREE.Vector3(0, -0.045, 0.1);
 const UP = new THREE.Vector3(0, 1, 0);
 const X_AXIS = new THREE.Vector3(1, 0, 0);
 const ONE = new THREE.Vector3(1, 1, 1);
+const ZERO_MAT = new THREE.Matrix4().makeScale(0, 0, 0);
 
 const EW_ROADS = ROAD_COORDS.filter((r) => r <= 420);
 const GRID_BLOCKS: [number, number][] = [];
@@ -129,8 +137,9 @@ export function PedestrianSystem() {
   const quality = useGameStore((s) => s.quality);
   const shadowsEnabled = useGameStore((s) => s.shadowsEnabled);
   const introPlaying = useGameStore((s) => s.introPlaying);
-  const prevSlotsRef = useRef<Int16Array>(new Int16Array(MAX_PEDS).fill(-1));
-  const prevCountRef = useRef<number>(-1);
+  const wasVisibleRef = useRef<Uint8Array>(new Uint8Array(MAX_PEDS));
+  const colorsInitializedRef = useRef(false);
+  const prevActiveCountRef = useRef<number>(-1);
   const legLRef = useRef<THREE.InstancedMesh>(null);
   const legRRef = useRef<THREE.InstancedMesh>(null);
   const armLRef = useRef<THREE.InstancedMesh>(null);
@@ -376,14 +385,49 @@ export function PedestrianSystem() {
     const refX = useCamRef ? state.camera.position.x : livePlayer.position.x;
     const refZ = useCamRef ? state.camera.position.z : livePlayer.position.z;
 
+    const crowdFactor = computeCrowdWeatherFactor(store.timeOfDay, store.weather);
+    const activePedCount = isIntro
+      ? pedCount
+      : Math.max(24, Math.min(pedCount, Math.round(pedCount * crowdFactor.activeRatio)));
+    const walkSpeedMul = isIntro ? 1 : crowdFactor.speedMultiplier;
+    const playerSpeed = Math.hypot(livePlayer.velocity.x, livePlayer.velocity.z);
+    const playerInVehOrInt = Boolean(
+      store.activeVehicleId || store.activeInteriorId || store.helicopterActive || store.boatingActive,
+    );
+    const currentDistrict = getDistrictAt(livePlayer.position.x, livePlayer.position.z);
+
     if (!isIntro) {
-      updateConversations(dt, pedCount, livePlayer.position.x, livePlayer.position.z);
+      updateConversations(dt, activePedCount, livePlayer.position.x, livePlayer.position.z);
       updateResident(dt, livePlayer.position.x, livePlayer.position.z, store.timeOfDay, Math.random);
+      updateNpcNeedsAndSchedules(activePedCount, store.timeOfDay, dt, isTalking);
     }
 
     const { base, local, out, pos, scale, localPos, qYaw, qSwing, qFall } = scratch;
-    let visibleCount = 0;
     let faceCount = 0;
+
+    if (!colorsInitializedRef.current && legLRef.current && torsoRef.current && headRef.current && hairRef.current) {
+      for (let ci = 0; ci < MAX_PEDS; ci++) {
+        legLRef.current.setColorAt(ci, colors.pants[ci]);
+        legRRef.current?.setColorAt(ci, colors.pants[ci]);
+        armLRef.current?.setColorAt(ci, colors.shirt[ci]);
+        armRRef.current?.setColorAt(ci, colors.shirt[ci]);
+        torsoRef.current.setColorAt(ci, colors.shirt[ci]);
+        headRef.current.setColorAt(ci, colors.skin[ci]);
+        hairRef.current.setColorAt(ci, colors.hair[ci]);
+      }
+      for (const m of [
+        legLRef.current,
+        legRRef.current,
+        armLRef.current,
+        armRRef.current,
+        torsoRef.current,
+        headRef.current,
+        hairRef.current,
+      ]) {
+        if (m?.instanceColor) m.instanceColor.needsUpdate = true;
+      }
+      colorsInitializedRef.current = true;
+    }
 
     const writePart = (
       mesh: THREE.InstancedMesh | null,
@@ -418,10 +462,9 @@ export function PedestrianSystem() {
 
     const drawDist = Math.max(180, Math.min(isIntro ? 340 : 250, renderDistance));
     const recycleDist = Math.max(drawDist + 30, 290);
-    let colorsDirty = false;
-    const prevSlots = prevSlotsRef.current;
+    const wasVis = wasVisibleRef.current;
 
-    for (let i = 0; i < pedCount; i++) {
+    for (let i = 0; i < activePedCount; i++) {
       const p = peds[i];
       const talking = !isIntro && livePedestrians.talking[i] === 1;
       const knockT = livePedestrians.knockTimer[i];
@@ -471,7 +514,7 @@ export function PedestrianSystem() {
         p.pauseTimer -= dt;
       } else {
         if (p.mode === 'sidewalk') {
-          p.roadPos += p.speed * p.dir * dt;
+          p.roadPos += p.speed * walkSpeedMul * p.dir * dt;
           const minBound = -525;
           const maxBound = p.roadAxis === 'x' ? 525 : 405;
           if (p.roadPos > maxBound) {
@@ -481,10 +524,10 @@ export function PedestrianSystem() {
             p.roadPos = minBound;
             p.dir = 1;
           }
-          p.phase += dt * 7.5;
+          p.phase += dt * 7.5 * walkSpeedMul;
         } else if (p.mode === 'block') {
           const edgeLen = BLOCK_PERIMETER_OFFSET * 2;
-          p.t += (p.speed * p.dir * dt) / (edgeLen * 0.5);
+          p.t += (p.speed * walkSpeedMul * p.dir * dt) / (edgeLen * 0.5);
           if (p.t > 1) {
             p.t = -1;
             p.edge = (((p.edge + 1) % 4) as 0 | 1 | 2 | 3);
@@ -492,7 +535,7 @@ export function PedestrianSystem() {
             p.t = 1;
             p.edge = (((p.edge + 3) % 4) as 0 | 1 | 2 | 3);
           }
-          p.phase += dt * 7.5;
+          p.phase += dt * 7.5 * walkSpeedMul;
         } else if (p.mode === 'crosswalk') {
           const trafficAxis = p.crossAxis === 'x' ? 'z' : 'x';
           const sig = getTrafficSignalPhase(tSec, trafficAxis);
@@ -512,7 +555,7 @@ export function PedestrianSystem() {
           if (onCurb && headingIntoRoad && (sig !== 'red' || carInBox)) {
             waitingAtLight = true;
           } else {
-            p.crossPos += p.speed * 1.15 * p.dir * dt;
+            p.crossPos += p.speed * 1.15 * walkSpeedMul * p.dir * dt;
             if (p.crossPos > CROSSWALK_HALF_SPAN) {
               p.crossPos = CROSSWALK_HALF_SPAN;
               p.dir = -1;
@@ -522,10 +565,10 @@ export function PedestrianSystem() {
               p.dir = 1;
               p.pauseTimer = 0.8 + Math.random() * 1.6;
             }
-            p.phase += dt * 8.0;
+            p.phase += dt * 8.0 * walkSpeedMul;
           }
         } else if (p.mode === 'boardwalk') {
-          p.roadPos += p.speed * p.dir * dt;
+          p.roadPos += p.speed * walkSpeedMul * p.dir * dt;
           if (p.roadPos > 410) {
             p.roadPos = 410;
             p.dir = -1;
@@ -533,10 +576,10 @@ export function PedestrianSystem() {
             p.roadPos = -410;
             p.dir = 1;
           }
-          p.phase += dt * 7.2;
+          p.phase += dt * 7.2 * walkSpeedMul;
         } else {
-          p.parkAngle += (p.speed * p.dir * dt) / Math.max(10, p.parkRadius);
-          p.phase += dt * 7.2;
+          p.parkAngle += (p.speed * walkSpeedMul * p.dir * dt) / Math.max(10, p.parkRadius);
+          p.phase += dt * 7.2 * walkSpeedMul;
         }
 
         if (!waitingAtLight && Math.random() < 0.0018) {
@@ -634,6 +677,28 @@ export function PedestrianSystem() {
           livePedestrians.offsetX[i] = Math.max(-2.6, Math.min(2.6, livePedestrians.offsetX[i] + hazard.dodgeVx * dt));
           livePedestrians.offsetZ[i] = Math.max(-2.6, Math.min(2.6, livePedestrians.offsetZ[i] + hazard.dodgeVz * dt));
           p.phase += dt * 5.0;
+        } else if (!store.activeNpcDialogue && (p.mode === 'sidewalk' || p.mode === 'park' || p.mode === 'boardwalk')) {
+          const steer = computeNpcApproachPlayer(
+            i,
+            p.x,
+            p.z,
+            livePlayer.position.x,
+            livePlayer.position.z,
+            playerSpeed,
+            playerInVehOrInt,
+            currentDistrict,
+            store.timeOfDay,
+            store.weather,
+          );
+          if (steer.shouldApproach) {
+            livePedestrians.offsetX[i] = Math.max(-1.4, Math.min(1.4, livePedestrians.offsetX[i] + steer.vx * dt * 0.55));
+            livePedestrians.offsetZ[i] = Math.max(-1.4, Math.min(1.4, livePedestrians.offsetZ[i] + steer.vz * dt * 0.55));
+            p.yaw = steer.yaw;
+            if (steer.curiosityQuestion) {
+              markNpcApproached(i, 32);
+              speakToPlayer(i, steer.curiosityQuestion, 6.2);
+            }
+          }
         }
       }
 
@@ -658,7 +723,20 @@ export function PedestrianSystem() {
       scale.set(1, p.heightScale, 1);
       base.compose(pos, qYaw, scale);
 
-      if (!visible) continue;
+      if (!visible) {
+        if (wasVis[i] !== 0 || prevActiveCountRef.current !== activePedCount) {
+          wasVis[i] = 0;
+          legLRef.current?.setMatrixAt(i, ZERO_MAT);
+          legRRef.current?.setMatrixAt(i, ZERO_MAT);
+          armLRef.current?.setMatrixAt(i, ZERO_MAT);
+          armRRef.current?.setMatrixAt(i, ZERO_MAT);
+          torsoRef.current?.setMatrixAt(i, ZERO_MAT);
+          headRef.current?.setMatrixAt(i, ZERO_MAT);
+          hairRef.current?.setMatrixAt(i, ZERO_MAT);
+        }
+        continue;
+      }
+      wasVis[i] = 1;
 
       const moving = p.pauseTimer <= 0 && !waitingAtLight && kt <= 0 && !talking;
       const swing = moving ? Math.sin(p.phase) * 0.45 : 0;
@@ -666,34 +744,23 @@ export function PedestrianSystem() {
       const talkArmR = talking && kt <= 0 ? -0.22 + Math.cos(tSec * 2.9 + i * 1.4) * 0.2 : swing * 0.85;
       const headNod = talking && kt <= 0 ? Math.sin(tSec * 4.2 + i * 1.9) * 0.085 : 0;
 
-      const slot = visibleCount++;
-      writePart(legLRef.current, slot, base, LEG_L, swing);
-      writePart(legRRef.current, slot, base, LEG_R, -swing);
-      writePart(armLRef.current, slot, base, ARM_L, talkArmL);
-      writePart(armRRef.current, slot, base, ARM_R, talkArmR);
-      writePart(torsoRef.current, slot, base, TORSO, 0);
-      writePart(headRef.current, slot, base, HEAD, headNod);
-      writePart(hairRef.current, slot, base, HAIR, headNod);
-      if (dist < 28) {
+      writePart(legLRef.current, i, base, LEG_L, swing);
+      writePart(legRRef.current, i, base, LEG_R, -swing);
+      writePart(armLRef.current, i, base, ARM_L, talkArmL);
+      writePart(armRRef.current, i, base, ARM_R, talkArmR);
+      writePart(torsoRef.current, i, base, TORSO, 0);
+      writePart(headRef.current, i, base, HEAD, headNod);
+      writePart(hairRef.current, i, base, HAIR, headNod);
+      if (dist < 26) {
         const fSlot = faceCount++;
         writeFace(eyeLRef.current, fSlot, base, EYE_L_REL, headNod);
         writeFace(eyeRRef.current, fSlot, base, EYE_R_REL, headNod);
         writeFace(mouthRef.current, fSlot, base, MOUTH_REL, headNod);
       }
-      if (prevSlots[slot] !== i) {
-        prevSlots[slot] = i;
-        colorsDirty = true;
-        legLRef.current?.setColorAt(slot, colors.pants[i]);
-        legRRef.current?.setColorAt(slot, colors.pants[i]);
-        armLRef.current?.setColorAt(slot, colors.shirt[i]);
-        armRRef.current?.setColorAt(slot, colors.shirt[i]);
-        torsoRef.current?.setColorAt(slot, colors.shirt[i]);
-        headRef.current?.setColorAt(slot, colors.skin[i]);
-        hairRef.current?.setColorAt(slot, colors.hair[i]);
-      }
     }
 
-    livePedestrians.count = pedCount;
+    livePedestrians.count = activePedCount;
+    prevActiveCountRef.current = activePedCount;
 
     for (const m of [
       legLRef.current,
@@ -705,27 +772,13 @@ export function PedestrianSystem() {
       hairRef.current,
     ]) {
       if (!m) continue;
-      m.count = visibleCount;
+      m.count = activePedCount;
       m.instanceMatrix.needsUpdate = true;
     }
     for (const m of [eyeLRef.current, eyeRRef.current, mouthRef.current]) {
       if (!m) continue;
       m.count = faceCount;
       m.instanceMatrix.needsUpdate = true;
-    }
-    if (colorsDirty || prevCountRef.current !== visibleCount) {
-      prevCountRef.current = visibleCount;
-      for (const m of [
-        legLRef.current,
-        legRRef.current,
-        armLRef.current,
-        armRRef.current,
-        torsoRef.current,
-        headRef.current,
-        hairRef.current,
-      ]) {
-        if (m?.instanceColor) m.instanceColor.needsUpdate = true;
-      }
     }
   });
 

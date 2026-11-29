@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Compass, CreditCard, DoorOpen, MapPin, Navigation, ShieldAlert, ShoppingBag, X } from 'lucide-react';
 import { audioEngine } from '../audio/AudioEngine';
 import { DISTRICT_INFO } from '../config/cityLayout';
+import { getBuildingGuideProfile } from '../config/buildingGuide2060';
+import { getVenueRuntimeStatus } from '../config/citySchedule';
 import { getCityPlaceById, placeToRouteTarget } from '../config/cityPlaces';
 import { ROBBABLE_SUBTYPES, canEnterPlaceInterior, getPlaceActions } from '../config/placeActions';
 import { activitiesForSubType, sessionProgress, sessionRemainingSec } from '../economy/recreation';
@@ -105,15 +107,23 @@ function ServicesSection({ placeId, placeName, subType, entrance }: { placeId: s
   const unpaidFines = useGameStore((s) => s.unpaidFines);
   // Subscribe to live vehicle positions so the nearest vehicle updates as cars move.
   const vehicles = useGameStore((s) => s.vehicles);
+  const activeVehicleId = useGameStore((s) => s.activeVehicleId);
+  const serviceOrigin: [number, number] =
+    activeVehicleId &&
+    vehicles[activeVehicleId] &&
+    Math.hypot(vehicles[activeVehicleId].position[0] - entrance[0], vehicles[activeVehicleId].position[1] - 0) >= 0 &&
+    Math.hypot(vehicles[activeVehicleId].position[0] - entrance[0], vehicles[activeVehicleId].position[2] - entrance[1]) <= 30
+      ? [vehicles[activeVehicleId].position[0], vehicles[activeVehicleId].position[2]]
+      : entrance;
   const services = servicesForSubType(subType);
-  const vehicleId = nearestVehicleId(entrance, undefined, vehicles);
+  const vehicleId = nearestVehicleId(serviceOrigin, undefined, vehicles);
 
   const run = (svc: ServiceDef) => {
     audioEngine.playUiConfirm();
     clearMessages();
-    if (svc.kind === 'fuel') refuelNearest(entrance, svc);
-    else if (svc.kind === 'wash') washNearest(entrance, svc);
-    else if (svc.kind === 'repair') repairNearest(entrance);
+    if (svc.kind === 'fuel') refuelNearest(serviceOrigin, svc);
+    else if (svc.kind === 'wash') washNearest(serviceOrigin, svc);
+    else if (svc.kind === 'repair') repairNearest(serviceOrigin);
     else purchase(placeId, placeName, svc);
   };
 
@@ -172,11 +182,16 @@ function ServicesSection({ placeId, placeName, subType, entrance }: { placeId: s
               audioEngine.playUiConfirm();
               clearMessages();
               checkInAndSleep(placeName);
+              const gs = useGameStore.getState();
+              if (gs.activeInteriorId) {
+                gs.rideFacilityElevatorTo(Math.max(2, gs.facilityFloor));
+              }
+              gs.setRewardToast(`Checked in at ${placeName} · Suite 2F · Woke refreshed at 07:00 Sunrise`);
             }}
-            className="font-mono-hud flex items-center justify-between rounded-[2px] border border-violet-400/50 bg-violet-400/15 px-2.5 py-1.5 text-left text-[10px] font-bold text-violet-100 uppercase hover:bg-violet-400/25"
+            className="font-mono-hud flex items-center justify-between rounded-[2px] border border-violet-400/70 bg-violet-500/25 px-2.5 py-2 text-left text-[10px] font-bold text-violet-100 uppercase hover:bg-violet-500/40"
           >
-            <span>Check in and sleep</span>
-            <span className="text-slate-300">WAKE 07:00</span>
+            <span>Check in and sleep · Suite 2F</span>
+            <span className="text-[#ffc23a]">WAKE 07:00</span>
           </button>
         )}
         {services.map((svc) => (
@@ -220,11 +235,15 @@ export function PlaceDetailsPanel() {
   const depositCash = useGameStore((s) => s.depositCash);
   const withdrawCash = useGameStore((s) => s.withdrawCash);
   const robBank = useGameStore((s) => s.robBank);
+  const timeOfDay = useGameStore((s) => s.timeOfDay);
 
   const insideThisPlace = Boolean(activeInteriorId && activeInteriorId === selectedPlaceId);
   if (introPlaying || isMapOpen || isPaused || !selectedPlaceId || (activeInteriorId && !insideThisPlace)) return null;
   const place = getCityPlaceById(selectedPlaceId);
   if (!place) return null;
+
+  const guide = getBuildingGuideProfile(place.id);
+  const runtimeStatus = getVenueRuntimeStatus(place, timeOfDay);
 
   const route = computeCityRoute(
     playerPos[0],
@@ -291,17 +310,49 @@ export function PlaceDetailsPanel() {
       </div>
 
       <div className="font-mono-hud mt-2.5 space-y-1 text-[10px] text-slate-300">
-        <div className="flex items-center gap-1.5 text-cyan-300">
-          <MapPin className="h-3 w-3 shrink-0" />
-          <span>{place.geo.formatted}</span>
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-cyan-300">
+            <MapPin className="h-3 w-3 shrink-0" />
+            <span>{place.geo.formatted}</span>
+          </div>
+          <span
+            className={`rounded-[2px] border px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+              runtimeStatus.state === 'open'
+                ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-300'
+                : runtimeStatus.state === 'outage'
+                  ? 'border-amber-400/50 bg-amber-500/15 text-amber-300'
+                  : 'border-rose-400/50 bg-rose-500/15 text-rose-300'
+            }`}
+          >
+            {runtimeStatus.state === 'open' ? 'OPEN' : runtimeStatus.state === 'outage' ? 'MAINTENANCE' : 'CLOSED'}
+          </span>
         </div>
         <div className="text-slate-400">
           {districtName} · {place.street}
         </div>
-        <div className="text-slate-300">Hours: {place.hours}</div>
+        <div className="text-slate-300">Hours: {runtimeStatus.scheduleLabel}</div>
+        {runtimeStatus.reason !== 'OPEN NOW' && (
+          <div className="text-[9px] font-semibold text-amber-300 uppercase">{runtimeStatus.reason}</div>
+        )}
       </div>
 
-      <p className="mt-2 text-xs leading-relaxed text-slate-300">{place.description}</p>
+      <p className="mt-2 text-xs leading-relaxed text-slate-300">{guide?.whoComesAndWants ?? place.description}</p>
+
+      {guide && (
+        <div className="mt-2.5 space-y-1.5 rounded-[2px] border border-cyan-400/20 bg-cyan-950/20 p-2 text-[10px]">
+          <div className="font-mono-hud flex flex-wrap items-center justify-between gap-1 text-[9px] font-bold tracking-wider text-cyan-300 uppercase">
+            <span>2060 Guide · {guide.floors.length} Floor{guide.floors.length > 1 ? 's' : ''}</span>
+            <span className="text-slate-300">
+              {guide.acousticLevel} audio · {guide.rooms.length} Zones
+            </span>
+          </div>
+          <div className="text-slate-300 leading-snug">
+            <strong className="text-slate-100">Interior Rooms:</strong>{' '}
+            {guide.rooms.map((r) => r.name).join(' · ')}
+          </div>
+          <div className="italic text-[#fde68a]">Hi-Fi Touch: {guide.hifiNostalgia}</div>
+        </div>
+      )}
 
       <div className="mt-2.5 flex flex-wrap gap-1">
         {place.services.slice(0, 4).map((srv) => (

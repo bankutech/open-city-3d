@@ -24,6 +24,12 @@ import { getNextStation, type MusicStationId } from '../audio/MusicComposer';
 import { recordServerLandmarkVisit } from '../utils/apiClient';
 import type { NpcDialogueState } from '../social/npcDialogue';
 import type { TrophyLevel } from '../config/dreamHouseData';
+import {
+  LANDMARK_FLOOR_INFO,
+  LANDMARK_FLOOR_SPAWNS,
+  LANDMARK_PROGRAMS,
+  type LandmarkFloor,
+} from '../interiors/landmarks/landmarkPrograms';
 
 export type ExhibitInspectionTarget =
   | { kind: 'skill'; id: string }
@@ -40,9 +46,17 @@ export interface InteriorWaypoint {
 export type GraphicsQuality = 'LOW' | 'MEDIUM' | 'HIGH' | 'ULTRA';
 export type WeatherType = 'clear' | 'cloudy' | 'rain' | 'heavy-rain' | 'fog' | 'storm';
 export type CameraPerspective = 'third-person' | 'first-person' | 'aerial' | 'cinematic';
-export type PersonalHqFloor = 1 | 25 | 30;
+/** Dream House supports floors 1..144 (with Ground Showcase 1F, Executive Skill Labs 25F, and Helipad Skydecks 30F & 144F). */
+export type PersonalHqFloor = number;
 export type HologramMode = 'overview' | 'stack' | 'projects' | 'honors';
 export type TowerClimbMode = 'none' | 'climbing' | 'deck';
+export type GymWorkoutKind = 'treadmill' | 'squat' | 'weights' | 'boxing';
+export interface ActiveWorkoutState {
+  kind: GymWorkoutKind;
+  stationId: string;
+  exitPos: [number, number, number];
+  startedAt: number;
+}
 export type CinemaLightingMode = 'movie' | 'trailers' | 'intermission';
 export type CinemaScreenMode = 'feature' | 'dusk-reel' | 'storm-cut' | 'countdown';
 
@@ -121,6 +135,7 @@ export interface GameState {
   transitionLabel: string | null;
   activeInteriorId: string | null;
   personalHqFloor: PersonalHqFloor;
+  facilityFloor: number;
   hologramMode: HologramMode;
   elevatorMoving: boolean;
   websiteOverlay: InteriorOverlayPayload | null;
@@ -133,6 +148,9 @@ export interface GameState {
   airportAnnouncement: AirportAnnouncement | null;
   ridingFerris: boolean;
   boatingActive: boolean;
+  swimmingActive: boolean;
+  swimTubeId: string | null;
+  slidingWaterSlide: boolean;
   helicopterActive: boolean;
   helicopterAltitude: number;
   helicopterSpeedKmh: number;
@@ -141,6 +159,8 @@ export interface GameState {
   photoMode: boolean;
   isCrouching: boolean;
   seatedLabel: string | null;
+  activeWorkout: ActiveWorkoutState | null;
+  workoutSetsCompleted: number;
   cinemaLightingMode: CinemaLightingMode;
   cinemaCurtainsOpen: boolean;
   cinemaScreenMode: CinemaScreenMode;
@@ -148,6 +168,10 @@ export interface GameState {
   cinemaHasSnacks: boolean;
   universityFloor: 0 | 1 | 2;
   universityRoomLabel: string;
+  socialHubFloor: 1 | 2 | 3 | 4;
+  socialHubRoomLabel: string;
+  landmarkFloor: LandmarkFloor;
+  landmarkFloorLabel: string;
   universityOpenDoors: Record<string, boolean>;
 
   playerPos: [number, number, number];
@@ -189,6 +213,7 @@ export interface GameState {
   timeOfDay: number;
   autoTimeCycle: boolean;
   syncRealTime: boolean;
+  gameTimeScale: number;
   weather: WeatherType;
   wetness: number;
 
@@ -231,6 +256,7 @@ export interface GameState {
   exitBuilding: () => void;
   setPersonalHqFloor: (floor: PersonalHqFloor) => void;
   rideElevatorTo: (floor: PersonalHqFloor) => void;
+  rideFacilityElevatorTo: (floor: number) => void;
   setHologramMode: (mode: HologramMode) => void;
   cycleHologramMode: () => void;
   collectToken: (tokenId: string, label?: string) => void;
@@ -239,6 +265,12 @@ export interface GameState {
   setAirportAnnouncement: (announcement: AirportAnnouncement | null) => void;
   setRidingFerris: (riding: boolean) => void;
   setBoatingActive: (boating: boolean) => void;
+  setSwimmingActive: (swimming: boolean) => void;
+  setSwimTubeId: (id: string | null) => void;
+  setSlidingWaterSlide: (sliding: boolean) => void;
+  startWorkout: (kind: GymWorkoutKind, stationId: string, exitPos: [number, number, number]) => void;
+  stopWorkout: () => void;
+  completeWorkoutSet: () => void;
   setHelicopterActive: (active: boolean) => void;
   setHelicopterTelemetry: (altitude: number, speedKmh: number) => void;
   launchHelicopterFromDreamHouse: () => void;
@@ -262,6 +294,15 @@ export interface GameState {
     pos?: [number, number, number],
     yaw?: number,
   ) => void;
+  rideSocialHubFloor: (
+    floor: 1 | 2 | 3 | 4,
+    method: 'elevator' | 'stairs',
+    pos?: [number, number, number],
+    yaw?: number,
+  ) => void;
+  rideLandmarkFloor: (floor: LandmarkFloor, method: 'elevator' | 'stairs') => void;
+  setLandmarkFloorLabel: (label: string) => void;
+  setSocialHubRoomLabel: (label: string) => void;
   navigateUniversityRoom: (floor: 0 | 1 | 2, pos: [number, number, number], yaw: number) => void;
   toggleUniversityDoor: (doorId: string) => void;
   setUniversityDoorOpen: (doorId: string, open: boolean) => void;
@@ -293,6 +334,7 @@ export interface GameState {
   setTimeOfDay: (hours: number) => void;
   setAutoTimeCycle: (auto: boolean) => void;
   setSyncRealTime: (sync: boolean) => void;
+  setGameTimeScale: (scale: number) => void;
   setWeather: (weather: WeatherType) => void;
   setWetness: (wetness: number) => void;
 
@@ -330,6 +372,13 @@ const autoStartRequested =
   typeof window !== 'undefined' &&
   new URLSearchParams(window.location.search).get('autostart') === '1';
 
+type DevWindow = Window & { __freecity?: { store: typeof useGameStore; getState: () => GameState } };
+
+function installDevBridge(store: typeof useGameStore): void {
+  if (typeof window === 'undefined') return;
+  (window as DevWindow).__freecity = { store, getState: () => store.getState() };
+}
+
 export const useGameStore = create<GameState>()(
   persist(
   (set, get) => ({
@@ -339,6 +388,7 @@ export const useGameStore = create<GameState>()(
   transitionLabel: null,
   activeInteriorId: null,
   personalHqFloor: 1,
+  facilityFloor: 1,
   hologramMode: 'overview',
   elevatorMoving: false,
   websiteOverlay: null,
@@ -351,6 +401,9 @@ export const useGameStore = create<GameState>()(
   airportAnnouncement: null,
   ridingFerris: false,
   boatingActive: false,
+  swimmingActive: false,
+  swimTubeId: null,
+  slidingWaterSlide: false,
   helicopterActive: false,
   helicopterAltitude: 0,
   helicopterSpeedKmh: 0,
@@ -359,6 +412,8 @@ export const useGameStore = create<GameState>()(
   photoMode: false,
   isCrouching: false,
   seatedLabel: null,
+  activeWorkout: null,
+  workoutSetsCompleted: 0,
   cinemaLightingMode: 'movie',
   cinemaCurtainsOpen: true,
   cinemaScreenMode: 'feature',
@@ -366,6 +421,10 @@ export const useGameStore = create<GameState>()(
   cinemaHasSnacks: false,
   universityFloor: 0,
   universityRoomLabel: 'Main Lobby · Ground Floor',
+  socialHubFloor: 1,
+  socialHubRoomLabel: 'Reception Lobby · Floor 1',
+  landmarkFloor: 1,
+  landmarkFloorLabel: 'Ground Floor · Arrival Atrium',
   universityOpenDoors: {},
 
   playerPos: [0, 0.2, 56],
@@ -396,17 +455,18 @@ export const useGameStore = create<GameState>()(
   timeOfDay: 16.65,
   autoTimeCycle: true,
   syncRealTime: false,
+  gameTimeScale: 1,
   weather: 'clear',
   wetness: 0.05,
 
   quality: 'HIGH',
   autoQuality: true,
   shadowsEnabled: true,
-  reflectionsEnabled: true,
+  reflectionsEnabled: false,
   antiAliasing: true,
   motionBlur: false,
   renderScale: 1,
-  renderDistance: 950,
+  renderDistance: 780,
   fpsLimit: 60,
   cameraSensitivity: 1.0,
   masterVolume: 0.65,
@@ -480,39 +540,67 @@ export const useGameStore = create<GameState>()(
       isPaused: false,
     });
     globalThis.setTimeout(() => {
-      set((s) => ({
-        activeInteriorId: entryId,
-        personalHqFloor: 1,
-        elevatorMoving: false,
-        transitionLabel: null,
-        activePrompt: null,
-        ridingFerris: false,
-        boatingActive: false,
-        helicopterActive: false,
-        towerClimbMode: 'none',
-        touchClimb: 0,
-        isCrouching: false,
-        seatedLabel: null,
-        ...(entryId === 'grand-cinema'
-          ? {
-              cinemaLightingMode: 'movie' as const,
-              cinemaCurtainsOpen: true,
-              cinemaMuted: false,
-              cinemaHasSnacks: false,
-            }
-          : {}),
-        ...(entryId === 'open-university'
-          ? {
-              universityFloor: 0 as const,
-              universityRoomLabel: 'Main Lobby · Ground Floor',
-              universityOpenDoors: {},
-            }
-          : {}),
-        visitedLandmarks:
-          dest && !s.visitedLandmarks.includes(dest.id)
-            ? [...s.visitedLandmarks, dest.id]
-            : s.visitedLandmarks,
-      }));
+      set((s) => {
+        const nextVehicles =
+          s.activeVehicleId && s.vehicles[s.activeVehicleId]
+            ? {
+                ...s.vehicles,
+                [s.activeVehicleId]: { ...s.vehicles[s.activeVehicleId], occupied: false, speed: 0 },
+              }
+            : s.vehicles;
+        return {
+          activeInteriorId: entryId,
+          personalHqFloor: 1,
+          facilityFloor: 1,
+          elevatorMoving: false,
+          transitionLabel: null,
+          activePrompt: null,
+          activeVehicleId: null,
+          vehicles: nextVehicles,
+          ridingFerris: false,
+          boatingActive: false,
+          swimmingActive: false,
+          swimTubeId: null,
+          slidingWaterSlide: false,
+          helicopterActive: false,
+          towerClimbMode: 'none',
+          touchClimb: 0,
+          isCrouching: false,
+          seatedLabel: null,
+          activeWorkout: null,
+          ...(entryId === 'grand-cinema'
+            ? {
+                cinemaLightingMode: 'movie' as const,
+                cinemaCurtainsOpen: true,
+                cinemaMuted: false,
+                cinemaHasSnacks: false,
+              }
+            : {}),
+          ...(entryId === 'open-university'
+            ? {
+                universityFloor: 0 as const,
+                universityRoomLabel: 'Main Lobby · Ground Floor',
+                universityOpenDoors: {},
+              }
+            : {}),
+          ...(entryId === 'social-hub'
+            ? {
+                socialHubFloor: 1 as const,
+                socialHubRoomLabel: 'Reception Lobby · Floor 1',
+              }
+            : {}),
+          ...(entryId && LANDMARK_PROGRAMS[entryId]
+            ? {
+                landmarkFloor: 1 as const,
+                landmarkFloorLabel: 'Ground Floor · Arrival Atrium',
+              }
+            : {}),
+          visitedLandmarks:
+            dest && !s.visitedLandmarks.includes(dest.id)
+              ? [...s.visitedLandmarks, dest.id]
+              : s.visitedLandmarks,
+        };
+      });
       if (dest) void recordServerLandmarkVisit(dest.id);
     }, 450);
   },
@@ -552,11 +640,15 @@ export const useGameStore = create<GameState>()(
         activeVehicleId: null,
         ridingFerris: false,
         boatingActive: false,
+        swimmingActive: false,
+        swimTubeId: null,
+        slidingWaterSlide: false,
         helicopterActive: false,
         towerClimbMode: 'none',
         touchClimb: 0,
         isCrouching: false,
         seatedLabel: null,
+        activeWorkout: null,
         teleportTarget: {
           pos: [ex, 0.25, ez],
           playerYaw: outwardAngle,
@@ -566,16 +658,24 @@ export const useGameStore = create<GameState>()(
     }, 380);
   },
 
-  setPersonalHqFloor: (personalHqFloor) => set({ personalHqFloor }),
+  setPersonalHqFloor: (personalHqFloor) => {
+    const clamped = Math.max(1, Math.min(144, Math.round(personalHqFloor || 1)));
+    set({ personalHqFloor: clamped });
+  },
 
-  rideElevatorTo: (targetFloor) => {
+  rideElevatorTo: (rawTarget) => {
+    const targetFloor = Math.max(1, Math.min(144, Math.round(rawTarget || 1)));
     if (get().elevatorMoving || get().personalHqFloor === targetFloor) return;
     const label =
-      targetFloor === 30
-        ? 'ELEVATOR · ASCENDING TO ROOFTOP TERRACE'
-        : targetFloor === 25
-          ? 'ELEVATOR · MOVING TO LEVEL 2 SKILL LABS'
-          : 'ELEVATOR · DESCENDING TO MAIN FOYER';
+      targetFloor === 144
+        ? 'ELEVATOR · ASCENDING TO 144F PINNACLE HELIPAD'
+        : targetFloor === 30
+          ? 'ELEVATOR · ASCENDING TO ROOFTOP TERRACE (30F)'
+          : targetFloor === 25
+            ? 'ELEVATOR · MOVING TO 25F SKILL LABS'
+            : targetFloor === 1
+              ? 'ELEVATOR · DESCENDING TO 1F MAIN FOYER'
+              : `ELEVATOR · MOVING TO FLOOR ${targetFloor} OF 144`;
     set({
       elevatorMoving: true,
       activeExhibit: null,
@@ -588,6 +688,25 @@ export const useGameStore = create<GameState>()(
         transitionLabel: null,
       });
     }, 950);
+  },
+
+  rideFacilityElevatorTo: (rawTarget) => {
+    const targetFloor = Math.max(1, Math.round(rawTarget || 1));
+    if (get().elevatorMoving || get().facilityFloor === targetFloor) return;
+    set({
+      elevatorMoving: true,
+      transitionLabel:
+        targetFloor === 1
+          ? 'LIFT · DESCENDING TO 1F GROUND EXIT'
+          : `LIFT · MOVING TO FLOOR ${targetFloor}`,
+    });
+    globalThis.setTimeout(() => {
+      set({
+        facilityFloor: targetFloor,
+        elevatorMoving: false,
+        transitionLabel: null,
+      });
+    }, 650);
   },
 
   setHologramMode: (hologramMode) => set({ hologramMode }),
@@ -615,7 +734,50 @@ export const useGameStore = create<GameState>()(
   setRidingFerris: (ridingFerris) =>
     set({ ridingFerris, activePrompt: null, activeNpcDialogue: null, isCrouching: false, seatedLabel: null }),
   setBoatingActive: (boatingActive) =>
-    set({ boatingActive, activePrompt: null, activeNpcDialogue: null, isCrouching: false, seatedLabel: null }),
+    set({ boatingActive, swimmingActive: false, swimTubeId: null, slidingWaterSlide: false, activePrompt: null, activeNpcDialogue: null, isCrouching: false, seatedLabel: null }),
+  setSwimmingActive: (swimmingActive) =>
+    set((s) => (s.swimmingActive === swimmingActive ? s : { swimmingActive })),
+  setSwimTubeId: (swimTubeId) =>
+    set({
+      swimTubeId,
+      swimmingActive: swimTubeId ? true : get().swimmingActive,
+      slidingWaterSlide: false,
+      activePrompt: null,
+      isCrouching: false,
+      seatedLabel: null,
+    }),
+  setSlidingWaterSlide: (slidingWaterSlide) =>
+    set({
+      slidingWaterSlide,
+      swimTubeId: null,
+      activePrompt: null,
+      isCrouching: false,
+      seatedLabel: null,
+    }),
+  startWorkout: (kind, stationId, exitPos) =>
+    set({
+      activeWorkout: { kind, stationId, exitPos, startedAt: Date.now() },
+      isCrouching: false,
+      seatedLabel: null,
+    }),
+  stopWorkout: () =>
+    set((s) => (s.activeWorkout ? { activeWorkout: null } : s)),
+  completeWorkoutSet: () =>
+    set((s) => {
+      const next = s.workoutSetsCompleted + 1;
+      const label =
+        s.activeWorkout?.kind === 'treadmill'
+          ? 'CARDIO SPRINT SET'
+          : s.activeWorkout?.kind === 'squat'
+            ? 'BARBELL SQUAT SET'
+            : s.activeWorkout?.kind === 'boxing'
+              ? 'HEAVY BAG COMBO SET'
+              : 'DUMBBELL CURL SET';
+      return {
+        workoutSetsCompleted: next,
+        rewardToast: `${label} #${next} COMPLETE · FITNESS UP!`,
+      };
+    }),
   setHelicopterActive: (helicopterActive) =>
     set({
       helicopterActive,
@@ -766,6 +928,69 @@ export const useGameStore = create<GameState>()(
       });
     }, method === 'elevator' ? 620 : 380);
   },
+  rideSocialHubFloor: (floor, method, pos, yaw) => {
+    const curr = get().socialHubFloor;
+    if (curr === floor || get().elevatorMoving) return;
+    const labels: Record<number, string> = {
+      1: 'FLOOR 1 · RECEPTION LOBBY',
+      2: 'FLOOR 2 · CONTENT STUDIOS',
+      3: 'FLOOR 3 · BRAND & ANALYTICS',
+      4: 'FLOOR 4 · EXECUTIVE & ROOFTOP',
+    };
+    const spawn = pos ?? [10.4, 0, 0];
+    const spawnYaw = yaw ?? -Math.PI / 2;
+    set({
+      elevatorMoving: true,
+      activePrompt: null,
+      transitionLabel:
+        method === 'elevator'
+          ? `ELEVATOR · ARRIVING AT ${labels[floor]}`
+          : `STAIRWELL · ${labels[floor]}`,
+    });
+    globalThis.setTimeout(
+      () => {
+        set({
+          socialHubFloor: floor,
+          socialHubRoomLabel: labels[floor],
+          elevatorMoving: false,
+          transitionLabel: null,
+          interiorWaypoint: { pos: floor === 1 ? [0, 0, 10.6] : spawn, yaw: floor === 1 ? Math.PI : spawnYaw },
+        });
+        void import('../audio/AudioEngine').then((m) => m.audioEngine.playElevatorChime());
+      },
+      method === 'elevator' ? 640 : 380,
+    );
+  },
+  setSocialHubRoomLabel: (socialHubRoomLabel) => set({ socialHubRoomLabel }),
+
+  rideLandmarkFloor: (floor, method) => {
+    const curr = get().landmarkFloor;
+    if (curr === floor || get().elevatorMoving) return;
+    const spawn = LANDMARK_FLOOR_SPAWNS[floor];
+    set({
+      elevatorMoving: true,
+      activePrompt: null,
+      transitionLabel:
+        method === 'elevator'
+          ? `ELEVATOR · ARRIVING AT FLOOR ${floor} · ${LANDMARK_FLOOR_INFO[floor].name.toUpperCase()}`
+          : `STAIRWELL · FLOOR ${floor} · ${LANDMARK_FLOOR_INFO[floor].name.toUpperCase()}`,
+    });
+    globalThis.setTimeout(
+      () => {
+        set({
+          landmarkFloor: floor,
+          landmarkFloorLabel: `Floor ${floor} · ${LANDMARK_FLOOR_INFO[floor].name}`,
+          elevatorMoving: false,
+          transitionLabel: null,
+          interiorWaypoint: { pos: spawn.pos, yaw: spawn.yaw },
+        });
+        void import('../audio/AudioEngine').then((m) => m.audioEngine.playElevatorChime());
+      },
+      method === 'elevator' ? 640 : 380,
+    );
+  },
+  setLandmarkFloorLabel: (landmarkFloorLabel) => set({ landmarkFloorLabel }),
+
   navigateUniversityRoom: (floor, pos, yaw) => {
     const curr = get().universityFloor;
     if (curr === floor) {
@@ -1087,6 +1312,9 @@ export const useGameStore = create<GameState>()(
       activeVehicleId: null,
       ridingFerris: false,
       boatingActive: false,
+      swimmingActive: false,
+      swimTubeId: null,
+      slidingWaterSlide: false,
       helicopterActive: false,
       towerClimbMode: 'none',
       touchClimb: 0,
@@ -1112,6 +1340,9 @@ export const useGameStore = create<GameState>()(
       activeVehicleId: null,
       ridingFerris: false,
       boatingActive: false,
+      swimmingActive: false,
+      swimTubeId: null,
+      slidingWaterSlide: false,
       helicopterActive: false,
       towerClimbMode: 'none',
       touchClimb: 0,
@@ -1131,7 +1362,21 @@ export const useGameStore = create<GameState>()(
 
   setTimeOfDay: (timeOfDay) => set({ timeOfDay: ((timeOfDay % 24) + 24) % 24, syncRealTime: false }),
   setAutoTimeCycle: (autoTimeCycle) => set({ autoTimeCycle }),
-  setSyncRealTime: (syncRealTime) => set({ syncRealTime }),
+  setSyncRealTime: (syncRealTime) => {
+    if (syncRealTime) {
+      const d = new Date();
+      const realHours = d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+      set({ syncRealTime: true, timeOfDay: realHours });
+    } else {
+      set({ syncRealTime: false });
+    }
+  },
+  setGameTimeScale: (scale) =>
+    set({
+      gameTimeScale: Math.max(0.1, Math.min(20, scale)),
+      syncRealTime: false,
+      autoTimeCycle: true,
+    }),
   setWeather: (weather) => set({ weather }),
   setWetness: (wetness) => set({ wetness }),
 
@@ -1158,11 +1403,11 @@ export const useGameStore = create<GameState>()(
       HIGH: {
         quality: 'HIGH',
         shadowsEnabled: true,
-        reflectionsEnabled: true,
+        reflectionsEnabled: false,
         antiAliasing: true,
         motionBlur: false,
         renderScale: 1.0,
-        renderDistance: 950,
+        renderDistance: 780,
       },
       ULTRA: {
         quality: 'ULTRA',
@@ -1170,8 +1415,8 @@ export const useGameStore = create<GameState>()(
         reflectionsEnabled: true,
         antiAliasing: true,
         motionBlur: true,
-        renderScale: 1.25,
-        renderDistance: 1200,
+        renderScale: 1.15,
+        renderDistance: 1050,
       },
     };
     set({ ...presets[quality], autoQuality: fromAuto ? get().autoQuality : false });
@@ -1231,6 +1476,9 @@ export const useGameStore = create<GameState>()(
       renderDistance: s.renderDistance,
       fpsLimit: s.fpsLimit,
       cameraSensitivity: s.cameraSensitivity,
+      autoTimeCycle: s.autoTimeCycle,
+      syncRealTime: s.syncRealTime,
+      gameTimeScale: s.gameTimeScale,
       masterVolume: s.masterVolume,
       musicVolume: s.musicVolume,
       ambienceVolume: s.ambienceVolume,
@@ -1245,6 +1493,9 @@ export const useGameStore = create<GameState>()(
   },
   ),
 );
+
+// Development-only handle so automated playtests can enter a building and read the HUD.
+if (import.meta.env.DEV) installDevBridge(useGameStore);
 
 const VALID_QUALITIES = new Set<GraphicsQuality>(['LOW', 'MEDIUM', 'HIGH', 'ULTRA']);
 const VALID_MUSIC_STATIONS = new Set<MusicStationId>([
@@ -1304,6 +1555,9 @@ export function sanitizePersistedSettings(persisted: unknown, current: GameState
     renderDistance: Math.round(clampFinite(raw.renderDistance, 180, 1200, current.renderDistance)),
     fpsLimit: Math.round(clampFinite(raw.fpsLimit, 30, 144, current.fpsLimit)),
     cameraSensitivity: clampFinite(raw.cameraSensitivity, 0.2, 3.0, current.cameraSensitivity),
+    autoTimeCycle: readBoolean(raw.autoTimeCycle, current.autoTimeCycle),
+    syncRealTime: readBoolean(raw.syncRealTime, current.syncRealTime),
+    gameTimeScale: clampFinite(raw.gameTimeScale, 0.1, 20, current.gameTimeScale),
     masterVolume: clampFinite(raw.masterVolume, 0, 1, current.masterVolume),
     musicVolume: clampFinite(raw.musicVolume, 0, 1, current.musicVolume),
     ambienceVolume: clampFinite(raw.ambienceVolume, 0, 1, current.ambienceVolume),

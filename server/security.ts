@@ -1,10 +1,35 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { homedir, tmpdir } from 'node:os';
+import { dirname, resolve } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
 const COOKIE_NAME = 'oc_cid';
 const UUID_V4_OR_TOKEN_RE = /^[a-zA-Z0-9_-]{16,64}$/;
+
+/** Resolve runtime state directory outside the workspace so DB/secrets are never zipped or committed. */
+export function resolveRuntimeDataDir(): string {
+  const override = process.env.OPENCITY_DATA_DIR?.trim();
+  if (override) return resolve(override);
+  try {
+    const home = homedir();
+    if (home) return resolve(home, '.open-city-3d', 'data');
+  } catch {
+  }
+  return resolve(tmpdir(), 'open-city-3d-data');
+}
+
+export function rotateSessionSecret(secretFilePath: string): string {
+  const dir = dirname(secretFilePath);
+  mkdirSync(dir, { recursive: true });
+  try {
+    chmodSync(dir, 0o700);
+  } catch {
+  }
+  const generated = randomBytes(32).toString('hex');
+  writeFileSync(secretFilePath, generated, { mode: 0o600 });
+  return generated;
+}
 
 export function loadOrCreateSessionSecret(secretFilePath: string): string {
   const fromEnv = process.env.OPENCITY_SESSION_SECRET?.trim();
@@ -18,15 +43,7 @@ export function loadOrCreateSessionSecret(secretFilePath: string): string {
       const existing = readFileSync(secretFilePath, 'utf8').trim();
       if (existing.length >= 32) return existing;
     }
-    const dir = dirname(secretFilePath);
-    mkdirSync(dir, { recursive: true });
-    try {
-      chmodSync(dir, 0o700);
-    } catch {
-    }
-    const generated = randomBytes(32).toString('hex');
-    writeFileSync(secretFilePath, generated, { mode: 0o600 });
-    return generated;
+    return rotateSessionSecret(secretFilePath);
   } catch (err) {
     console.error('[open-city] could not persist session secret; sessions reset on restart', err);
     return randomBytes(32).toString('hex');

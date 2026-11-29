@@ -140,4 +140,27 @@ describe('persistence, immutability & input sanitization', () => {
     expect(stored.lastHour).toBe(10);
     expect(greetingFor({ meetings: stored.meetings, lastHour: stored.lastHour }, 10, 0).length).toBeGreaterThan(0);
   });
+
+  it('supports switching between slow Game Time and Real Time and sanitizes gameTimeScale bounds', () => {
+    const store = useGameStore.getState();
+    store.setGameTimeScale(0.25);
+    expect(useGameStore.getState().gameTimeScale).toBe(0.25);
+    expect(useGameStore.getState().syncRealTime).toBe(false);
+    expect(useGameStore.getState().autoTimeCycle).toBe(true);
+
+    store.setSyncRealTime(true);
+    expect(useGameStore.getState().syncRealTime).toBe(true);
+
+    store.setTimeOfDay(18.5);
+    expect(useGameStore.getState().syncRealTime).toBe(false);
+    expect(useGameStore.getState().timeOfDay).toBe(18.5);
+
+    const sanitized = sanitizePersistedSettings(
+      { gameTimeScale: 999, syncRealTime: true, autoTimeCycle: false },
+      useGameStore.getState(),
+    );
+    expect(sanitized.gameTimeScale).toBe(20);
+    expect(sanitized.syncRealTime).toBe(true);
+    expect(sanitized.autoTimeCycle).toBe(false);
+  });
 });

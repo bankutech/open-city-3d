@@ -32,10 +32,6 @@ export const OUTDOOR_ONLY_SUBTYPES: ReadonlySet<string> = new Set([
   'viewpoint',
   'monument',
   'cemetery',
-  'petrol-pump',
-  'petrol-station',
-  'ev-charging',
-  'car-wash',
   'water-tank',
   'electricity-substation',
   'water-treatment',
@@ -49,10 +45,45 @@ export const OUTDOOR_ONLY_SUBTYPES: ReadonlySet<string> = new Set([
   'street-food',
   'juice-shop',
   'tea-stall',
-  'street-shop',
-  'local-market',
-  'parking-building',
+  'power-station',
+  'solar-farm',
+  'reservoir-dam',
+  'sewage-plant',
+  'waste-to-energy',
+  'data-center',
+  'desalination-plant',
+  'gas-depot',
+  'maintenance-depot',
+  'heritage-quarter',
+  'botanical-garden',
+  'promenade',
+  'lighthouse',
+  'festival-grounds',
 ]);
+
+/**
+ * Municipal plants that are staff-controlled: no public interior, only a campus gate
+ * prompt that states the access rule and shift hours.
+ */
+export const RESTRICTED_SITE_SUBTYPES: ReadonlySet<string> = new Set([
+  'power-station',
+  'solar-farm',
+  'sewage-plant',
+  'waste-to-energy',
+  'data-center',
+  'desalination-plant',
+  'gas-depot',
+  'maintenance-depot',
+  'electricity-substation',
+  'water-treatment',
+  'waste-management',
+  'water-tank',
+]);
+
+/** True for a fenced utility campus where only staff and contractors may go beyond the gate. */
+export function isRestrictedSite(place: Pick<CityPlace, 'subType'>): boolean {
+  return RESTRICTED_SITE_SUBTYPES.has(place.subType);
+}
 
 /** True when a city place represents an enclosed building the player can physically enter into an interior scene. */
 export function canEnterPlaceInterior(

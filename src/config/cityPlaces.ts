@@ -74,6 +74,9 @@ const CIVIC_SUBTYPE_MAP: Record<CivicKind, PlaceSubType> = {
 };
 
 function computeFacilityEntrance(f: CityFacilitySpec): [number, number] {
+  if (f.id === 'fac-freecity-intl-airport') {
+    return [-674, -60];
+  }
   const pad = 2.0;
   switch (f.facing) {
     case 'north':
