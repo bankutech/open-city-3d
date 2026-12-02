@@ -333,15 +333,17 @@ export function TerrainAndRoads() {
         }
         for (const rx of ROAD_COORDS) {
             for (const rz of ewRoadCoords) {
+                const nsDirs = [-1, 1].filter((d) => !(rz === ewRoadCoords[0] && d === -1) && !(rz === ewRoadCoords[ewRoadCoords.length - 1] && d === 1));
+                const ewDirs = [-1, 1].filter((d) => !(rx === ROAD_COORDS[0] && d === -1) && !(rx === ROAD_COORDS[ROAD_COORDS.length - 1] && d === 1));
                 for (let s = -5.4; s <= 5.4; s += 2.7) {
-                    for (const dir of [-1, 1]) {
+                    for (const dir of nsDirs) {
                         dummy.position.set(rx + s, 0.052, rz + dir * 9.4);
                         dummy.rotation.set(-Math.PI / 2, 0, 0);
                         dummy.scale.set(1.0, 3.0, 1);
                         dummy.updateMatrix();
                         cMats.push(dummy.matrix.clone());
                     }
-                    for (const dir of [-1, 1]) {
+                    for (const dir of ewDirs) {
                         dummy.position.set(rx + dir * 9.4, 0.052, rz + s);
                         dummy.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
                         dummy.scale.set(1.0, 3.0, 1);
@@ -349,12 +351,14 @@ export function TerrainAndRoads() {
                         cMats.push(dummy.matrix.clone());
                     }
                 }
-                for (const dir of [-1, 1]) {
+                for (const dir of nsDirs) {
                     dummy.position.set(rx - dir * 3.4, 0.052, rz + dir * 12.2);
                     dummy.rotation.set(-Math.PI / 2, 0, 0);
                     dummy.scale.set(6.2, 0.45, 1);
                     dummy.updateMatrix();
                     cMats.push(dummy.matrix.clone());
+                }
+                for (const dir of ewDirs) {
                     dummy.position.set(rx + dir * 12.2, 0.052, rz + dir * 3.4);
                     dummy.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
                     dummy.scale.set(6.2, 0.45, 1);

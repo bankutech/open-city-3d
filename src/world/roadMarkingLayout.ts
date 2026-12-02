@@ -30,6 +30,10 @@ export function buildRoadMarkingLayout(): RoadMarkingLayout {
     const paint: MarkingBox[] = [];
     const studs: RoadMarkingLayout['studs'] = [];
     const edgeOffset = HALF - 0.5;
+    const minX = nsRoads[0];
+    const maxX = nsRoads[nsRoads.length - 1];
+    const minZ = ewRoads[0];
+    const maxZ = ewRoads[ewRoads.length - 1];
 
     for (const rx of nsRoads) {
         for (let i = 0; i < ewRoads.length - 1; i++) {
@@ -67,10 +71,14 @@ export function buildRoadMarkingLayout(): RoadMarkingLayout {
 
     for (const rx of nsRoads) {
         for (const rz of ewRoads) {
-            for (const dir of [-1, 1]) {
+            const nsDirs = [-1, 1].filter((d) => !(rz === minZ && d === -1) && !(rz === maxZ && d === 1));
+            const ewDirs = [-1, 1].filter((d) => !(rx === minX && d === -1) && !(rx === maxX && d === 1));
+            for (const dir of nsDirs) {
                 for (const lane of [-1, 1]) {
                     paint.push({ x: rx + lane * HALF * 0.5, z: rz + dir * STOP_LINE_OFFSET, sx: HALF - 0.3, sz: STOP_LINE_DEPTH });
                 }
+            }
+            for (const dir of ewDirs) {
                 for (const lane of [-1, 1]) {
                     paint.push({ x: rx + dir * STOP_LINE_OFFSET, z: rz + lane * HALF * 0.5, sx: STOP_LINE_DEPTH, sz: HALF - 0.3 });
                 }

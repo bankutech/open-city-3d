@@ -1,10 +1,9 @@
 import { useFrame } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { SIDEWALK_HEIGHT } from '../config/cityLayout';
-import { STREET_NAME_HEIGHT } from './trafficControlLayout';
+import { getSurfaceHeight, SIDEWALK_HEIGHT } from '../config/cityLayout';
 import { getTrafficSignalPhase, type SignalColor } from '../cityLife/trafficSignals';
-import { buildTrafficControlLayout, type HeadAxis } from './trafficControlLayout';
+import { STREET_NAME_HEIGHT, buildTrafficControlLayout, type HeadAxis, type SignPlate } from './trafficControlLayout';
 
 const POLE_HEIGHT = 4.8;
 const SIGN_POLE_HEIGHT = 2.6;
@@ -17,8 +16,23 @@ const LAMP_COLORS: Record<SignalColor, { off: string; on: string }> = {
 };
 const AXES: readonly HeadAxis[] = ['x', 'z'];
 const COLORS: readonly SignalColor[] = ['red', 'yellow', 'green'];
+const Y_AXIS = new THREE.Vector3(0, 1, 0);
 
 type PlateKind = 'stop' | 'speed' | 'pedestrian' | 'street' | 'parking' | 'direction' | 'school';
+
+function isMastMountedKind(kind: SignPlate['kind']): boolean {
+    return kind === 'street' || kind === 'direction';
+}
+
+function plateHeightForKind(kind: SignPlate['kind']): number {
+    if (kind === 'street')
+        return STREET_NAME_HEIGHT;
+    if (kind === 'direction')
+        return 2.45;
+    if (kind === 'stop')
+        return 2.22;
+    return 2.25;
+}
 
 function drawPlate(kind: PlateKind): THREE.CanvasTexture {
     const c = document.createElement('canvas');
@@ -154,21 +168,58 @@ function useInstances(ref: React.RefObject<THREE.InstancedMesh | null>, matrices
     }, [ref, matrices]);
 }
 
+function resolveGroundY(x: number, z: number): number {
+    return Math.max(SIDEWALK_HEIGHT, getSurfaceHeight(x, z));
+}
+
 export function TrafficControls() {
     const layout = useMemo(() => buildTrafficControlLayout(), []);
 
     const poles = useMemo(() => {
         const out: THREE.Matrix4[] = [];
-        for (const s of layout.signals)
-            out.push(new THREE.Matrix4().makeTranslation(s.px, SIDEWALK_HEIGHT + POLE_HEIGHT / 2, s.pz));
-        for (const s of layout.signs)
-            out.push(new THREE.Matrix4().makeTranslation(s.x, SIDEWALK_HEIGHT + SIGN_POLE_HEIGHT / 2, s.z));
+        const q = new THREE.Quaternion();
+        const seenCornerMasts = new Set<string>();
+        for (const s of layout.signals) {
+            const key = `${s.px.toFixed(2)},${s.pz.toFixed(2)}`;
+            if (seenCornerMasts.has(key))
+                continue;
+            seenCornerMasts.add(key);
+            const groundY = resolveGroundY(s.px, s.pz);
+            const h = POLE_HEIGHT + 0.04;
+            out.push(new THREE.Matrix4().compose(new THREE.Vector3(s.px, groundY - 0.04 + h * 0.5, s.pz), q, new THREE.Vector3(1, h, 1)));
+        }
+        for (const s of layout.signs) {
+            if (isMastMountedKind(s.kind))
+                continue;
+            const groundY = resolveGroundY(s.x, s.z);
+            const h = SIGN_POLE_HEIGHT + 0.04;
+            out.push(new THREE.Matrix4().compose(new THREE.Vector3(s.x, groundY - 0.04 + h * 0.5, s.z), q, new THREE.Vector3(1, h, 1)));
+        }
+        return out;
+    }, [layout]);
+
+    const signalArms = useMemo(() => {
+        const out: THREE.Matrix4[] = [];
+        const q = new THREE.Quaternion();
+        for (const s of layout.signals) {
+            const groundY = resolveGroundY(s.px, s.pz);
+            const dx = s.hx - s.px;
+            const dz = s.hz - s.pz;
+            const len = Math.hypot(dx, dz);
+            if (len < 0.05)
+                continue;
+            const yaw = Math.atan2(dx, dz);
+            q.setFromAxisAngle(Y_AXIS, yaw);
+            out.push(new THREE.Matrix4().compose(new THREE.Vector3((s.px + s.hx) * 0.5, groundY - SIDEWALK_HEIGHT + HEAD_Y, (s.pz + s.hz) * 0.5), q, new THREE.Vector3(0.09, 0.09, len)));
+        }
         return out;
     }, [layout]);
 
     const headHousings = useMemo(() => layout.signals.map((s) => {
-        const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(s.facingX, 0, s.facingZ));
-        return new THREE.Matrix4().compose(new THREE.Vector3(s.hx, HEAD_Y, s.hz), q, new THREE.Vector3(1, 1, 1));
+        const groundY = resolveGroundY(s.px, s.pz);
+        const yaw = Math.atan2(s.facingX, s.facingZ);
+        const q = new THREE.Quaternion().setFromAxisAngle(Y_AXIS, yaw);
+        return new THREE.Matrix4().compose(new THREE.Vector3(s.hx, groundY - SIDEWALK_HEIGHT + HEAD_Y, s.hz), q, new THREE.Vector3(1, 1, 1));
     }), [layout]);
 
     const lampMatrices = useMemo(() => {
@@ -177,10 +228,12 @@ export function TrafficControls() {
             for (const color of COLORS)
                 byKey[`${axis}-${color}`] = [];
         for (const s of layout.signals) {
-            const n = new THREE.Vector3(s.facingX, 0, s.facingZ);
-            const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
+            const groundY = resolveGroundY(s.px, s.pz);
+            const n = new THREE.Vector3(s.facingX, 0, s.facingZ).normalize();
+            const q = new THREE.Quaternion().setFromUnitVectors(Y_AXIS, n);
             for (const color of COLORS) {
-                const p = new THREE.Vector3(s.hx + n.x * 0.19, LAMP_Y[color], s.hz + n.z * 0.19);
+                const y = groundY - SIDEWALK_HEIGHT + LAMP_Y[color];
+                const p = new THREE.Vector3(s.hx + n.x * 0.19, y, s.hz + n.z * 0.19);
                 byKey[`${s.axis}-${color}`].push(new THREE.Matrix4().compose(p, q, new THREE.Vector3(1, 1, 1)));
             }
         }
@@ -190,10 +243,16 @@ export function TrafficControls() {
     const plateMatrices = useMemo(() => {
         const out: Record<PlateKind, THREE.Matrix4[]> = { stop: [], speed: [], pedestrian: [], street: [], parking: [], direction: [], school: [] };
         for (const s of layout.signs) {
-            const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(s.normalX, 0, s.normalZ));
-            const height = s.kind === 'street' ? STREET_NAME_HEIGHT : s.kind === 'stop' ? 2.45 : 2.25;
-            const p = new THREE.Vector3(s.x + s.normalX * 0.05, SIDEWALK_HEIGHT + height, s.z + s.normalZ * 0.05);
-            const scale = s.kind === 'stop' ? [0.8, 0.8] : s.kind === 'street' || s.kind === 'direction' ? [1.6, 0.45] : s.kind === 'parking' ? [0.55, 0.55] : [0.6, 0.6];
+            const len = Math.hypot(s.normalX, s.normalZ) || 1;
+            const nx = s.normalX / len;
+            const nz = s.normalZ / len;
+            const yaw = Math.atan2(nx, nz);
+            const q = new THREE.Quaternion().setFromAxisAngle(Y_AXIS, yaw);
+            const groundY = resolveGroundY(s.x, s.z);
+            const height = plateHeightForKind(s.kind);
+            const offset = isMastMountedKind(s.kind) ? 0.12 : 0.11;
+            const p = new THREE.Vector3(s.x + nx * offset, groundY + height, s.z + nz * offset);
+            const scale = s.kind === 'stop' ? [0.8, 0.8] : s.kind === 'street' || s.kind === 'direction' ? [1.5, 0.42] : s.kind === 'parking' ? [0.56, 0.56] : [0.64, 0.64];
             out[s.kind].push(new THREE.Matrix4().compose(p, q, new THREE.Vector3(scale[0], scale[1], 1)));
         }
         return out;
@@ -207,7 +266,7 @@ export function TrafficControls() {
     const arrowMatrices = useMemo(() => {
         const base = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
         return layout.arrows.map((a) => {
-            const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(-a.dirX, -a.dirZ));
+            const turn = new THREE.Quaternion().setFromAxisAngle(Y_AXIS, Math.atan2(-a.dirX, -a.dirZ));
             const q = turn.clone().multiply(base);
             return new THREE.Matrix4().compose(new THREE.Vector3(a.x, 0.058, a.z), q, new THREE.Vector3(1, 1, 1));
         });
@@ -232,6 +291,7 @@ export function TrafficControls() {
     }), []);
 
     const poleRef = useRef<THREE.InstancedMesh>(null);
+    const armRef = useRef<THREE.InstancedMesh>(null);
     const housingRef = useRef<THREE.InstancedMesh>(null);
     const lampRefs = useRef<Record<string, THREE.InstancedMesh | null>>({});
     const stopRef = useRef<THREE.InstancedMesh>(null);
@@ -245,6 +305,7 @@ export function TrafficControls() {
     const arrowRef = useRef<THREE.InstancedMesh>(null);
 
     useInstances(poleRef, poles);
+    useInstances(armRef, signalArms);
     useInstances(housingRef, headHousings);
     useInstances(stopRef, plateMatrices.stop);
     useInstances(speedRef, plateMatrices.speed);
@@ -283,6 +344,10 @@ export function TrafficControls() {
         <cylinderGeometry args={[0.07, 0.09, 1, 10]}/>
         <meshStandardMaterial color="#64748b" roughness={0.6} metalness={0.5}/>
       </instancedMesh>
+      <instancedMesh ref={armRef} args={[undefined, undefined, signalArms.length]} castShadow frustumCulled={false}>
+        <boxGeometry args={[1, 1, 1]}/>
+        <meshStandardMaterial color="#64748b" roughness={0.6} metalness={0.5}/>
+      </instancedMesh>
       <instancedMesh ref={housingRef} args={[undefined, undefined, headHousings.length]} castShadow frustumCulled={false}>
         <boxGeometry args={[0.42, 1.2, 0.3]}/>
         <meshStandardMaterial color="#111827" roughness={0.5}/>
@@ -296,7 +361,7 @@ export function TrafficControls() {
         }))}
       <instancedMesh ref={stopRef} args={[undefined, undefined, plateMatrices.stop.length]} frustumCulled={false}>
         <planeGeometry args={[1, 1]}/>
-        <meshStandardMaterial map={textures.stop} transparent alphaTest={0.5} roughness={0.5}/>
+        <meshStandardMaterial map={textures.stop} transparent alphaTest={0.5} side={THREE.DoubleSide} roughness={0.5}/>
       </instancedMesh>
       <instancedMesh ref={speedRef} args={[undefined, undefined, plateMatrices.speed.length]} frustumCulled={false}>
         <planeGeometry args={[1, 1]}/>
@@ -304,19 +369,19 @@ export function TrafficControls() {
       </instancedMesh>
       <instancedMesh ref={pedRef} args={[undefined, undefined, plateMatrices.pedestrian.length]} frustumCulled={false}>
         <planeGeometry args={[1, 1]}/>
-        <meshStandardMaterial map={textures.pedestrian} roughness={0.5}/>
+        <meshStandardMaterial map={textures.pedestrian} side={THREE.DoubleSide} roughness={0.5}/>
       </instancedMesh>
       <instancedMesh ref={streetRef} args={[undefined, undefined, plateMatrices.street.length]} frustumCulled={false}>
         <planeGeometry args={[1, 1]}/>
-        <meshStandardMaterial map={textures.street} roughness={0.5}/>
+        <meshStandardMaterial map={textures.street} side={THREE.DoubleSide} roughness={0.5}/>
       </instancedMesh>
       <instancedMesh ref={parkingRef} args={[undefined, undefined, plateMatrices.parking.length]} frustumCulled={false}>
         <planeGeometry args={[1, 1]}/>
-        <meshStandardMaterial map={textures.parking} roughness={0.5}/>
+        <meshStandardMaterial map={textures.parking} side={THREE.DoubleSide} roughness={0.5}/>
       </instancedMesh>
       <instancedMesh ref={directionRef} args={[undefined, undefined, plateMatrices.direction.length]} frustumCulled={false}>
         <planeGeometry args={[1, 1]}/>
-        <meshStandardMaterial map={textures.direction} roughness={0.5}/>
+        <meshStandardMaterial map={textures.direction} side={THREE.DoubleSide} roughness={0.5}/>
       </instancedMesh>
       <instancedMesh ref={schoolRef} args={[undefined, undefined, plateMatrices.school.length]} frustumCulled={false}>
         <planeGeometry args={[1, 1]}/>

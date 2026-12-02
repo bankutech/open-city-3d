@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { ROAD_WIDTH, STREET_CORRIDOR_WIDTH } from '../config/cityLayout';
+import { getCityBlueprint } from '../world/cityData';
 import { roadGrid } from '../world/roadMarkingLayout';
 import { ARROW_DISTANCE, LANE_OFFSET, PARKING_SIGN_DISTANCE, PED_WARNING_DISTANCE, SIDEWALK_POLE_OFFSET, SIGN_STOP_DISTANCE, buildTrafficControlLayout } from '../world/trafficControlLayout';
 
 const HALF = ROAD_WIDTH / 2;
 const CORRIDOR = STREET_CORRIDOR_WIDTH / 2;
 const { nsRoads, ewRoads } = roadGrid();
+const minX = nsRoads[0];
+const maxX = nsRoads[nsRoads.length - 1];
+const minZ = ewRoads[0];
+const maxZ = ewRoads[ewRoads.length - 1];
+const VALID_ARM_COUNT = nsRoads.length * (ewRoads.length - 1) * 2 + ewRoads.length * (nsRoads.length - 1) * 2;
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 const layout = buildTrafficControlLayout();
 
@@ -53,9 +59,19 @@ describe('signs', () => {
         }
     });
 
-    it('keeps stop signs beyond the stop line and clear of the crossings', () => {
+    it('keeps every road sign and approach element within valid road segments, never in perimeter grass', () => {
+        for (const s of layout.signs) {
+            expect(s.x, `${s.kind} x=${s.x}`).toBeGreaterThanOrEqual(minX - CORRIDOR);
+            expect(s.x, `${s.kind} x=${s.x}`).toBeLessThanOrEqual(maxX + CORRIDOR);
+            expect(s.z, `${s.kind} z=${s.z}`).toBeGreaterThanOrEqual(minZ - CORRIDOR);
+            expect(s.z, `${s.kind} z=${s.z}`).toBeLessThanOrEqual(maxZ + CORRIDOR);
+            expect(Math.hypot(s.normalX, s.normalZ)).toBeCloseTo(1, 5);
+        }
+    });
+
+    it('keeps stop signs beyond the stop line on valid intersection arms', () => {
         const stops = layout.signs.filter((s) => s.kind === 'stop');
-        expect(stops.length).toBe(nsRoads.length * ewRoads.length * 4);
+        expect(stops.length).toBe(VALID_ARM_COUNT);
         for (const s of stops) {
             const offset = Math.min(
                 ...ewRoads.map((rz) => Math.abs(s.z - rz)),
@@ -65,16 +81,23 @@ describe('signs', () => {
         }
     });
 
-    it('places pedestrian warnings upstream of the crossings', () => {
-        for (const s of layout.signs.filter((s) => s.kind === 'pedestrian')) {
+    it('places pedestrian warnings upstream of the crossings on valid intersection arms', () => {
+        const peds = layout.signs.filter((s) => s.kind === 'pedestrian');
+        expect(peds.length).toBe(VALID_ARM_COUNT);
+        for (const s of peds) {
             const along = Math.min(...ewRoads.map((rz) => Math.abs(s.z - rz)), ...nsRoads.map((rx) => Math.abs(s.x - rx)));
             expect(near(along, PED_WARNING_DISTANCE) || near(along, SIDEWALK_POLE_OFFSET)).toBe(true);
         }
     });
 
-    it('does not place any sign inside an intersection', () => {
-        for (const s of layout.signs)
+    it('does not place any sign inside an intersection or colliding with bus shelters', () => {
+        const shelters = getCityBlueprint().props.filter((p) => p.kind === 'bus-shelter');
+        for (const s of layout.signs) {
             expect(nearestCentre(s.x, s.z)).toBeGreaterThan(HALF);
+            for (const sh of shelters) {
+                expect(Math.hypot(s.x - sh.x, s.z - sh.z), `sign ${s.kind} vs shelter ${sh.id}`).toBeGreaterThan(4);
+            }
+        }
     });
 
     it('makes speed limits double-sided on two-way roads', () => {
@@ -85,8 +108,8 @@ describe('signs', () => {
 });
 
 describe('lane arrows', () => {
-    it('paints one arrow per lane on each approach, before the stop line', () => {
-        expect(layout.arrows.length).toBe(nsRoads.length * ewRoads.length * 4);
+    it('paints one arrow per lane on each valid approach, before the stop line', () => {
+        expect(layout.arrows.length).toBe(VALID_ARM_COUNT);
         for (const a of layout.arrows) {
             const nsLane = Math.min(...nsRoads.map((rx) => Math.abs(a.x - rx)));
             const ewLane = Math.min(...ewRoads.map((rz) => Math.abs(a.z - rz)));
@@ -111,15 +134,15 @@ describe('street names, parking and gutter grates', () => {
 
     it('places parking signs on the kerb, clear of the intersections', () => {
         const parking = layout.signs.filter((s) => s.kind === 'parking');
-        expect(parking.length).toBe(nsRoads.length * ewRoads.length * 2);
+        expect(parking.length).toBe(nsRoads.length * (ewRoads.length - 1) * 2);
         for (const p of parking) {
             const off = Math.min(...ewRoads.map((rz) => Math.abs(p.z - rz)));
             expect(near(off, PARKING_SIGN_DISTANCE), `parking offset ${off}`).toBe(true);
         }
     });
 
-    it('sets gutter grates in the kerb-side lane, clear of stop lines and crossings', () => {
-        expect(layout.grates.length).toBe(nsRoads.length * ewRoads.length * 4);
+    it('sets gutter grates in the kerb-side lane on valid road segments', () => {
+        expect(layout.grates.length).toBe(nsRoads.length * (ewRoads.length - 1) * 4);
         for (const g of layout.grates) {
             const off = Math.min(...ewRoads.map((rz) => Math.abs(g.z - rz)));
             expect(off).toBeGreaterThan(12.5);
