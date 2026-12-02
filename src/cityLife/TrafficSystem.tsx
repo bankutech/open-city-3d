@@ -10,6 +10,7 @@ import { detectSoftwareGl } from '../utils/glCaps';
 import { getTrafficSignalPhase } from './trafficSignals';
 import { computeSafeFollowDist, evaluateEmergencyYield, isIntersectionOccupied, isTrafficHeadlightsActive, shouldStopForSignal, } from './trafficRules';
 import { liveEmergencySirens, liveDispatchSirens, mergedEmergencySirens, liveTrafficPoses, livePedestrians, livePlayer } from '../vehicles/liveMotion';
+import { computeAiTurnSignal, type TurnSignalState } from '../vehicles/vehicleLighting';
 import { VehicleBodyMesh, type VehicleLiveAnim } from '../vehicles/VehicleModels';
 interface TrafficCarAgent {
     id: number;
@@ -163,8 +164,14 @@ export function TrafficSystem() {
             });
             const turnInter = ROAD_COORDS.find((r) => Math.abs(a.pos - r) < 2.2 && r >= -420 && r <= 420);
             const onExpressway = Boolean(a.expressway);
+            let approachTurnSignal: TurnSignalState = 'off';
             if (!onExpressway && nextInter !== undefined && nextInter <= 420 && nextInter >= -420) {
                 const distToInter = (nextInter - a.pos) * a.dir;
+                if (a.turnCooldown <= 0 && !(a.axis === 'z' && nextInter === HIGHWAY_Z) && ((i + Math.abs(Math.round(nextInter / 120))) % 3 === 0)) {
+                    const plannedNextAxis = a.axis === 'x' ? 'z' : 'x';
+                    const plannedNextDir = (i % 2 === 0 ? 1 : -1) as 1 | -1;
+                    approachTurnSignal = computeAiTurnSignal(a.axis, a.dir, plannedNextAxis, plannedNextDir);
+                }
                 const sig = getTrafficSignalPhase(timeSec, a.axis);
                 if (shouldStopForSignal(distToInter, sig, a.speed)) {
                     mustStop = true;
@@ -186,7 +193,7 @@ export function TrafficSystem() {
             if (!onExpressway &&
                 turnInter !== undefined &&
                 a.turnCooldown <= 0 &&
-                (i + Math.floor(timeSec)) % 6 === 0 &&
+                ((i + Math.abs(Math.round(turnInter / 120))) % 3 === 0) &&
                 !(a.axis === 'z' && turnInter === HIGHWAY_Z)) {
                 const sig = getTrafficSignalPhase(timeSec, a.axis);
                 if (sig === 'green') {
@@ -322,6 +329,21 @@ export function TrafficSystem() {
             anim.steerAngle = Math.max(-0.4, Math.min(0.4, yawDiff * 0.6));
             anim.braking = mustStop || a.speed < 2.2;
             anim.rollAngle = Math.max(-0.04, Math.min(0.04, yawDiff * 0.08));
+            if (tr && tr.bumpTimer > 0.05) {
+                anim.turnSignal = 'hazard';
+            }
+            else if (a.serviceStopTimer > 0) {
+                anim.turnSignal = 'hazard';
+            }
+            else if (emergencyYield.yielding) {
+                anim.turnSignal = 'right';
+            }
+            else if (Math.abs(yawDiff) > 0.06) {
+                anim.turnSignal = yawDiff > 0 ? 'left' : 'right';
+            }
+            else {
+                anim.turnSignal = approachTurnSignal;
+            }
             if (tr) {
                 tr.x = a.x;
                 tr.y = a.y;

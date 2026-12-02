@@ -4,6 +4,7 @@ import type { MusicStationId } from '../../audio/MusicComposer';
 import type { TrophyLevel } from '../../config/dreamHouseData';
 import type { BuildingDestination, DistrictId } from '../../config/destinations';
 import type { ParkedVehicleSpec, VehicleClass } from '../../config/cityLayout';
+import type { TurnSignalState } from '../../vehicles/vehicleLighting';
 import type { GymWorkoutKind } from '../../economy/gymWorkouts';
 import type { RideTimeline } from '../../interiors/elevatorRide';
 import type { LandmarkFloor } from '../../interiors/landmarks/landmarkPrograms';
@@ -184,6 +185,7 @@ export interface GameState {
     vehicleSpeedKmh: number;
     vehicleGear: string;
     headlightsOn: boolean;
+    turnSignal: TurnSignalState;
     playerCash: number;
     bankBalance: number;
     bankLog: string[];
@@ -313,6 +315,8 @@ export interface GameState {
     exitVehicle: () => void;
     updateVehiclePose: (vehicleId: string, pos: [number, number, number], yaw: number, speed: number, steerAngle: number) => void;
     toggleHeadlights: () => void;
+    setTurnSignal: (signal: TurnSignalState) => void;
+    toggleTurnSignal: (mode: 'left' | 'right' | 'hazard') => void;
     spawnOrWarpVehicleNearPlayer: (vClass: VehicleClass) => void;
     depositCash: (amount: number) => void;
     withdrawCash: (amount: number) => void;

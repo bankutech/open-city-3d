@@ -1,12 +1,14 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { isTrafficHeadlightsActive } from '../cityLife/trafficRules';
 import { getSurfaceHeight } from '../config/cityLayout';
 import { resolveWorldMovement } from '../physics/cityCollision';
 import { useGameStore, type VehicleRuntimeState } from '../store/useGameStore';
 import { audioEngine } from '../audio/AudioEngine';
 import { clampDelta } from '../utils/frameDelta';
 import { launchPedestriansHitBy, liveActiveVehicle, liveTrafficPoses } from './liveMotion';
+import { nextTurnSignalAfterSteer } from './vehicleLighting';
 import { VehicleBodyMesh, type VehicleLiveAnim } from './VehicleModels';
 import { dirtBrakeFactor, dirtGripFactor, stepLongitudinalSpeed, VEHICLE_STATS } from './vehicleDynamics';
 import { conditionSpeedFactor } from '../economy/services';
@@ -38,6 +40,22 @@ function DrivableVehicleEntity({ spec, simplified }: {
     const suspVelRef = useRef(0);
     const crashCooldownRef = useRef(0);
     const smokeGroupRef = useRef<THREE.Group>(null);
+    const steerPeakRef = useRef(0);
+    const spotRef = useRef<THREE.SpotLight>(null);
+    const spotTarget = useMemo(() => {
+        const obj = new THREE.Object3D();
+        obj.position.set(0, 0.05, 22);
+        return obj;
+    }, []);
+    const isNightOrWet = useGameStore((s) => isTrafficHeadlightsActive(s.timeOfDay, s.weather));
+    const prevNightRef = useRef(isNightOrWet);
+    useEffect(() => {
+        const becameNight = isNightOrWet && !prevNightRef.current;
+        prevNightRef.current = isNightOrWet;
+        if (becameNight && spec.occupied && !spec.headlights) {
+            useGameStore.getState().toggleHeadlights();
+        }
+    }, [isNightOrWet, spec.occupied, spec.headlights]);
     useLayoutEffect(() => {
         if (groupRef.current) {
             groupRef.current.position.copy(posRef.current);
@@ -81,6 +99,20 @@ function DrivableVehicleEntity({ spec, simplified }: {
                 useGameStore.getState().toggleHeadlights();
                 if (spec.vehicleClass === 'police' || spec.vehicleClass === 'ambulance') {
                     audioEngine.playSirenPulse();
+                }
+            }
+            if (!e.repeat && useGameStore.getState().activeVehicleId === spec.id) {
+                if (e.code === 'KeyZ') {
+                    steerPeakRef.current = 0;
+                    useGameStore.getState().toggleTurnSignal('left');
+                }
+                else if (e.code === 'KeyX') {
+                    steerPeakRef.current = 0;
+                    useGameStore.getState().toggleTurnSignal('right');
+                }
+                else if (e.code === 'KeyK') {
+                    steerPeakRef.current = 0;
+                    useGameStore.getState().toggleTurnSignal('hazard');
                 }
             }
         };
@@ -157,6 +189,12 @@ function DrivableVehicleEntity({ spec, simplified }: {
             }
             const steerRate = 1 - Math.exp(-8.5 * dt);
             steerSmoothRef.current += (steerInput - steerSmoothRef.current) * steerRate;
+            const signalStep = nextTurnSignalAfterSteer(store.turnSignal, steerPeakRef.current, steerSmoothRef.current);
+            steerPeakRef.current = signalStep.nextPeak;
+            if (signalStep.nextSignal !== store.turnSignal) {
+                store.setTurnSignal(signalStep.nextSignal);
+            }
+            animRef.current.turnSignal = signalStep.nextSignal;
             const absSpd = Math.abs(speed);
             const lowSpeedGrip = Math.min(1, absSpd / 5.2);
             const highSpeedDamp = 1 - 0.38 * Math.min(1, absSpd / stats.maxSpeed);
@@ -320,6 +358,7 @@ function DrivableVehicleEntity({ spec, simplified }: {
             if (!isActive)
                 endStuntRun();
             animRef.current.braking = false;
+            animRef.current.turnSignal = isActive ? store.turnSignal : 'off';
             if (smokeGroupRef.current)
                 smokeGroupRef.current.visible = false;
         }
@@ -328,8 +367,11 @@ function DrivableVehicleEntity({ spec, simplified }: {
             groupRef.current.rotation.y = yawRef.current;
         }
     });
-    const isNightOrWet = useGameStore((s) => s.timeOfDay >= 17.8 || s.timeOfDay <= 6.2 || s.weather !== 'clear');
-    const headlightsActive = spec.occupied && (spec.headlights || isNightOrWet);
+    const headlightsActive = spec.occupied && spec.headlights;
+    useEffect(() => {
+        if (spotRef.current)
+            spotRef.current.target = spotTarget;
+    }, [spotTarget, headlightsActive]);
     return (<group ref={groupRef}>
       <VehicleBodyMesh vehicleClass={spec.vehicleClass} color={spec.color} vehicleId={spec.id} dirt={dirtLevel} headlightsOn={headlightsActive} simplified={simplified} animRef={animRef}/>
       <group ref={smokeGroupRef} visible={false} position={[0, 0.28, -1.75]}>
@@ -338,7 +380,8 @@ function DrivableVehicleEntity({ spec, simplified }: {
             <meshBasicMaterial color="#e2e8f0" transparent opacity={0.42}/>
           </mesh>))}
       </group>
-      {headlightsActive && (<spotLight position={[0, 1.1, 2.2]} angle={0.55} penumbra={0.65} distance={44} intensity={3.2} color="#fff4d6"/>)}
+      <primitive object={spotTarget}/>
+      {headlightsActive && (<spotLight ref={spotRef} position={[0, 1.15, 2.2]} angle={0.62} penumbra={0.58} distance={62} decay={1.2} intensity={52} color="#fff5dc"/>)}
     </group>);
 }
 export function VehicleController() {

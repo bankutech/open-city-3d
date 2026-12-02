@@ -177,6 +177,15 @@ export interface CarWheelRig {
     steers: boolean;
 }
 
+export interface CarInstanceBounds {
+    minX: number;
+    maxX: number;
+    minY: number;
+    maxY: number;
+    minZ: number;
+    maxZ: number;
+}
+
 export interface CarInstance {
     root: THREE.Object3D;
     wheels: CarWheelRig[];
@@ -186,7 +195,9 @@ export interface CarInstance {
     } | null;
     headlightMats: THREE.MeshStandardMaterial[];
     taillightMats: THREE.MeshStandardMaterial[];
+    amberMats: THREE.MeshStandardMaterial[];
     ownedMaterials: THREE.Material[];
+    bounds: CarInstanceBounds;
 }
 
 const WHEEL_ORDER = ['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR'] as const;
@@ -203,6 +214,7 @@ export function instantiateCarModel(
     const lightClones = new Map<string, THREE.MeshStandardMaterial>();
     const headlightMats: THREE.MeshStandardMaterial[] = [];
     const taillightMats: THREE.MeshStandardMaterial[] = [];
+    const amberMats: THREE.MeshStandardMaterial[] = [];
     const dirtColor = new THREE.Color('#6b5a43');
     const paintTint = paint.clone().lerp(dirtColor, Math.min(0.62, dirtFrac * 0.62));
     const accentTint = paint.clone().offsetHSL(0, 0, paint.getHSL({ h: 0, s: 0, l: 0 }).l < 0.25 ? 0.22 : -0.18).lerp(dirtColor, Math.min(0.55, dirtFrac * 0.55));
@@ -235,14 +247,17 @@ export function instantiateCarModel(
                 }
                 return clone;
             }
-            if (mat.name === 'LED' || mat.name === 'Projector' || mat.name === 'LED_Red') {
+            if (mat.name === 'LED' || mat.name === 'Projector' || mat.name === 'Bulb' || mat.name === 'LED_Red' || mat.name === 'Lamp_Red' || mat.name === 'Lamp_Amber') {
                 let lClone = lightClones.get(mat.uuid);
                 if (!lClone) {
                     lClone = mat.clone() as THREE.MeshStandardMaterial;
                     lightClones.set(mat.uuid, lClone);
                     ownedMaterials.push(lClone);
-                    if (mat.name === 'LED_Red') {
+                    if (mat.name === 'LED_Red' || mat.name === 'Lamp_Red') {
                         taillightMats.push(lClone);
+                    }
+                    else if (mat.name === 'Lamp_Amber') {
+                        amberMats.push(lClone);
                     }
                     else {
                         headlightMats.push(lClone);
@@ -254,6 +269,18 @@ export function instantiateCarModel(
         });
         mesh.material = Array.isArray(mesh.material) ? next : next[0];
     });
+
+    const box = new THREE.Box3().setFromObject(root);
+    const bounds: CarInstanceBounds = Number.isFinite(box.min.x) && !box.isEmpty()
+        ? {
+            minX: box.min.x,
+            maxX: box.max.x,
+            minY: box.min.y,
+            maxY: box.max.y,
+            minZ: box.min.z,
+            maxZ: box.max.z,
+        }
+        : { minX: -1.0, maxX: 1.0, minY: 0, maxY: 1.6, minZ: -2.2, maxZ: 2.2 };
 
     const wheels: CarWheelRig[] = [];
     for (const name of WHEEL_ORDER) {
@@ -272,7 +299,7 @@ export function instantiateCarModel(
     const steerNode = root.getObjectByName('Steering_Wheel');
     const steeringWheel = steerNode ? { node: steerNode, base: steerNode.quaternion.clone() } : null;
 
-    return { root, wheels, steeringWheel, headlightMats, taillightMats, ownedMaterials };
+    return { root, wheels, steeringWheel, headlightMats, taillightMats, amberMats, ownedMaterials, bounds };
 }
 
 const AXIS_Z = new THREE.Vector3(0, 0, 1);

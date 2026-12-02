@@ -1,6 +1,8 @@
+import { isTrafficHeadlightsActive } from '../../cityLife/trafficRules';
 import { getSurfaceHeight, INITIAL_PARKED_VEHICLES } from '../../config/cityLayout';
 import { resolveWorldMovement } from '../../physics/cityCollision';
 import { liveActiveVehicle } from '../../vehicles/liveMotion';
+import type { TurnSignalState } from '../../vehicles/vehicleLighting';
 import type { GameSliceCreator, GameState, VehicleRuntimeState } from './types';
 
 function createInitialVehicles(): Record<string, VehicleRuntimeState> {
@@ -27,10 +29,13 @@ export function createVehicleSlice(): GameSliceCreator<
         | 'vehicleSpeedKmh'
         | 'vehicleGear'
         | 'headlightsOn'
+        | 'turnSignal'
         | 'enterVehicle'
         | 'exitVehicle'
         | 'updateVehiclePose'
         | 'toggleHeadlights'
+        | 'setTurnSignal'
+        | 'toggleTurnSignal'
         | 'spawnOrWarpVehicleNearPlayer'
     >
 > {
@@ -40,23 +45,29 @@ export function createVehicleSlice(): GameSliceCreator<
         vehicleSpeedKmh: 0,
         vehicleGear: 'N',
         headlightsOn: true,
+        turnSignal: 'off',
         enterVehicle: (vehicleId) => {
             const v = get().vehicles[vehicleId];
             if (!v) return;
-            set((s) => ({
-                activeVehicleId: vehicleId,
-                cameraPerspective: 'third-person',
-                activePrompt: null,
-                activeNpcDialogue: null,
-                vehicles: {
-                    ...s.vehicles,
-                    [vehicleId]: {
-                        ...s.vehicles[vehicleId],
-                        occupied: true,
-                        headlights: s.timeOfDay >= 17.5 || s.timeOfDay <= 6.5,
+            set((s) => {
+                const autoLights = isTrafficHeadlightsActive(s.timeOfDay, s.weather) || v.headlights;
+                return {
+                    activeVehicleId: vehicleId,
+                    cameraPerspective: 'third-person',
+                    activePrompt: null,
+                    activeNpcDialogue: null,
+                    headlightsOn: autoLights,
+                    turnSignal: 'off',
+                    vehicles: {
+                        ...s.vehicles,
+                        [vehicleId]: {
+                            ...s.vehicles[vehicleId],
+                            occupied: true,
+                            headlights: autoLights,
+                        },
                     },
-                },
-            }));
+                };
+            });
         },
         exitVehicle: () => {
             const { activeVehicleId, vehicles } = get();
@@ -75,6 +86,7 @@ export function createVehicleSlice(): GameSliceCreator<
                 activeVehicleId: null,
                 vehicleSpeedKmh: 0,
                 vehicleGear: 'N',
+                turnSignal: 'off',
                 teleportTarget: {
                     pos: [exitX, vy + 0.15, exitZ],
                     playerYaw: vyaw,
@@ -144,8 +156,14 @@ export function createVehicleSlice(): GameSliceCreator<
                     },
                 };
             }),
+        setTurnSignal: (signal: TurnSignalState) =>
+            set((s) => (s.turnSignal === signal ? s : { turnSignal: signal })),
+        toggleTurnSignal: (mode) =>
+            set((s) => ({
+                turnSignal: s.turnSignal === mode ? 'off' : mode,
+            })),
         spawnOrWarpVehicleNearPlayer: (vClass) => {
-            const { vehicles, playerPos, playerYaw, activeVehicleId } = get();
+            const { vehicles, playerPos, playerYaw, activeVehicleId, timeOfDay, weather } = get();
             const match = Object.values(vehicles).find((v) => v.vehicleClass === vClass) ?? Object.values(vehicles)[0];
             if (!match) return;
             const [spawnX, spawnZ] = resolveWorldMovement(
@@ -155,6 +173,7 @@ export function createVehicleSlice(): GameSliceCreator<
                 playerPos[1],
             );
             const spawnY = getSurfaceHeight(spawnX, spawnZ, playerPos[1]) + 0.08;
+            const autoLights = isTrafficHeadlightsActive(timeOfDay, weather) || match.headlights;
             const nextVehicles = { ...vehicles };
             if (activeVehicleId && nextVehicles[activeVehicleId]) {
                 nextVehicles[activeVehicleId] = { ...nextVehicles[activeVehicleId], occupied: false, speed: 0 };
@@ -165,6 +184,7 @@ export function createVehicleSlice(): GameSliceCreator<
                 yaw: playerYaw,
                 speed: 0,
                 occupied: true,
+                headlights: autoLights,
             };
             set({
                 activeInteriorId: null,
@@ -172,6 +192,8 @@ export function createVehicleSlice(): GameSliceCreator<
                 isMapOpen: false,
                 isPaused: false,
                 activeVehicleId: match.id,
+                headlightsOn: autoLights,
+                turnSignal: 'off',
                 vehicles: nextVehicles,
             });
         },

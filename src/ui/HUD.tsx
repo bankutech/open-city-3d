@@ -4,7 +4,6 @@ import { getCityPlaceById } from '../config/cityPlaces';
 import { BUILDING_DESTINATIONS } from '../config/destinations';
 import { subscribeConversations, getConversationHistory } from '../social/conversationDirector';
 import { useGameStore } from '../store/useGameStore';
-import { StuntMeter } from './StuntMeter';
 import { ClockDrawer } from './hud/ClockDrawer';
 import { CommsDrawer } from './hud/CommsDrawer';
 import { ControlHintsBar } from './hud/ControlHintsBar';
@@ -44,6 +43,7 @@ export function HUD() {
     const vehicleSpeedKmh = useGameStore((s) => s.vehicleSpeedKmh);
     const vehicleGear = useGameStore((s) => s.vehicleGear);
     const headlightsOn = useGameStore((s) => s.headlightsOn);
+    const turnSignal = useGameStore((s) => s.turnSignal);
     const transitionLabel = useGameStore((s) => s.transitionLabel);
     const photoMode = useGameStore((s) => s.photoMode);
     const togglePhotoMode = useGameStore((s) => s.togglePhotoMode);
@@ -156,7 +156,6 @@ export function HUD() {
 
     return (
         <>
-            {activeVehicle && !isPaused && !isMapOpen && <StuntMeter />}
             {cameraPerspective === 'first-person' && !activeVehicleId && (
                 <div className="pointer-events-none fixed inset-0 z-10 flex items-center justify-center">
                     <div className="h-1.5 w-1.5 rounded-full bg-white/85 ring-2 ring-black/45" />
@@ -289,6 +288,7 @@ export function HUD() {
                             vehicleSpeedKmh={vehicleSpeedKmh}
                             vehicleGear={vehicleGear}
                             headlightsOn={headlightsOn}
+                            turnSignal={turnSignal}
                         />
                     ) : (
                         <ControlHintsBar />

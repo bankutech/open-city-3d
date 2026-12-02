@@ -1,4 +1,6 @@
+import { useEffect, useState } from 'react';
 import type { VehicleRuntimeState } from '../../store/useGameStore';
+import type { TurnSignalState } from '../../vehicles/vehicleLighting';
 
 export interface VehicleTelemetryProps {
     helicopterActive: boolean;
@@ -10,6 +12,7 @@ export interface VehicleTelemetryProps {
     vehicleSpeedKmh: number;
     vehicleGear: string;
     headlightsOn: boolean;
+    turnSignal?: TurnSignalState;
 }
 
 export function VehicleTelemetry({
@@ -22,7 +25,18 @@ export function VehicleTelemetry({
     vehicleSpeedKmh,
     vehicleGear,
     headlightsOn,
+    turnSignal = 'off',
 }: VehicleTelemetryProps) {
+    const [blinkOn, setBlinkOn] = useState(false);
+    useEffect(() => {
+        if (!activeVehicle || turnSignal === 'off') {
+            setBlinkOn(false);
+            return;
+        }
+        setBlinkOn(true);
+        const timer = window.setInterval(() => setBlinkOn((v) => !v), 280);
+        return () => window.clearInterval(timer);
+    }, [activeVehicle, turnSignal]);
     if (helicopterActive) {
         return (
             <div className="hud-arch pointer-events-auto relative ml-auto mb-20 min-w-[230px] border-r-2 border-r-[#22d3ee] px-4 py-3 text-right md:mb-0">
@@ -80,10 +94,20 @@ export function VehicleTelemetry({
 
     if (activeVehicle) {
         const speedBarPct = Math.min(100, Math.round((vehicleSpeedKmh / 160) * 100));
+        const leftActive = blinkOn && (turnSignal === 'left' || turnSignal === 'hazard');
+        const rightActive = blinkOn && (turnSignal === 'right' || turnSignal === 'hazard');
         return (
             <div className="hud-arch pointer-events-auto relative ml-auto mb-20 min-w-[220px] border-r-2 border-r-[#ffc23a] px-4 py-3 text-right md:mb-0">
                 <div className="font-mono-hud flex items-center justify-end gap-2 text-xs font-semibold tracking-[0.1em] text-[#ffc23a] uppercase">
-                    <span>{headlightsOn ? 'Lights On' : 'Lights Off'}</span>
+                    <span className={leftActive ? 'text-amber-400' : 'text-slate-500'} aria-label="Left indicator">
+                        ◄
+                    </span>
+                    <span className={rightActive ? 'text-amber-400' : 'text-slate-500'} aria-label="Right indicator">
+                        ►
+                    </span>
+                    <span className={headlightsOn ? 'text-amber-200' : 'text-slate-400'}>
+                        {headlightsOn ? 'Lights On' : 'Lights Off'}
+                    </span>
                     <span>·</span>
                     <span>{activeVehicle.name}</span>
                 </div>
@@ -103,7 +127,7 @@ export function VehicleTelemetry({
                     />
                 </div>
                 <div className="mt-2 hidden text-xs text-slate-300 sm:block">
-                    WASD Drive · Space Brake · L Lights · H Horn · F Exit
+                    WASD Drive · Space Brake · Z/X Signal · K Hazard · L Lights · F Exit
                 </div>
             </div>
         );

@@ -3,12 +3,21 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { VehicleClass } from '../config/cityLayout';
 import { animateCarModel, instantiateCarModel, resolveCarModelUrl, useCarTemplate, type CarModelFile } from './carModels';
+import {
+    getHeadlightBeamTexture,
+    getLightGlowTexture,
+    isLeftIndicatorLit,
+    isRightIndicatorLit,
+    type TurnSignalState,
+} from './vehicleLighting';
+
 export interface VehicleLiveAnim {
     steerAngle: number;
     wheelSpin: number;
     rollAngle: number;
     pitchAngle: number;
     braking: boolean;
+    turnSignal?: TurnSignalState;
     nitroActive?: boolean;
 }
 interface VehicleMeshProps {
@@ -20,6 +29,7 @@ interface VehicleMeshProps {
     showTaxiSign?: boolean;
     headlightsOn?: boolean;
     braking?: boolean;
+    turnSignal?: TurnSignalState;
     aiTraffic?: boolean;
     simplified?: boolean;
     animRef?: React.MutableRefObject<VehicleLiveAnim>;
@@ -89,17 +99,183 @@ interface GlbCarBodyProps {
     castShadow: boolean;
     headlightsOn: boolean;
     braking: boolean;
+    turnSignal: TurnSignalState;
     isPolice: boolean;
     aiTraffic: boolean;
     showTaxiSign: boolean;
     animRef?: React.MutableRefObject<VehicleLiveAnim>;
 }
 
-function GlbCarBody({ template, color, dirtFrac, castShadow, headlightsOn, braking, isPolice, aiTraffic, showTaxiSign, animRef }: GlbCarBodyProps) {
+interface LightRigProps {
+    frontZ: number;
+    rearZ: number;
+    halfWidth: number;
+    headY: number;
+    tailY: number;
+    headlightsOn: boolean;
+    braking: boolean;
+    turnSignal: TurnSignalState;
+    beamLength: number;
+    beamWidth: number;
+    singleTrack?: boolean;
+    animRef?: React.MutableRefObject<VehicleLiveAnim>;
+}
+
+const HEADLIGHT_MAT_OFF_EMISSIVE = new THREE.Color('#1e293b');
+const HEADLIGHT_MAT_ON_EMISSIVE = new THREE.Color('#fff6dc');
+const AMBER_ON_COLOR = new THREE.Color('#ffaa00');
+const AMBER_OFF_COLOR = new THREE.Color('#4d2e08');
+const TAIL_RUN_COLOR = new THREE.Color('#ef4444');
+const TAIL_BRAKE_COLOR = new THREE.Color('#ff2a2a');
+const TAIL_OFF_COLOR = new THREE.Color('#4a1212');
+
+function VehicleLightRig({
+    frontZ,
+    rearZ,
+    halfWidth,
+    headY,
+    tailY,
+    headlightsOn,
+    braking,
+    turnSignal,
+    beamLength,
+    beamWidth,
+    singleTrack = false,
+    animRef,
+}: LightRigProps) {
+    const glowTex = useMemo(() => getLightGlowTexture(), []);
+    const beamTex = useMemo(() => getHeadlightBeamTexture(), []);
+    const beamGroupRef = useRef<THREE.Group>(null);
+    const leftBulbMeshes = useRef<(THREE.Mesh | null)[]>([]);
+    const rightBulbMeshes = useRef<(THREE.Mesh | null)[]>([]);
+    const leftBulbRefs = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
+    const rightBulbRefs = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
+    const leftHaloRefs = useRef<(THREE.Mesh | null)[]>([]);
+    const rightHaloRefs = useRef<(THREE.Mesh | null)[]>([]);
+    const headHaloRefs = useRef<(THREE.Mesh | null)[]>([]);
+    const tailHaloRefs = useRef<(THREE.Mesh | null)[]>([]);
+    const indX = singleTrack ? Math.max(0.24, halfWidth * 0.72) : halfWidth * 0.72;
+    const headX = singleTrack ? 0 : halfWidth * 0.6;
+    const tailX = singleTrack ? 0 : halfWidth * 0.58;
+
+    useFrame((state) => {
+        const anim = animRef?.current;
+        const activeSignal = anim?.turnSignal ?? turnSignal;
+        const t = state.clock.elapsedTime;
+        const leftOn = isLeftIndicatorLit(activeSignal, t);
+        const rightOn = isRightIndicatorLit(activeSignal, t);
+        const isBraking = Boolean(braking || anim?.braking);
+        for (let i = 0; i < 2; i++) {
+            const lMesh = leftBulbMeshes.current[i];
+            if (lMesh)
+                lMesh.visible = leftOn;
+            const lm = leftBulbRefs.current[i];
+            if (lm)
+                lm.color.copy(leftOn ? AMBER_ON_COLOR : AMBER_OFF_COLOR);
+            const lh = leftHaloRefs.current[i];
+            if (lh)
+                lh.visible = leftOn;
+            const rMesh = rightBulbMeshes.current[i];
+            if (rMesh)
+                rMesh.visible = rightOn;
+            const rm = rightBulbRefs.current[i];
+            if (rm)
+                rm.color.copy(rightOn ? AMBER_ON_COLOR : AMBER_OFF_COLOR);
+            const rh = rightHaloRefs.current[i];
+            if (rh)
+                rh.visible = rightOn;
+        }
+        for (let i = 0; i < headHaloRefs.current.length; i++) {
+            const hh = headHaloRefs.current[i];
+            if (hh)
+                hh.visible = headlightsOn;
+        }
+        for (let i = 0; i < tailHaloRefs.current.length; i++) {
+            const th = tailHaloRefs.current[i];
+            if (th) {
+                th.visible = headlightsOn || isBraking;
+                const s = isBraking ? 1.35 : 0.92;
+                th.scale.set(s, s, 1);
+            }
+        }
+        if (beamGroupRef.current)
+            beamGroupRef.current.visible = headlightsOn;
+    });
+
+    const headPositions = singleTrack ? [0] : [-headX, headX];
+    const tailPositions = singleTrack ? [0] : [-tailX, tailX];
+
+    return (<group>
+      <group ref={beamGroupRef} visible={headlightsOn}>
+        <mesh position={[0, 0.042, frontZ + beamLength * 0.45]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
+          <planeGeometry args={[beamWidth, beamLength]}/>
+          <meshBasicMaterial map={beamTex ?? undefined} color="#fff3cf" transparent opacity={singleTrack ? 0.16 : 0.18} blending={THREE.AdditiveBlending} depthWrite={false}/>
+        </mesh>
+      </group>
+
+      {headPositions.map((hx, idx) => (<mesh key={`hh-${idx}`} ref={(el) => {
+                headHaloRefs.current[idx] = el;
+            }} position={[hx, headY, frontZ + 0.04]} visible={headlightsOn} renderOrder={3}>
+          <planeGeometry args={[0.72, 0.72]}/>
+          <meshBasicMaterial map={glowTex ?? undefined} color="#fff7d6" transparent opacity={0.78} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide}/>
+        </mesh>))}
+
+      {tailPositions.map((tx, idx) => (<mesh key={`th-${idx}`} ref={(el) => {
+                tailHaloRefs.current[idx] = el;
+            }} position={[tx, tailY, rearZ - 0.04]} rotation={[0, Math.PI, 0]} visible={headlightsOn || braking} renderOrder={3}>
+          <planeGeometry args={[0.62, 0.52]}/>
+          <meshBasicMaterial map={glowTex ?? undefined} color="#ff2a2a" transparent opacity={0.74} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide}/>
+        </mesh>))}
+
+      {[frontZ - 0.1, rearZ + 0.1].map((iz, idx) => {
+            const iy = idx === 0 ? headY : tailY;
+            const haloZ = idx === 0 ? frontZ - 0.02 : rearZ + 0.02;
+            const haloRotY = idx === 0 ? 0 : Math.PI;
+            return (<group key={`ind-row-${idx}`}>
+            <mesh ref={(el) => {
+                    leftBulbMeshes.current[idx] = el;
+                }} position={[indX, iy, iz]} visible={false}>
+              <boxGeometry args={[0.1, 0.06, 0.08]}/>
+              <meshBasicMaterial ref={(el) => {
+                    leftBulbRefs.current[idx] = el;
+                }} color="#ffaa00"/>
+            </mesh>
+            <mesh ref={(el) => {
+                    leftHaloRefs.current[idx] = el;
+                }} position={[indX, iy, haloZ]} rotation={[0, haloRotY, 0]} visible={false} renderOrder={4}>
+              <planeGeometry args={[0.62, 0.62]}/>
+              <meshBasicMaterial map={glowTex ?? undefined} color="#ffb703" transparent opacity={0.96} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide}/>
+            </mesh>
+
+            <mesh ref={(el) => {
+                    rightBulbMeshes.current[idx] = el;
+                }} position={[-indX, iy, iz]} visible={false}>
+              <boxGeometry args={[0.1, 0.06, 0.08]}/>
+              <meshBasicMaterial ref={(el) => {
+                    rightBulbRefs.current[idx] = el;
+                }} color="#ffaa00"/>
+            </mesh>
+            <mesh ref={(el) => {
+                    rightHaloRefs.current[idx] = el;
+                }} position={[-indX, iy, haloZ]} rotation={[0, haloRotY, 0]} visible={false} renderOrder={4}>
+              <planeGeometry args={[0.62, 0.62]}/>
+              <meshBasicMaterial map={glowTex ?? undefined} color="#ffb703" transparent opacity={0.96} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide}/>
+            </mesh>
+          </group>);
+        })}
+    </group>);
+}
+
+function GlbCarBody({ template, color, dirtFrac, castShadow, headlightsOn, braking, turnSignal, isPolice, aiTraffic, showTaxiSign, animRef }: GlbCarBodyProps) {
     const instance = useMemo(() => instantiateCarModel(template, new THREE.Color(color), dirtFrac, castShadow), [template, color, dirtFrac, castShadow]);
     const sirenRedRef = useRef<THREE.MeshBasicMaterial>(null);
     const sirenBlueRef = useRef<THREE.MeshBasicMaterial>(null);
     const flameRef = useRef<THREE.Group>(null);
+    const bounds = instance.bounds;
+    const halfWidth = Math.max(0.85, (bounds.maxX - bounds.minX) * 0.5);
+    const carH = Math.max(1.2, bounds.maxY - bounds.minY);
+    const headY = bounds.minY + carH * 0.42;
+    const tailY = bounds.minY + carH * 0.5;
     useEffect(() => () => {
         for (const mat of instance.ownedMaterials)
             mat.dispose();
@@ -108,20 +284,28 @@ function GlbCarBody({ template, color, dirtFrac, castShadow, headlightsOn, braki
         const anim = animRef?.current;
         if (anim)
             animateCarModel(instance, anim.wheelSpin, anim.steerAngle);
-        const hlIntensity = headlightsOn ? 2.2 : 0.35;
+        const hlIntensity = headlightsOn ? 2.6 : 0.2;
         for (const m of instance.headlightMats) {
-            if (m.name === 'Projector') {
-                m.emissive.set(headlightsOn ? '#fff6dc' : '#1e293b');
-                m.emissiveIntensity = headlightsOn ? 2.0 : 0.1;
+            if (m.name === 'Projector' || m.name === 'Bulb') {
+                m.emissive.copy(headlightsOn ? HEADLIGHT_MAT_ON_EMISSIVE : HEADLIGHT_MAT_OFF_EMISSIVE);
+                m.emissiveIntensity = headlightsOn ? 2.4 : 0.1;
             }
             else {
+                m.emissive.copy(headlightsOn ? HEADLIGHT_MAT_ON_EMISSIVE : HEADLIGHT_MAT_OFF_EMISSIVE);
                 m.emissiveIntensity = hlIntensity;
             }
         }
         const isBraking = Boolean(braking || anim?.braking);
-        const tlIntensity = isBraking ? 2.8 : headlightsOn ? 1.15 : 0.25;
+        const tlIntensity = isBraking ? 3.1 : headlightsOn ? 1.55 : 0.2;
         for (const m of instance.taillightMats) {
+            m.emissive.copy(isBraking ? TAIL_BRAKE_COLOR : headlightsOn ? TAIL_RUN_COLOR : TAIL_OFF_COLOR);
             m.emissiveIntensity = tlIntensity;
+        }
+        const activeSignal = anim?.turnSignal ?? turnSignal;
+        const amberBlink = isLeftIndicatorLit(activeSignal, state.clock.elapsedTime) || isRightIndicatorLit(activeSignal, state.clock.elapsedTime);
+        for (const m of instance.amberMats) {
+            m.emissive.copy(amberBlink ? AMBER_ON_COLOR : AMBER_OFF_COLOR);
+            m.emissiveIntensity = amberBlink ? 2.4 : 0.08;
         }
         if (sirenRedRef.current && sirenBlueRef.current) {
             if (headlightsOn || !aiTraffic) {
@@ -144,6 +328,7 @@ function GlbCarBody({ template, color, dirtFrac, castShadow, headlightsOn, braki
     });
     return (<group>
       <primitive object={instance.root}/>
+      <VehicleLightRig frontZ={bounds.maxZ - 0.08} rearZ={bounds.minZ + 0.08} halfWidth={halfWidth} headY={headY} tailY={tailY} headlightsOn={headlightsOn} braking={braking} turnSignal={turnSignal} beamLength={aiTraffic ? 10.5 : 13.5} beamWidth={halfWidth * 3.8} animRef={animRef}/>
       {isPolice && (<group position={[0, 1.47, 0.04]}>
           <mesh>
             <boxGeometry args={[1.18, 0.05, 0.24]}/>
@@ -173,7 +358,7 @@ function GlbCarBody({ template, color, dirtFrac, castShadow, headlightsOn, braki
     </group>);
 }
 
-export function VehicleBodyMesh({ vehicleClass, color, vehicleId, variantIndex, modelFile, showTaxiSign = false, headlightsOn = false, braking = false, aiTraffic = false, simplified = aiTraffic, animRef, dirt = 0, }: VehicleMeshProps) {
+export function VehicleBodyMesh({ vehicleClass, color, vehicleId, variantIndex, modelFile, showTaxiSign = false, headlightsOn = false, braking = false, turnSignal = 'off', aiTraffic = false, simplified = aiTraffic, animRef, dirt = 0, }: VehicleMeshProps) {
     const dirtFrac = Math.max(0, Math.min(1, dirt / 100));
     const paintColor = useMemo(() => {
         const c = new THREE.Color(color);
@@ -231,13 +416,13 @@ export function VehicleBodyMesh({ vehicleClass, color, vehicleId, variantIndex, 
             if (w)
                 w.rotation.x = anim.wheelSpin;
         }
-        const brakeColor = anim.braking ? '#ff2a2a' : '#8f1d1d';
+        const brakeColor = anim.braking ? '#ff2a2a' : headlightsOn ? '#ef4444' : '#8f1d1d';
         for (const m of tailMatRefs.current) {
             if (m)
                 m.color.set(brakeColor);
         }
         if (sirenRedRef.current && sirenBlueRef.current) {
-            if (headlightsOn && !aiTraffic) {
+            if (headlightsOn || !aiTraffic) {
                 const flash = Math.sin(performance.now() * 0.016) > 0;
                 sirenRedRef.current.color.set(flash ? '#ff3b3b' : '#450a0a');
                 sirenBlueRef.current.color.set(!flash ? '#38bdf8' : '#0c1e4a');
@@ -256,7 +441,7 @@ export function VehicleBodyMesh({ vehicleClass, color, vehicleId, variantIndex, 
     });
     if (carTemplate) {
         return (<group ref={bodyGroupRef}>
-            <GlbCarBody template={carTemplate} color={color} dirtFrac={dirtFrac} castShadow={!aiTraffic && !simplified} headlightsOn={headlightsOn} braking={braking} isPolice={isPolice} aiTraffic={aiTraffic} showTaxiSign={showTaxiSign} animRef={animRef}/>
+            <GlbCarBody template={carTemplate} color={color} dirtFrac={dirtFrac} castShadow={!aiTraffic && !simplified} headlightsOn={headlightsOn} braking={braking} turnSignal={turnSignal} isPolice={isPolice} aiTraffic={aiTraffic} showTaxiSign={showTaxiSign} animRef={animRef}/>
         </group>);
     }
     if (isCycle) {
@@ -326,6 +511,7 @@ export function VehicleBodyMesh({ vehicleClass, color, vehicleId, variantIndex, 
           <boxGeometry args={[0.24, 0.14, 0.08]}/>
           <meshBasicMaterial color={headlightsOn ? '#fff7d6' : '#cbd5e1'}/>
         </mesh>
+        <VehicleLightRig frontZ={0.86} rearZ={-0.84} halfWidth={0.34} headY={0.75} tailY={0.76} headlightsOn={headlightsOn} braking={braking} turnSignal={turnSignal} beamLength={aiTraffic ? 8.5 : 11.5} beamWidth={1.6} singleTrack animRef={animRef}/>
         {[wheelbase, -wheelbase].map((wz, idx) => (<group key={idx} position={[0, wheelR, wz]} ref={(el) => {
                     if (idx === 0)
                         steerRefs.current[0] = el;
@@ -577,8 +763,9 @@ export function VehicleBodyMesh({ vehicleClass, color, vehicleId, variantIndex, 
           <boxGeometry args={[0.42, 0.12, 0.07]}/>
           <meshBasicMaterial ref={(el) => {
                 tailMatRefs.current[idx] = el;
-            }} color={braking ? '#ff2a2a' : '#8f1d1d'}/>
+            }} color={braking ? '#ff2a2a' : headlightsOn ? '#ef4444' : '#8f1d1d'}/>
         </mesh>))}
+      <VehicleLightRig frontZ={length * 0.49} rearZ={-length * 0.49} halfWidth={width * 0.48} headY={wheelR + bodyH * 0.36} tailY={wheelR + bodyH * 0.46} headlightsOn={headlightsOn} braking={braking} turnSignal={turnSignal} beamLength={aiTraffic ? 11.5 : 14.5} beamWidth={width * 2.4} animRef={animRef}/>
       {!simplified && (<mesh position={[0, wheelR + bodyH * 0.25, -length * 0.5]}>
           <boxGeometry args={[0.44, 0.16, 0.05]}/>
           <meshStandardMaterial color="#f8fafc" roughness={0.4}/>

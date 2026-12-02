@@ -3,7 +3,12 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGameStore } from '../store/useGameStore';
 import { clampDelta } from '../utils/frameDelta';
+import { AirplaneModel } from '../world/AirplaneMesh';
 import { createBirds } from './ambientBirds';
+
+export function computeAircraftHeadingYaw(vx: number, vz: number): number {
+    return Math.atan2(-vz, vx);
+}
 const YACHT_ROUTES = [
     { cx: 180, cz: 785, rx: 165, rz: 48, speed: 0.14, phase: 0.2, hull: '#f8fafc', sail: '#fef3c7' },
     { cx: 430, cz: 710, rx: 110, rz: 52, speed: -0.17, phase: 2.1, hull: '#0f766e', sail: '#e0f2fe' },
@@ -134,8 +139,10 @@ export function AmbientLifeSystem() {
         if (jetRef.current) {
             const jetZ = ((t * 58 + 700) % 1600) - 800;
             const jetX = -1020 + Math.sin(t * 0.14) * 55;
+            const vx = Math.cos(t * 0.14) * 55 * 0.14;
+            const vz = 58;
             jetRef.current.position.set(jetX, 245, jetZ);
-            jetRef.current.rotation.y = Math.PI * 0.5;
+            jetRef.current.rotation.set(-vx * 0.015, computeAircraftHeadingYaw(vx, vz), 0.02);
         }
         if (blimpRef.current) {
             const bAng = t * 0.048 + 0.4;
@@ -149,7 +156,7 @@ export function AmbientLifeSystem() {
             const vz = Math.cos(bAng) * rz;
             const by = 148 + Math.sin(t * 0.55) * 3.5;
             blimpRef.current.position.set(bx, by, bz);
-            blimpRef.current.rotation.set(0.02 * Math.sin(t * 0.7), Math.atan2(-vz, vx), 0.025 * Math.cos(t * 0.5));
+            blimpRef.current.rotation.set(0.02 * Math.sin(t * 0.7), computeAircraftHeadingYaw(vx, vz), 0.025 * Math.cos(t * 0.5));
         }
         if (blimpPropLRef.current)
             blimpPropLRef.current.rotation.x += dt * 24;
@@ -252,27 +259,8 @@ export function AmbientLifeSystem() {
       </group>
 
       
-      <group ref={jetRef} position={[0, 340, -340]} scale={1.65}>
-        <mesh rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[1.35, 1.45, 22, 10]}/>
-          <meshStandardMaterial color="#f1f5f9" roughness={0.3} metalness={0.3}/>
-        </mesh>
-        <mesh position={[0, -0.2, 0]}>
-          <boxGeometry args={[4.6, 0.28, 24]}/>
-          <meshStandardMaterial color="#cbd5e1" roughness={0.35} metalness={0.4}/>
-        </mesh>
-        <mesh position={[-9.5, 2.5, 0]}>
-          <boxGeometry args={[3.2, 4.4, 0.35]}/>
-          <meshStandardMaterial color="#0284c7" roughness={0.4}/>
-        </mesh>
-        <mesh position={[0, -0.2, -12]}>
-          <sphereGeometry args={[0.36, 6, 6]}/>
-          <meshBasicMaterial color="#ef4444"/>
-        </mesh>
-        <mesh position={[0, -0.2, 12]}>
-          <sphereGeometry args={[0.36, 6, 6]}/>
-          <meshBasicMaterial color="#22c55e"/>
-        </mesh>
+      <group ref={jetRef} position={[0, 245, -340]}>
+        <AirplaneModel scale={1.85} livery="#0284c7" withGear={false} widebody boardingActive/>
       </group>
 
       

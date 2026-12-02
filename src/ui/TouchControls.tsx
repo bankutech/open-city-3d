@@ -16,6 +16,8 @@ export function TouchControls() {
     const cameraPerspective = useGameStore((s) => s.cameraPerspective);
     const setCameraPerspective = useGameStore((s) => s.setCameraPerspective);
     const toggleHeadlights = useGameStore((s) => s.toggleHeadlights);
+    const turnSignal = useGameStore((s) => s.turnSignal);
+    const toggleTurnSignal = useGameStore((s) => s.toggleTurnSignal);
     const setTouchMove = useGameStore((s) => s.setTouchMove);
     const setTouchSprint = useGameStore((s) => s.setTouchSprint);
     const setTouchBrake = useGameStore((s) => s.setTouchBrake);
@@ -179,6 +181,30 @@ export function TouchControls() {
 
                 {activeVehicleId ? (
                     <>
+                        <button
+                            type="button"
+                            aria-label="Toggle left indicator"
+                            onClick={() => toggleTurnSignal('left')}
+                            className={`hud-arch font-mono-hud flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] px-2.5 text-[11px] font-bold tracking-wider uppercase ${turnSignal === 'left' || turnSignal === 'hazard' ? 'text-amber-300 border-amber-400/70' : 'text-slate-200'}`}
+                        >
+                            ◄
+                        </button>
+                        <button
+                            type="button"
+                            aria-label="Toggle hazard lights"
+                            onClick={() => toggleTurnSignal('hazard')}
+                            className={`hud-arch font-mono-hud flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] px-2.5 text-[11px] font-bold tracking-wider uppercase ${turnSignal === 'hazard' ? 'text-amber-300 border-amber-400/70' : 'text-slate-200'}`}
+                        >
+                            Haz
+                        </button>
+                        <button
+                            type="button"
+                            aria-label="Toggle right indicator"
+                            onClick={() => toggleTurnSignal('right')}
+                            className={`hud-arch font-mono-hud flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[2px] px-2.5 text-[11px] font-bold tracking-wider uppercase ${turnSignal === 'right' || turnSignal === 'hazard' ? 'text-amber-300 border-amber-400/70' : 'text-slate-200'}`}
+                        >
+                            ►
+                        </button>
                         <button
                             type="button"
                             aria-label="Toggle headlights"
