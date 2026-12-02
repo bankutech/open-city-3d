@@ -1,0 +1,36 @@
+id | name | subType | category | interior profile | walk-reachable | referenced in simulation code
+police-station--360--480 | Central Police Station | police-station | Government | true | true | config/civicLots.ts
+fire-station--240--480 | Station 4 Fire House | fire-station | Emergency Services | true | true | config/civicLots.ts
+bus-stop-0--240 | Central Bus Terminal Stop | bus-stop | Transportation | true | true | config/civicLots.ts
+railway-station-120--240 | Union Rail Station | railway-station | Transportation | true | true | config/civicLots.ts
+parking-garage-360--240 | Market Street Parking | parking-building | Transportation | true | true | config/buildingFloors.ts, config/civicLots.ts
+fac-central-metro | Central Plaza Metro Station | metro-station | Transportation | true | true | none
+fac-police-hq | FreeCity Police Headquarters | police-hq | Government | true | true | none
+fac-innovation-ev-hub | Innovation Way EV Supercharging Hub | ev-charging | Automotive | true | true | none
+fac-tech-parking-deck | Tech Park Multi-Level Parking | parking-building | Transportation | true | true | config/buildingFloors.ts
+fac-ambulance-station | Rapid Response Ambulance Station | ambulance-station | Emergency Services | true | true | none
+fac-eastside-metro | Eastside Tech Metro Station | metro-station | Transportation | true | true | none
+fac-west-metro | Westside Bayview Metro Station | metro-station | Transportation | true | true | none
+fac-west-auto-stand | Westside Junction Auto Stand | auto-stand | Transportation | true | true | none
+fac-west-taxi-stand | Westside Central Taxi Stand | taxi-stand | Transportation | true | true | none
+fac-oceanfront-metro | Oceanfront Metro Station | metro-station | Transportation | true | true | none
+fac-marquee-parking | Marquee Public Parking Building | parking-building | Transportation | true | true | config/buildingFloors.ts
+fac-oceanfront-ev | Oceanfront EV & Fuel Plaza | ev-charging | Automotive | true | true | none
+fac-causeway-taxi-stand | Causeway Promenade Taxi Stand | taxi-stand | Transportation | true | true | none
+fac-police-public-toilet | North Civic Public Toilet | public-toilet | Public Utilities | true | true | none
+fac-police-street-shop | Stationery & Street Shop | street-shop | Shopping & Commercial | true | true | none
+fac-school-bus-stop | Maple Street School Bus Stop | bus-stop | Transportation | true | true | none
+fac-bus-auto-stand | Central Terminal Auto Stand | auto-stand | Transportation | true | true | none
+fac-bus-taxi-stand | Central Terminal Taxi Stand | taxi-stand | Transportation | true | true | none
+fac-rail-platform-yard | Union Rail Station Platforms & Tracks | railway-station | Transportation | true | true | none
+fac-hwy1-bike-showroom | Apex Moto & Superbike Showroom | bike-showroom | Automotive | true | true | none
+fac-meridian-rail-junction | Meridian Central Railway Junction | railway-station | Transportation | true | false | config/transitNetwork.ts
+fac-metro-interchange | FreeCity Metro Interchange | metro-station | Transportation | true | true | config/transitNetwork.ts
+fac-vehicle-rental-centre | FreeCity Vehicle Rental Center | vehicle-rental | Transportation | true | false | none
+fac-interstate-bus-complex | Meridian Interstate Bus Complex | interstate-bus-terminal | Transportation | true | false | config/transitNetwork.ts
+fac-luxury-car-rental | Meridian Luxury Car Rental | car-rental | Transportation | true | false | none
+fac-motorcycle-rental | Central Motorcycle Rental Hub | motorcycle-rental | Transportation | true | false | none
+fac-east-harbor-truck-terminal | East Harbor Truck Terminal | truck-terminal | Transportation | true | false | none
+fac-water-taxi-station | Harbor Water Taxi Station | water-taxi | Transportation | true | false | config/transitNetwork.ts
+fac-solar-charging-park | Westside Solar Charging Park | ev-charging | Automotive | true | false | none
+fac-railway-heritage-museum | Meridian Railway Heritage Museum | museum | Tourism & Heritage | true | false | none

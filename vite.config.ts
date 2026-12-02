@@ -3,9 +3,9 @@ import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
-function openCityDevApi(): Plugin {
+function freeCityDevApi(): Plugin {
   return {
-    name: 'open-city-dev-api',
+    name: 'freecity-dev-api',
     apply: 'serve',
     async configureServer(server) {
       const [{ createOpenCityApp }, { OpenCityDatabase }, { loadOrCreateSessionSecret, resolveRuntimeDataDir }] =
@@ -53,7 +53,7 @@ function injectBuildCsp(): Plugin {
     "form-action 'self' mailto:",
   ].join('; ');
   return {
-    name: 'open-city-build-csp',
+    name: 'freecity-build-csp',
     apply: 'build',
     transformIndexHtml(html) {
       const metaTag = `    <meta http-equiv="Content-Security-Policy" content="${csp}" />`;
@@ -63,7 +63,7 @@ function injectBuildCsp(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), openCityDevApi(), injectBuildCsp()],
+  plugins: [react(), tailwindcss(), freeCityDevApi(), injectBuildCsp()],
   server: {
     port: 3000,
     host: '0.0.0.0',
@@ -81,9 +81,14 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id: string) {
-          if (id.includes('node_modules/three')) return 'three';
-          if (id.includes('node_modules/@react-three') || id.includes('node_modules/postprocessing')) return 'r3f';
-          if (id.includes('node_modules')) return 'vendor';
+          const normId = id.replace(/\\/g, '/');
+          if (normId.includes('/src/config/buildingGuide2060Data')) return 'city-data';
+          if (normId.includes('/src/config/cityPlacesData')) return 'city-data';
+          if (normId.includes('/src/interiors/realWorldDimensions')) return 'city-data';
+          if (normId.includes('/src/interiors/')) return 'interiors';
+          if (normId.includes('node_modules/three')) return 'three';
+          if (normId.includes('node_modules/@react-three') || normId.includes('node_modules/postprocessing')) return 'r3f';
+          if (normId.includes('node_modules')) return 'vendor';
           return undefined;
         },
       },

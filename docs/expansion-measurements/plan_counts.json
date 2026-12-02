@@ -1,0 +1,41 @@
+{
+ "CELL": 25,
+ "nx": 83.2,
+ "nz": 83.2,
+ "counts": {
+  "land": 100,
+  "water": 3822,
+  "place": 1989,
+  "airport": 319,
+  "core": 816,
+  "raceway": 10
+ },
+ "cellAreaKm2": 0.000625,
+ "polyPoints": 88,
+ "airport": {
+  "minX": -1180,
+  "maxX": -576,
+  "minZ": -520,
+  "maxZ": 400
+ },
+ "bridges": [
+  -300,
+  -180,
+  0,
+  180
+ ],
+ "race": {
+  "minX": 608,
+  "maxX": 782,
+  "minZ": -152,
+  "maxZ": 212
+ },
+ "island": [
+  [
+   -300,
+   820
+  ],
+  96
+ ],
+ "highwayZ": -180
+}

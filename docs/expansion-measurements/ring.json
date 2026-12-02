@@ -1,0 +1,286 @@
+{
+ "count": 40,
+ "free": 8,
+ "rows": [
+  {
+   "x": -600,
+   "z": -600,
+   "places": 0,
+   "names": "",
+   "sea": false
+  },
+  {
+   "x": -600,
+   "z": -480,
+   "places": 0,
+   "names": "",
+   "sea": false
+  },
+  {
+   "x": -600,
+   "z": -360,
+   "places": 1,
+   "names": "Northside Electricity Grid Control Center",
+   "sea": false
+  },
+  {
+   "x": -600,
+   "z": -240,
+   "places": 0,
+   "names": "",
+   "sea": false
+  },
+  {
+   "x": -600,
+   "z": -120,
+   "places": 1,
+   "names": "FreeCity Gas Distribution Depot",
+   "sea": false
+  },
+  {
+   "x": -600,
+   "z": 0,
+   "places": 3,
+   "names": "North Civic Maintenance Depot; FreeCity International Art Gallery",
+   "sea": false
+  },
+  {
+   "x": -600,
+   "z": 120,
+   "places": 3,
+   "names": "The Breakfast Club; Meridian Royal Palace Museum",
+   "sea": false
+  },
+  {
+   "x": -600,
+   "z": 240,
+   "places": 1,
+   "names": "City Aviation Heritage Gallery",
+   "sea": false
+  },
+  {
+   "x": -600,
+   "z": 360,
+   "places": 3,
+   "names": "Westside Bus Maintenance Depot; Riverside Public Sanitation Center",
+   "sea": false
+  },
+  {
+   "x": -600,
+   "z": 480,
+   "places": 1,
+   "names": "Old Harbor Fishing Village",
+   "sea": false
+  },
+  {
+   "x": -600,
+   "z": 600,
+   "places": 0,
+   "names": "",
+   "sea": true
+  },
+  {
+   "x": -480,
+   "z": -600,
+   "places": 1,
+   "names": "FreeCity Reservoir & Dam",
+   "sea": false
+  },
+  {
+   "x": -480,
+   "z": 600,
+   "places": 0,
+   "names": "",
+   "sea": true
+  },
+  {
+   "x": -360,
+   "z": -600,
+   "places": 0,
+   "names": "",
+   "sea": false
+  },
+  {
+   "x": -360,
+   "z": 600,
+   "places": 0,
+   "names": "",
+   "sea": true
+  },
+  {
+   "x": -240,
+   "z": -600,
+   "places": 1,
+   "names": "FreeCity Thermal Power Station",
+   "sea": false
+  },
+  {
+   "x": -240,
+   "z": 600,
+   "places": 0,
+   "names": "",
+   "sea": true
+  },
+  {
+   "x": -120,
+   "z": -600,
+   "places": 0,
+   "names": "",
+   "sea": false
+  },
+  {
+   "x": -120,
+   "z": 600,
+   "places": 0,
+   "names": "",
+   "sea": true
+  },
+  {
+   "x": 0,
+   "z": -600,
+   "places": 1,
+   "names": "Westside Solar Charging Park",
+   "sea": false
+  },
+  {
+   "x": 0,
+   "z": 600,
+   "places": 0,
+   "names": "",
+   "sea": true
+  },
+  {
+   "x": 120,
+   "z": -600,
+   "places": 1,
+   "names": "Meridian Railway Heritage Museum",
+   "sea": false
+  },
+  {
+   "x": 120,
+   "z": 600,
+   "places": 0,
+   "names": "",
+   "sea": true
+  },
+  {
+   "x": 240,
+   "z": -600,
+   "places": 1,
+   "names": "FreeCity Driving Test Centre",
+   "sea": false
+  },
+  {
+   "x": 240,
+   "z": 600,
+   "places": 0,
+   "names": "",
+   "sea": true
+  },
+  {
+   "x": 360,
+   "z": -600,
+   "places": 1,
+   "names": "Meridian Solar Energy Farm",
+   "sea": false
+  },
+  {
+   "x": 360,
+   "z": 600,
+   "places": 0,
+   "names": "",
+   "sea": true
+  },
+  {
+   "x": 480,
+   "z": -600,
+   "places": 0,
+   "names": "",
+   "sea": false
+  },
+  {
+   "x": 480,
+   "z": 600,
+   "places": 0,
+   "names": "",
+   "sea": true
+  },
+  {
+   "x": 600,
+   "z": -600,
+   "places": 0,
+   "names": "",
+   "sea": false
+  },
+  {
+   "x": 600,
+   "z": -480,
+   "places": 1,
+   "names": "Central District Composting Facility",
+   "sea": false
+  },
+  {
+   "x": 600,
+   "z": -360,
+   "places": 0,
+   "names": "",
+   "sea": false
+  },
+  {
+   "x": 600,
+   "z": -240,
+   "places": 1,
+   "names": "East Harbor Truck Terminal",
+   "sea": false
+  },
+  {
+   "x": 600,
+   "z": -120,
+   "places": 3,
+   "names": "FreeCity Drift Raceway; Taco Bell Street Kitchen",
+   "sea": false
+  },
+  {
+   "x": 600,
+   "z": 0,
+   "places": 2,
+   "names": "FreeCity Drift Raceway; Midnight Biryani Express",
+   "sea": false
+  },
+  {
+   "x": 600,
+   "z": 120,
+   "places": 4,
+   "names": "FreeCity Drift Raceway; Waffle & Pancake Corner",
+   "sea": false
+  },
+  {
+   "x": 600,
+   "z": 240,
+   "places": 3,
+   "names": "Fresh Farm Salad Bar; The Juice Factory",
+   "sea": false
+  },
+  {
+   "x": 600,
+   "z": 360,
+   "places": 1,
+   "names": "Eastside Flood Control Station",
+   "sea": false
+  },
+  {
+   "x": 600,
+   "z": 480,
+   "places": 2,
+   "names": "Bayview Island Nature Reserve; Oceanfront Marine Research Observatory",
+   "sea": false
+  },
+  {
+   "x": 600,
+   "z": 600,
+   "places": 0,
+   "names": "",
+   "sea": true
+  }
+ ]
+}

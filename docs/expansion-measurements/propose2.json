@@ -1,0 +1,54 @@
+{
+ "zones": [
+  {
+   "name": "Z1 Northwest Reach",
+   "areaKm2": 0.592,
+   "placesInside": 0,
+   "airportOverlap": false,
+   "minDistToAirportBoxM": 50,
+   "moduleBlocks": 30
+  },
+  {
+   "name": "Z2 North Shore",
+   "areaKm2": 1.152,
+   "placesInside": 0,
+   "airportOverlap": false,
+   "minDistToAirportBoxM": 24,
+   "moduleBlocks": 66
+  },
+  {
+   "name": "Z3 West Reach",
+   "areaKm2": 0.821,
+   "placesInside": 0,
+   "airportOverlap": false,
+   "minDistToAirportBoxM": 100,
+   "moduleBlocks": 40
+  }
+ ],
+ "routes": {
+  "rail": {
+   "lengthM": 2168,
+   "inRoadM": 481,
+   "minClearanceToPlaceM": 0,
+   "nearestPlace": "Union Rail Station Platforms & Tracks",
+   "trueRoadCrossings": 0,
+   "crossingList": []
+  },
+  "metroElevated": {
+   "lengthM": 1330,
+   "inRoadM": 494,
+   "minClearanceToPlaceM": 15,
+   "nearestPlace": "FreeCity Thermal Power Station",
+   "trueRoadCrossings": 0,
+   "crossingList": []
+  },
+  "metroUnderground": {
+   "lengthM": 600,
+   "inRoadM": 561,
+   "minClearanceToPlaceM": 0,
+   "nearestPlace": "Central Plaza Metro Station",
+   "trueRoadCrossings": 0,
+   "crossingList": []
+  }
+ }
+}

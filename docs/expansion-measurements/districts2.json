@@ -1,0 +1,67 @@
+{
+ "summary": [
+  {
+   "name": "NW Transit Hub",
+   "use": "stations, bus terminal, taxi & auto stands, interchange",
+   "blocks": 5
+  },
+  {
+   "name": "NW Rail Terminal & Depot",
+   "use": "rail terminus, maintenance depot, freight sidings",
+   "blocks": 6
+  },
+  {
+   "name": "NW Gateway Commercial",
+   "use": "shops, offices, hotels, markets",
+   "blocks": 5
+  },
+  {
+   "name": "NW Parks & Schools",
+   "use": "parks, schools, sports grounds",
+   "blocks": 3
+  },
+  {
+   "name": "NW Industrial & Logistics",
+   "use": "warehouses, logistics, truck terminal",
+   "blocks": 9
+  },
+  {
+   "name": "NW Residential North",
+   "use": "apartments, houses, local shops",
+   "blocks": 10
+  },
+  {
+   "name": "NW Residential West",
+   "use": "apartments, gated communities",
+   "blocks": 6
+  },
+  {
+   "name": "NW Lakeside & Institutional",
+   "use": "hospital, university, reservoir park",
+   "blocks": 22
+  },
+  {
+   "name": "North Shore Residential",
+   "use": "apartments, houses, schools",
+   "blocks": 7
+  },
+  {
+   "name": "North Shore Commercial & Tourism",
+   "use": "hotels, marina, promenade shops",
+   "blocks": 4
+  },
+  {
+   "name": "North Shore Parks & Energy Park",
+   "use": "parks, solar & energy park, recreation",
+   "blocks": 55
+  },
+  {
+   "name": "West Reach Logistics & Farmland",
+   "use": "logistics, airport support, open land",
+   "blocks": 48
+  }
+ ],
+ "assignedBlocks": 180,
+ "doubleAssigned": 0,
+ "doubles": []
+}

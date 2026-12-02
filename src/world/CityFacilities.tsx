@@ -2,1865 +2,1935 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { CATEGORY_MAP, SUBTYPE_META } from '../config/cityCatalog';
-import { getSurfaceHeight, SIDEWALK_HEIGHT } from '../config/cityLayout';
+import { getSurfaceHeight, SIDEWALK_HEIGHT, WEST_AIRPORT_BOUNDS } from '../config/cityLayout';
 import { getCityPlaceById } from '../config/cityPlaces';
 import { CITY_FACILITIES, type CityFacilitySpec } from '../config/cityPlacesData';
 import { useGameStore } from '../store/useGameStore';
-import { buildMergedVertexColorGeo, type ColoredGeoPart } from './architectureGeo';
 import { PlazaFoodCourtScene } from './PlazaFoodCourtScene';
+import { AirplaneModel } from './AirplaneMesh';
+import { EvChargingKioskModel, FittedBuildingGltfModel, ModernBusShelterModel, ModernOfficeBuildingModel, WaterfrontObservatoryModel, getFittedBuildingMetrics, resolveFacilityBuildingModelKey } from './CityGltfModels';
+import {
+    ChildrenPlaygroundPark,
+    OpenLocalMarketPavilion,
+    SubstationCompoundStructure,
+    WaterTankTowerStructure,
+} from './ExteriorDetails';
+import {
+    BuildingPlinth,
+    EntrancePlanterPair,
+    FACILITY_ASPHALT as ASPHALT,
+    FACILITY_GLASS as GLASS,
+    FACILITY_GOLD as GOLD,
+    FACILITY_GREEN as GREEN,
+    FACILITY_POOL_WATER as POOL_WATER,
+    FACILITY_SLATE as SLATE,
+    FACILITY_STONE as STONE,
+    FACILITY_TRIM as TRIM,
+    FACILITY_WHITE as WHITE,
+    FacadeWindowBands,
+    IlluminatedDoorway,
+    PerimeterWindowWrap,
+    RooftopMechanicalPack,
+    facilityMat as mat,
+} from './facilityDoorways';
 
-const matCache = new Map<string, THREE.MeshStandardMaterial>();
-function mat(
-  color: string,
-  roughness = 0.78,
-  metalness = 0.08,
-  emissive?: string,
-  emissiveIntensity = 0.35,
-  opacity?: number,
-): THREE.MeshStandardMaterial {
-  const key = `${color}|${roughness}|${metalness}|${emissive ?? ''}|${emissiveIntensity}|${opacity ?? 1}`;
-  let m = matCache.get(key);
-  if (!m) {
-    m = new THREE.MeshStandardMaterial({
-      color,
-      roughness,
-      metalness,
-      emissive: emissive ?? '#000000',
-      emissiveIntensity: emissive ? emissiveIntensity : 0,
-      transparent: opacity !== undefined && opacity < 1,
-      opacity: opacity ?? 1,
-    });
-    matCache.set(key, m);
-  }
-  return m;
-}
+export { AirplaneModel };
 
 const signTexCache = new Map<string, THREE.CanvasTexture>();
 function getSignTex(text: string, bg: string, fg: string): THREE.CanvasTexture {
-  const key = `${text}|${bg}|${fg}`;
-  let tex = signTexCache.get(key);
-  if (!tex) {
-    const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 96;
-    const ctx = c.getContext('2d');
-    if (ctx) {
-      ctx.fillStyle = bg;
-      ctx.fillRect(0, 0, c.width, c.height);
-      ctx.strokeStyle = fg;
-      ctx.lineWidth = 3;
-      ctx.strokeRect(3, 3, c.width - 6, c.height - 6);
-      ctx.fillStyle = fg;
-      ctx.font = '700 38px "Oswald", "Arial Narrow", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(text.slice(0, 28), c.width / 2, c.height / 2 + 2, c.width - 24);
+    const key = `${text}|${bg}|${fg}`;
+    let tex = signTexCache.get(key);
+    if (!tex) {
+        const c = document.createElement('canvas');
+        c.width = 640;
+        c.height = 96;
+        const ctx = c.getContext('2d');
+        if (ctx) {
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, c.width, c.height);
+            ctx.strokeStyle = fg;
+            ctx.lineWidth = 3;
+            ctx.strokeRect(3, 3, c.width - 6, c.height - 6);
+            ctx.fillStyle = fg;
+            ctx.font = '700 34px "Oswald", "Arial Narrow", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text.slice(0, 44), c.width / 2, c.height / 2 + 2, c.width - 28);
+        }
+        tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 2;
+        signTexCache.set(key, tex);
     }
-    tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 2;
-    signTexCache.set(key, tex);
-  }
-  return tex;
-}
-
-const GLASS = mat('#1d2d3e', 0.1, 0.45, '#9ec5e8', 0.14, 0.88);
-const TRIM = mat('#2c3542', 0.45, 0.25);
-const STONE = mat('#ded7c7', 0.85, 0.04);
-const WHITE = mat('#f1f5f9', 0.72, 0.06);
-const SLATE = mat('#3f4854', 0.7, 0.2);
-const GOLD = mat('#eab308', 0.26, 0.78, '#f59e0b', 0.22);
-const GREEN = mat('#3b6e3f', 0.9, 0.02);
-const POOL_WATER = mat('#1491b2', 0.15, 0.12, '#0ea5e9', 0.18, 0.92);
-const ASPHALT = mat('#272c34', 0.94, 0.05);
-
-type AirplaneGeoSet = {
-  fuselage: THREE.CylinderGeometry;
-  belly: THREE.BoxGeometry;
-  nose: THREE.ConeGeometry;
-  radome: THREE.ConeGeometry;
-  tailCone: THREE.ConeGeometry;
-  windshield: THREE.BoxGeometry;
-  cheatline: THREE.BoxGeometry;
-  windowStrip: THREE.BoxGeometry;
-  l1Door: THREE.BoxGeometry;
-  l2Door: THREE.BoxGeometry;
-  cabinGlow: THREE.BoxGeometry;
-  cabinDoor: THREE.BoxGeometry;
-  wing: THREE.BoxGeometry;
-  winglet: THREE.BoxGeometry;
-  beaconWing: THREE.SphereGeometry;
-  beaconTail: THREE.SphereGeometry;
-  innerNacelle: THREE.CylinderGeometry;
-  innerLip: THREE.CylinderGeometry;
-  innerFan: THREE.CylinderGeometry;
-  outerNacelle: THREE.CylinderGeometry;
-  outerLip: THREE.CylinderGeometry;
-  outerFan: THREE.CylinderGeometry;
-  vStab: THREE.BoxGeometry;
-  hStab: THREE.BoxGeometry;
-  strut: THREE.CylinderGeometry;
-  tire: THREE.CylinderGeometry;
-};
-
-const airplaneGeoCache = new Map<boolean, AirplaneGeoSet>();
-function getAirplaneGeos(widebody: boolean): AirplaneGeoSet {
-  let g = airplaneGeoCache.get(widebody);
-  if (g) return g;
-  const hullRadius = widebody ? 2.02 : 1.68;
-  const fuseLen = widebody ? 23.2 : 20.4;
-  g = {
-    fuselage: new THREE.CylinderGeometry(hullRadius, hullRadius * 0.92, fuseLen, 18),
-    belly: new THREE.BoxGeometry(9.2, hullRadius * 0.95, hullRadius * 1.9),
-    nose: new THREE.ConeGeometry(hullRadius, 5.4, 18),
-    radome: new THREE.ConeGeometry(hullRadius * 0.28, 1.1, 12),
-    tailCone: new THREE.ConeGeometry(hullRadius * 0.92, 4.9, 16),
-    windshield: new THREE.BoxGeometry(2.1, hullRadius * 0.44, hullRadius * 1.12),
-    cheatline: new THREE.BoxGeometry(fuseLen * 0.88, 0.42, hullRadius * 2.02),
-    windowStrip: new THREE.BoxGeometry(fuseLen * 0.78, 0.34, 0.06),
-    l1Door: new THREE.BoxGeometry(1.05, 1.85, 0.08),
-    l2Door: new THREE.BoxGeometry(0.98, 1.75, 0.08),
-    cabinGlow: new THREE.BoxGeometry(1.15, 1.92, 0.14),
-    cabinDoor: new THREE.BoxGeometry(0.16, 1.88, 0.95),
-    wing: new THREE.BoxGeometry(4.2, 0.34, 11.0),
-    winglet: new THREE.BoxGeometry(1.55, 1.65, 0.28),
-    beaconWing: new THREE.SphereGeometry(0.26, 8, 8),
-    beaconTail: new THREE.SphereGeometry(0.24, 8, 8),
-    innerNacelle: new THREE.CylinderGeometry(0.92, 0.82, 3.3, 14),
-    innerLip: new THREE.CylinderGeometry(0.94, 0.92, 0.18, 14),
-    innerFan: new THREE.CylinderGeometry(0.74, 0.74, 0.14, 12),
-    outerNacelle: new THREE.CylinderGeometry(0.76, 0.68, 2.75, 12),
-    outerLip: new THREE.CylinderGeometry(0.78, 0.76, 0.16, 12),
-    outerFan: new THREE.CylinderGeometry(0.6, 0.6, 0.12, 10),
-    vStab: new THREE.BoxGeometry(4.2, 6.2, 0.4),
-    hStab: new THREE.BoxGeometry(2.5, 0.28, 8.8),
-    strut: new THREE.CylinderGeometry(0.17, 0.17, widebody ? 1.55 : 1.25, 8),
-    tire: new THREE.CylinderGeometry(0.48, 0.48, 0.34, 10),
-  };
-  airplaneGeoCache.set(widebody, g);
-  return g;
-}
-
-const MERGED_PLANE_SOLID_MAT = new THREE.MeshStandardMaterial({
-  vertexColors: true,
-  roughness: 0.42,
-  metalness: 0.32,
-});
-const MERGED_PLANE_EMISSIVE_MAT = new THREE.MeshBasicMaterial({
-  vertexColors: true,
-  toneMapped: false,
-});
-
-const mergedAirplaneGeoCache = new Map<string, { solidGeo: THREE.BufferGeometry; emissiveGeo: THREE.BufferGeometry }>();
-
-function getMergedAirplaneGeos(
-  widebody: boolean,
-  withGear: boolean,
-  livery: string,
-  cabinDoorOpen: boolean,
-  boardingActive: boolean,
-) {
-  const key = `${widebody}|${withGear}|${livery}|${cabinDoorOpen}|${boardingActive}`;
-  const cached = mergedAirplaneGeoCache.get(key);
-  if (cached) return cached;
-
-  const geos = getAirplaneGeos(widebody);
-  const hullRadius = widebody ? 2.02 : 1.68;
-  const fuseLen = widebody ? 23.2 : 20.4;
-  const wingY = withGear ? (widebody ? 2.68 : 2.25) : 0;
-
-  const solidParts: ColoredGeoPart[] = [
-    { geo: geos.fuselage, y: wingY, rz: Math.PI / 2, color: '#f4f6f9' },
-    { geo: geos.belly, x: -0.2, y: wingY - hullRadius * 0.52, color: '#dce3ec' },
-    { geo: geos.nose, x: fuseLen * 0.5 + 2.6, y: wingY - 0.14, rz: -Math.PI / 2, color: '#f4f6f9' },
-    { geo: geos.radome, x: fuseLen * 0.5 + 4.85, y: wingY - 0.22, rz: -Math.PI / 2, color: '#1e293b' },
-    { geo: geos.tailCone, x: -fuseLen * 0.5 - 2.35, y: wingY + 0.18, rz: Math.PI / 2, color: livery },
-    { geo: geos.cheatline, x: -0.4, y: wingY + 0.08, color: livery },
-    { geo: geos.vStab, x: -fuseLen * 0.5 - 1.05, y: wingY + 3.85, rz: 0.34, color: livery },
-    { geo: geos.hStab, x: -fuseLen * 0.5 - 1.5, y: wingY + 0.55, color: '#dce3ec' },
-  ];
-
-  const emissiveParts: ColoredGeoPart[] = [
-    { geo: geos.windshield, x: fuseLen * 0.5 + 0.55, y: wingY + hullRadius * 0.42, color: '#9ed0ea' },
-    { geo: geos.beaconTail, x: -fuseLen * 0.5 - 2.1, y: wingY + 6.9, color: boardingActive ? '#ff6b6b' : '#ef4444' },
-  ];
-
-  for (const side of [-1, 1]) {
-    solidParts.push(
-      { geo: geos.l1Door, x: fuseLen * 0.36, y: wingY + 0.15, z: side * hullRadius, color: '#94a3b8' },
-      { geo: geos.l2Door, x: -fuseLen * 0.34, y: wingY + 0.15, z: side * hullRadius, color: '#94a3b8' },
-      { geo: geos.wing, x: -0.9, y: wingY - 0.32, z: side * 6.0, ry: side * -0.3, color: '#dce3ec' },
-      { geo: geos.winglet, x: -2.9, y: wingY + 0.45, z: side * 11.2, rx: side * 0.24, ry: side * -0.15, color: livery },
-      { geo: geos.innerNacelle, x: 0.7, y: wingY - 1.25, z: side * 4.55, rz: Math.PI / 2, color: '#f4f6f9' },
-      { geo: geos.innerLip, x: 2.36, y: wingY - 1.25, z: side * 4.55, rz: Math.PI / 2, color: '#e2e8f0' },
-      { geo: geos.innerFan, x: 2.46, y: wingY - 1.25, z: side * 4.55, rz: Math.PI / 2, color: '#1e293b' },
-    );
-    if (widebody) {
-      solidParts.push(
-        { geo: geos.outerNacelle, x: -0.75, y: wingY - 1.15, z: side * 7.8, rz: Math.PI / 2, color: '#f4f6f9' },
-        { geo: geos.outerLip, x: 0.63, y: wingY - 1.15, z: side * 7.8, rz: Math.PI / 2, color: '#e2e8f0' },
-        { geo: geos.outerFan, x: 0.71, y: wingY - 1.15, z: side * 7.8, rz: Math.PI / 2, color: '#1e293b' },
-      );
-    }
-    emissiveParts.push(
-      { geo: geos.windowStrip, x: 0.2, y: wingY + 0.46, z: side * (hullRadius * 0.995), color: '#bae6fd' },
-      { geo: geos.beaconWing, x: -3.05, y: wingY + 1.28, z: side * 11.4, color: side < 0 ? '#ef4444' : '#22c55e' },
-    );
-  }
-
-  if (cabinDoorOpen) {
-    solidParts.push({
-      geo: geos.cabinDoor,
-      x: fuseLen * 0.36 - 0.78,
-      y: wingY + 0.18,
-      z: -(hullRadius * 1.01) - 0.35,
-      ry: -0.45,
-      color: '#f4f6f9',
-    });
-    emissiveParts.push({
-      geo: geos.cabinGlow,
-      x: fuseLen * 0.36,
-      y: wingY + 0.18,
-      z: -(hullRadius * 1.01),
-      color: boardingActive ? '#fef08a' : '#fde68a',
-    });
-  }
-
-  if (withGear) {
-    const bogies: [number, number, boolean][] = [
-      [fuseLen * 0.42, 0, false],
-      [-1.1, -2.55, true],
-      [-1.1, 2.55, true],
-    ];
-    for (const [gx, gz, isMain] of bogies) {
-      solidParts.push(
-        { geo: geos.strut, x: gx, y: 1.14, z: gz, color: '#e2e8f0' },
-        { geo: geos.tire, x: gx + (isMain ? -0.35 : 0), y: 0.52, z: gz - 0.22, rx: Math.PI / 2, color: '#1e293b' },
-        { geo: geos.tire, x: gx + (isMain ? -0.35 : 0), y: 0.52, z: gz + 0.22, rx: Math.PI / 2, color: '#1e293b' },
-      );
-      if (isMain) {
-        solidParts.push(
-          { geo: geos.tire, x: gx + 0.42, y: 0.52, z: gz - 0.22, rx: Math.PI / 2, color: '#1e293b' },
-          { geo: geos.tire, x: gx + 0.42, y: 0.52, z: gz + 0.22, rx: Math.PI / 2, color: '#1e293b' },
-        );
-      }
-    }
-  }
-
-  const built = {
-    solidGeo: buildMergedVertexColorGeo(solidParts),
-    emissiveGeo: buildMergedVertexColorGeo(emissiveParts),
-  };
-  mergedAirplaneGeoCache.set(key, built);
-  return built;
-}
-
-export function AirplaneModel({
-  scale = 1,
-  livery = '#0284c7',
-  withGear = true,
-  widebody = true,
-  cabinDoorOpen = false,
-  boardingActive = false,
-}: {
-  scale?: number;
-  livery?: string;
-  withGear?: boolean;
-  widebody?: boolean;
-  cabinDoorOpen?: boolean;
-  boardingActive?: boolean;
-}) {
-  const { solidGeo, emissiveGeo } = getMergedAirplaneGeos(widebody, withGear, livery, cabinDoorOpen, boardingActive);
-
-  return (
-    <group scale={scale}>
-      <mesh geometry={solidGeo} material={MERGED_PLANE_SOLID_MAT} castShadow receiveShadow />
-      <mesh geometry={emissiveGeo} material={MERGED_PLANE_EMISSIVE_MAT} />
-    </group>
-  );
+    return tex;
 }
 
 function facingYaw(facing: CityFacilitySpec['facing']): number {
-  switch (facing) {
-    case 'south':
-      return 0;
-    case 'north':
-      return Math.PI;
-    case 'east':
-      return Math.PI * 0.5;
-    case 'west':
-      return -Math.PI * 0.5;
-  }
-}
-
-function FacingArrowCone() {
-  return null;
-}
-
-function AirTrafficRadarHead({ y }: { y: number }) {
-  const radarRef = useRef<THREE.Group>(null);
-  useFrame((state) => {
-    if (radarRef.current) {
-      radarRef.current.rotation.y = state.clock.elapsedTime * 1.15;
+    switch (facing) {
+        case 'south':
+            return 0;
+        case 'north':
+            return Math.PI;
+        case 'east':
+            return Math.PI * 0.5;
+        case 'west':
+            return -Math.PI * 0.5;
     }
-  });
-  return (
-    <group ref={radarRef} position={[0, y, 0]}>
+}
+function AirTrafficRadarHead({ y }: {
+    y: number;
+}) {
+    const radarRef = useRef<THREE.Group>(null);
+    useFrame((state) => {
+        if (radarRef.current) {
+            radarRef.current.rotation.y = state.clock.elapsedTime * 1.15;
+        }
+    });
+    return (<group ref={radarRef} position={[0, y, 0]}>
       <mesh position={[0, 0.55, 0]} material={TRIM} castShadow>
-        <cylinderGeometry args={[0.35, 0.5, 1.1, 10]} />
+        <cylinderGeometry args={[0.35, 0.5, 1.1, 10]}/>
       </mesh>
       <mesh position={[0, 1.35, 0]} material={mat('#f59e0b', 0.35, 0.35, '#f59e0b', 0.45)} castShadow>
-        <boxGeometry args={[5.4, 0.72, 0.55]} />
+        <boxGeometry args={[5.4, 0.72, 0.55]}/>
       </mesh>
       <mesh position={[0, 2.05, 0]} material={mat('#ef4444', 0.2, 0.1, '#ef4444', 1.8)}>
-        <sphereGeometry args={[0.32, 10, 10]} />
+        <sphereGeometry args={[0.32, 10, 10]}/>
       </mesh>
-    </group>
-  );
+    </group>);
 }
-
-void FacingArrowCone;
-
-function FacilitySign({
-  text,
-  bg,
-  fg,
-  w,
-  h,
-  y,
-  z,
-}: {
-  text: string;
-  bg: string;
-  fg: string;
-  w: number;
-  h: number;
-  y: number;
-  z: number;
+function FacilitySign({ text, bg, fg, w, h, y, z, }: {
+    text: string;
+    bg: string;
+    fg: string;
+    w: number;
+    h: number;
+    y: number;
+    z: number;
 }) {
-  const tex = useMemo(() => getSignTex(text.toUpperCase(), bg, fg), [text, bg, fg]);
-  return (
-    <mesh position={[0, y, z]}>
-      <planeGeometry args={[w, h]} />
-      <meshStandardMaterial map={tex} emissive={fg} emissiveMap={tex} emissiveIntensity={0.28} />
-    </mesh>
-  );
+    const tex = useMemo(() => getSignTex(text.toUpperCase(), bg, fg), [text, bg, fg]);
+    return (<mesh position={[0, y, z]}>
+      <planeGeometry args={[w, h]}/>
+      <meshStandardMaterial map={tex} emissive={fg} emissiveMap={tex} emissiveIntensity={0.28}/>
+    </mesh>);
 }
-
-function IlluminatedDoorway({
-  width = 4.6,
-  height = 3.5,
-  z,
-  accent,
-  withCanopy = true,
-}: {
-  width?: number;
-  height?: number;
-  z: number;
-  accent: string;
-  withCanopy?: boolean;
+function SpaPavilionBody({ fac, localW, accent, wallColor, }: {
+    fac: CityFacilitySpec;
+    localW: number;
+    accent: string;
+    wallColor: string;
 }) {
-  const frameMat = TRIM;
-  const glowMat = mat('#fef3c7', 0.2, 0.05, '#fbbf24', 0.72);
-  const doorGlassMat = mat('#0b1626', 0.08, 0.55, accent, 0.42);
-  const barMat = mat('#e2e8f0', 0.22, 0.85);
-  const matWelcome = mat(accent, 0.45, 0.25, accent, 0.9);
-  return (
-    <group position={[0, 0, z]}>
-      {/* Warm lit vestibule + glass door panel */}
-      <mesh position={[0, height * 0.5, 0]} material={glowMat}>
-        <planeGeometry args={[width, height]} />
+    const stone = mat('#ece7de', 0.82, 0.04);
+    const slate = mat('#2b3640', 0.6, 0.2);
+    const timber = mat('#9a7452', 0.7, 0.05);
+    const plaster = mat(wallColor, 0.8, 0.05);
+    const trim = mat(accent, 0.4, 0.35);
+    const frame = mat('#1c222b', 0.4, 0.6);
+    const leaf = mat('#3f7d4f', 0.9, 0);
+    const lamp = mat('#fff3d1', 0.5, 0, '#fde68a', 1.1);
+    const bollards = [-5.5, -2.5, 2.5, 5.5];
+    return (<group>
+      <mesh position={[0, 0.25, 0]} material={slate} receiveShadow>
+        <boxGeometry args={[localW - 0.4, 0.5, 11.6]}/>
       </mesh>
-      <mesh position={[0, height * 0.5, 0.04]} material={doorGlassMat}>
-        <planeGeometry args={[width - 0.28, height - 0.16]} />
+
+      <mesh position={[0, 3.8, -0.5]} material={plaster} castShadow receiveShadow>
+        <boxGeometry args={[14, 6.6, 9]}/>
       </mesh>
-      {/* Door header lintel + center mullion + handles */}
-      <mesh position={[0, height + 0.04, 0.08]} material={frameMat}>
-        <boxGeometry args={[width + 0.3, 0.18, 0.2]} />
+      <mesh position={[0, 3.4, 4.02]} material={GLASS}>
+        <planeGeometry args={[12, 5.2]}/>
       </mesh>
-      <mesh position={[0, height * 0.5, 0.08]} material={barMat}>
-        <boxGeometry args={[0.14, height, 0.14]} />
+      {[-5.5, -3.3, -1.1, 1.1, 3.3, 5.5].map((x) => (<mesh key={`mullion-${x}`} position={[x, 3.4, 4.06]} material={frame}>
+          <boxGeometry args={[0.12, 5.2, 0.12]}/>
+        </mesh>))}
+
+      <mesh position={[0, 7.3, 0.2]} material={slate} castShadow>
+        <boxGeometry args={[16.4, 0.4, 10.4]}/>
       </mesh>
-      {/* Glowing entry threshold runner outside doors */}
-      <mesh position={[0, 0.04, 0.55]} rotation={[-Math.PI / 2, 0, 0]} material={matWelcome}>
-        <planeGeometry args={[width + 0.8, 1.1]} />
+      <mesh position={[0, 7.0, 5.3]} material={trim}>
+        <boxGeometry args={[16.4, 0.2, 0.25]}/>
       </mesh>
-      {withCanopy && (
-        <mesh position={[0, height + 0.35, 0.9]} material={frameMat}>
-          <boxGeometry args={[width + 1.8, 0.28, 2.0]} />
-        </mesh>
-      )}
-    </group>
-  );
+      <mesh position={[0, 6.9, 3.2]} material={lamp}>
+        <boxGeometry args={[12, 0.06, 0.3]}/>
+      </mesh>
+
+      <mesh position={[-8.3, 2.6, -2.2]} material={stone} castShadow receiveShadow>
+        <boxGeometry args={[3.4, 4.2, 6.4]}/>
+      </mesh>
+      <mesh position={[8.3, 2.6, -2.2]} material={timber} castShadow receiveShadow>
+        <boxGeometry args={[3.4, 4.2, 6.4]}/>
+      </mesh>
+      {[-8.3, 8.3].map((x) => (<mesh key={`wing-glass-${x}`} position={[x, 2.6, 1.03]} material={GLASS}>
+          <planeGeometry args={[2.4, 2.6]}/>
+        </mesh>))}
+      <mesh position={[0, 0.9, 1.7]} material={leaf}>
+        <boxGeometry args={[3.2, 1.0, 0.7]}/>
+      </mesh>
+
+      <IlluminatedDoorway width={3.6} height={3.3} z={4.12} accent={accent} withCanopy={false}/>
+      <mesh position={[0, 5.3, 5.0]} material={slate} castShadow>
+        <boxGeometry args={[7.2, 0.3, 1.8]}/>
+      </mesh>
+      {[-3.4, 3.4].map((x) => (<mesh key={`canopy-post-${x}`} position={[x, 2.65, 5.6]} material={timber} castShadow>
+          <boxGeometry args={[0.2, 5.3, 0.2]}/>
+        </mesh>))}
+      <FacilitySign text={fac.name} bg="#0f172a" fg={accent} w={Math.min(localW - 4, 11)} h={1.1} y={6.4} z={4.12}/>
+
+      {[-6.0, 6.0].map((x) => (<group key={`planter-${x}`}>
+          <mesh position={[x, 0.8, 5.2]} material={stone} castShadow>
+            <boxGeometry args={[2.2, 0.6, 1.0]}/>
+          </mesh>
+          <mesh position={[x, 1.7, 5.2]} material={leaf} castShadow>
+            <sphereGeometry args={[0.7, 12, 10]}/>
+          </mesh>
+        </group>))}
+      {bollards.map((x) => (<mesh key={`bollard-${x}`} position={[x, 0.4, 5.8]} material={lamp}>
+          <cylinderGeometry args={[0.12, 0.12, 0.5, 8]}/>
+        </mesh>))}
+    </group>);
 }
-
-function FacilityArchitecture({ fac }: { fac: CityFacilitySpec }) {
-  const subMeta = SUBTYPE_META[fac.subType];
-  const catMeta = CATEGORY_MAP[subMeta.category];
-  const arch = subMeta.archKind;
-  const yaw = facingYaw(fac.facing);
-  const localW = fac.facing === 'east' || fac.facing === 'west' ? fac.d : fac.w;
-  const localD = fac.facing === 'east' || fac.facing === 'west' ? fac.w : fac.d;
-  const h = fac.h;
-  const wallColor = fac.color ?? '#dce2e8';
-  const accent = fac.trimColor ?? catMeta.color;
-  const wallMat = mat(wallColor, 0.78, 0.08);
-  const accentMat = mat(accent, 0.48, 0.25);
-  const roofMat = mat('#475569', 0.65, 0.25);
-  const frontZ = localD * 0.5;
-  const signW = Math.min(localW - 2, 18);
-  const signH = Math.max(1.4, Math.min(2.6, signW * 0.18));
-
-  const groundY = fac.z > 650 ? getSurfaceHeight(fac.x, fac.z) : fac.z > 430 ? 0.16 : SIDEWALK_HEIGHT;
-
-  if (
-    fac.isBuildingShell ||
-    fac.id === 'fac-palmwood-house-1' ||
-    fac.id === 'fac-palmwood-house-2' ||
-    fac.id === 'fac-palmwood-house-3' ||
-    fac.id === 'fac-palmwood-house-4'
-  ) {
-    const signY = fac.id.startsWith('fac-palmwood-house-') ? 1.8 : 4.9;
-    const signW = fac.id.startsWith('fac-palmwood-house-') ? 6.5 : Math.min(localW - 3, 20);
-    const signH = fac.id.startsWith('fac-palmwood-house-') ? 1.05 : 2.2;
-    const signZ = fac.id.startsWith('fac-palmwood-house-') ? frontZ + 0.35 : frontZ + 0.16;
-    return (
-      <group position={[fac.x, groundY, fac.z]} rotation={[0, yaw, 0]}>
-        <FacilitySign
-          text={fac.name}
-          bg="#0b1320"
-          fg={accent}
-          w={signW}
-          h={signH}
-          y={signY}
-          z={signZ}
-        />
-      </group>
-    );
-  }
-
-  if (
-    fac.id === 'fac-central-plaza-park' ||
-    fac.id === 'fac-midtown-botanical-garden' ||
-    fac.id === 'fac-university-quad-park' ||
-    fac.id === 'fac-palmwood-pond-park' ||
-    fac.id === 'fac-university-stadium' ||
-    fac.id === 'fac-harbor-warehouse' ||
-    fac.id === 'fac-east-industrial-estate'
-  ) {
-    return (
-      <group position={[fac.x, groundY, fac.z]} rotation={[0, yaw, 0]}>
-        <FacilitySign
-          text={fac.name}
-          bg="#0b1320"
-          fg={accent}
-          w={14}
-          h={1.9}
-          y={2.4}
-          z={frontZ - 1.5}
-        />
-        <mesh position={[-6.4, 1.2, frontZ - 1.5]} material={TRIM}>
-          <cylinderGeometry args={[0.14, 0.14, 2.4, 8]} />
+function FacilityArchitecture({ fac }: {
+    fac: CityFacilitySpec;
+}) {
+    const subMeta = SUBTYPE_META[fac.subType];
+    const catMeta = CATEGORY_MAP[subMeta.category];
+    const arch = subMeta.archKind;
+    const yaw = facingYaw(fac.facing);
+    const localW = fac.facing === 'east' || fac.facing === 'west' ? fac.d : fac.w;
+    const localD = fac.facing === 'east' || fac.facing === 'west' ? fac.w : fac.d;
+    const h = fac.h;
+    const wallColor = fac.color ?? '#dce2e8';
+    const accent = fac.trimColor ?? catMeta.color;
+    const wallMat = mat(wallColor, 0.78, 0.08);
+    const accentMat = mat(accent, 0.48, 0.25);
+    const roofMat = mat('#475569', 0.65, 0.25);
+    const frontZ = localD * 0.5;
+    const signW = Math.min(localW - 2, 18);
+    const signH = Math.max(1.4, Math.min(2.6, signW * 0.18));
+    const isOnWestAirport = fac.x >= WEST_AIRPORT_BOUNDS.minX &&
+        fac.x <= WEST_AIRPORT_BOUNDS.maxX &&
+        fac.z >= WEST_AIRPORT_BOUNDS.minZ &&
+        fac.z <= WEST_AIRPORT_BOUNDS.maxZ;
+    const groundY = isOnWestAirport || fac.z > 650 ? getSurfaceHeight(fac.x, fac.z) : fac.z > 430 ? 0.16 : SIDEWALK_HEIGHT;
+    if (fac.id === 'fac-palmwood-house-1' ||
+        fac.id === 'fac-palmwood-house-2' ||
+        fac.id === 'fac-palmwood-house-3' ||
+        fac.id === 'fac-palmwood-house-4' ||
+        (fac.isBuildingShell && h <= 55)) {
+        const isHouse = fac.id.startsWith('fac-palmwood-house-');
+        const modelKey = isHouse ? 'suburban-villa' : 'hotel-midrise';
+        const fitW = Math.max(4, localW - 1.6);
+        const fitD = Math.max(4, localD - 1.6);
+        const fitH = Math.max(5, h);
+        const metrics = getFittedBuildingMetrics(modelKey, fitW, fitH, fitD);
+        return (<group position={[fac.x, groundY, fac.z]} rotation={[0, yaw, 0]}>
+        <FittedBuildingGltfModel modelKey={modelKey} targetW={fitW} targetH={fitH} targetD={fitD} position={[0, 0.04, 0]}/>
+        <group position={[0, 0, metrics.signZ]}>
+          <mesh position={[0, metrics.signY, -0.06]} material={SLATE}>
+            <boxGeometry args={[Math.min(fitW - 2, 14), 1.45, 0.12]}/>
+          </mesh>
+          <FacilitySign text={fac.name} bg="#0b1320" fg={accent} w={Math.min(fitW - 2.4, 13.6)} h={1.25} y={metrics.signY} z={0.03}/>
+        </group>
+      </group>);
+    }
+    if (fac.isBuildingShell) {
+        const signY = 5.8;
+        const shellSignW = Math.min(localW - 3, 20);
+        const shellSignH = 2.1;
+        const signZ = frontZ + 0.22;
+        return (<group position={[fac.x, groundY, fac.z]} rotation={[0, yaw, 0]}>
+        <mesh position={[0, 2.4, frontZ + 0.04]} material={GLASS}>
+          <planeGeometry args={[Math.max(8, localW - 6), 3.8]}/>
         </mesh>
-        <mesh position={[6.4, 1.2, frontZ - 1.5]} material={TRIM}>
-          <cylinderGeometry args={[0.14, 0.14, 2.4, 8]} />
+        {[-localW * 0.36, localW * 0.36].map((px) => (<group key={`sh-pil-${px}`} position={[px, 0, frontZ + 1.2]}>
+            <mesh position={[0, 2.4, 0]} material={STONE} castShadow>
+              <boxGeometry args={[0.85, 4.8, 0.85]}/>
+            </mesh>
+            <mesh position={[0, 0.6, 1.4]} material={TRIM} castShadow>
+              <boxGeometry args={[1.5, 0.9, 1.2]}/>
+            </mesh>
+            <mesh position={[0, 1.35, 1.4]} material={GREEN} castShadow>
+              <sphereGeometry args={[0.75, 10, 8]}/>
+            </mesh>
+          </group>))}
+        <IlluminatedDoorway width={4.6} height={3.5} z={frontZ + 0.08} accent={accent} withCanopy/>
+        <FacilitySign text={fac.name} bg="#0b1320" fg={accent} w={shellSignW} h={shellSignH} y={signY} z={signZ}/>
+      </group>);
+    }
+    if (fac.id === 'fac-central-plaza-park' ||
+        fac.id === 'fac-midtown-botanical-garden' ||
+        fac.id === 'fac-university-quad-park' ||
+        fac.id === 'fac-palmwood-pond-park' ||
+        fac.id === 'fac-university-stadium' ||
+        fac.id === 'fac-harbor-warehouse' ||
+        fac.id === 'fac-east-industrial-estate') {
+        return (<group position={[fac.x, groundY, fac.z]} rotation={[0, yaw, 0]}>
+        <FacilitySign text={fac.name} bg="#0b1320" fg={accent} w={14} h={1.9} y={2.4} z={frontZ - 1.5}/>
+        <mesh position={[-6.4, 1.2, frontZ - 1.5]} material={TRIM} castShadow>
+          <cylinderGeometry args={[0.14, 0.14, 2.4, 8]}/>
         </mesh>
-      </group>
-    );
-  }
-
-  if (fac.id === 'fac-eclipse-vip-plaza') {
-    return (
-      <group position={[fac.x, groundY, fac.z]} rotation={[0, yaw, 0]}>
+        <mesh position={[6.4, 1.2, frontZ - 1.5]} material={TRIM} castShadow>
+          <cylinderGeometry args={[0.14, 0.14, 2.4, 8]}/>
+        </mesh>
+      </group>);
+    }
+    if (fac.id === 'fac-midtown-creator-cowork') {
+        const graniteApron = mat('#cbd5e1', 0.8, 0.06);
+        const plazaWalk = mat('#475569', 0.72, 0.1);
+        return (<group position={[fac.x, groundY, fac.z]} rotation={[0, yaw, 0]}>
+        <mesh position={[0, 0.04, 0]} material={graniteApron} receiveShadow>
+          <boxGeometry args={[localW - 1.2, 0.08, localD - 1.2]}/>
+        </mesh>
+        <mesh position={[0, 0.06, 11.4]} material={plazaWalk} receiveShadow>
+          <boxGeometry args={[8.4, 0.08, 7.6]}/>
+        </mesh>
+        <ModernOfficeBuildingModel position={[0, 0.08, -0.7]} scale={1.22}/>
+        <group position={[0, 0, 8.45]}>
+          <mesh position={[0, 5.85, -0.08]} material={SLATE} castShadow>
+            <boxGeometry args={[10.4, 1.3, 0.14]}/>
+          </mesh>
+          <FacilitySign text={fac.name} bg="#0f172a" fg="#38bdf8" w={10.1} h={1.12} y={5.85} z={0.02}/>
+        </group>
+      </group>);
+    }
+    if (fac.id === 'fac-marine-observatory') {
+        const coastalSlate = mat('#334155', 0.78, 0.08);
+        const boardwalkTrim = mat('#94a3b8', 0.74, 0.06);
+        return (<group position={[fac.x, groundY, fac.z]} rotation={[0, yaw, 0]}>
+        <mesh position={[0, 0.04, 0]} material={coastalSlate} receiveShadow>
+          <boxGeometry args={[localW - 1.0, 0.08, localD - 1.0]}/>
+        </mesh>
+        <mesh position={[0, 0.06, 13.4]} material={boardwalkTrim} receiveShadow>
+          <boxGeometry args={[9.6, 0.08, 8.2]}/>
+        </mesh>
+        <WaterfrontObservatoryModel position={[0, 0.08, 0]} scale={0.88}/>
+        <group position={[0, 0, 9.65]}>
+          <mesh position={[0, 9.25, -0.08]} material={SLATE} castShadow>
+            <boxGeometry args={[12.8, 1.4, 0.14]}/>
+          </mesh>
+          <FacilitySign text={fac.name} bg="#082f49" fg="#22d3ee" w={12.4} h={1.2} y={9.25} z={0.02}/>
+        </group>
+      </group>);
+    }
+    if (fac.id === 'fac-eclipse-vip-plaza') {
+        const clubStone = mat('#2a3142', 0.62, 0.14);
+        const upperStone = mat('#343c50', 0.56, 0.16);
+        const travertine = mat('#ded7c7', 0.72, 0.05);
+        const awningDeck = mat('#252b3b', 0.48, 0.28);
+        const neonPink = mat('#ec4899', 0.2, 0.25, '#ec4899', 2.2);
+        const neonCyan = mat('#38bdf8', 0.2, 0.25, '#38bdf8', 1.9);
+        const warmGlow = mat('#fef3c7', 0.18, 0.08, '#f59e0b', 1.35);
+        const atriumGlass = mat('#2c1d3d', 0.12, 0.35, '#f472b6', 0.65, 0.9);
+        const sofaVelvet = mat('#701a75', 0.82, 0.04);
+        const carpet = mat('#9d174d', 0.88, 0.02);
+        const ropeMat = mat('#7f1d1d', 0.84, 0.04);
+        const woodDeck = mat('#4b3629', 0.78, 0.04);
+        return (<group position={[fac.x, groundY, fac.z]} rotation={[0, yaw, 0]}>
         <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]} material={ASPHALT} receiveShadow>
-          <planeGeometry args={[localW, localD]} />
+          <planeGeometry args={[localW, localD]}/>
         </mesh>
-        <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mat('#831843', 0.82)}>
-          <planeGeometry args={[8, localD - 2]} />
+        <mesh position={[0, 0.08, 2.4]} rotation={[-Math.PI / 2, 0, 0]} material={mat('#252b3b', 0.84, 0.06)} receiveShadow>
+          <planeGeometry args={[localW - 1.4, 9.8]}/>
         </mesh>
-        {[-16, 16].map((lx) => (
-          <group key={lx} position={[lx, 0, 0]}>
-            <mesh position={[0, 0.45, 0]} material={SLATE} castShadow>
-              <boxGeometry args={[12, 0.9, 6]} />
+        <mesh position={[0, 0.42, -4.1]} material={travertine} castShadow receiveShadow>
+          <boxGeometry args={[48.8, 0.84, 7.2]}/>
+        </mesh>
+        <mesh position={[0, 4.4, -4.1]} material={clubStone} castShadow receiveShadow>
+          <boxGeometry args={[48.0, 7.6, 6.6]}/>
+        </mesh>
+        <mesh position={[0, 8.35, -4.1]} material={upperStone} castShadow>
+          <boxGeometry args={[49.0, 0.46, 7.4]}/>
+        </mesh>
+        <mesh position={[0, 8.65, -4.1]} material={neonPink}>
+          <boxGeometry args={[49.2, 0.18, 7.5]}/>
+        </mesh>
+        <mesh position={[0, 4.6, -0.78]} material={atriumGlass}>
+          <planeGeometry args={[38.0, 4.2]}/>
+        </mesh>
+        <FacadeWindowBands width={46} height={8.0} x={0} z={-0.74} startY={5.6} floorSpacing={2.8} maxFloors={1} accent="#f472b6" mullionStep={4.2}/>
+        <FacadeWindowBands width={46} height={8.0} x={0} z={-7.44} startY={5.2} floorSpacing={2.8} maxFloors={1} accent="#38bdf8" mullionStep={4.4} rotationY={Math.PI}/>
+        {[-21.5, -13.5, -6.5, 6.5, 13.5, 21.5].map((px, idx) => (<group key={`pil-${px}`} position={[px, 4.4, -0.74]}>
+            <mesh material={travertine} castShadow>
+              <boxGeometry args={[0.9, 7.8, 0.34]}/>
             </mesh>
-            <mesh position={[0, 3.4, 0]} material={mat('#18181b', 0.4, 0.3)} castShadow>
-              <boxGeometry args={[13, 0.35, 7]} />
+            <mesh position={[0, 0, 0.2]} material={idx % 2 === 0 ? neonPink : neonCyan}>
+              <boxGeometry args={[0.14, 7.2, 0.1]}/>
             </mesh>
-            <mesh position={[0, 3.25, 3.55]} material={mat('#ec4899', 0.25, 0.3, '#ec4899')}>
-              <boxGeometry args={[13, 0.14, 0.14]} />
-            </mesh>
-            {[-5.5, 5.5].map((px) => (
-              <mesh key={px} position={[px, 1.7, 2.8]} material={GOLD}>
-                <cylinderGeometry args={[0.16, 0.18, 3.4, 8]} />
-              </mesh>
-            ))}
+          </group>))}
+        <group position={[0, 8.58, -4.1]}>
+          <mesh position={[0, 0.9, 0]} material={upperStone} castShadow>
+            <boxGeometry args={[32.0, 1.8, 4.8]}/>
+          </mesh>
+          <mesh position={[0, 1.86, 0]} material={neonCyan}>
+            <boxGeometry args={[32.4, 0.18, 5.0]}/>
+          </mesh>
+          <mesh position={[0, 0.9, 2.42]} material={atriumGlass}>
+            <planeGeometry args={[28.0, 1.3]}/>
+          </mesh>
+          {[-12, -6, 0, 6, 12].map((bx) => (<mesh key={`perg-${bx}`} position={[bx, 2.05, 0]} material={GOLD} castShadow>
+              <boxGeometry args={[0.24, 0.24, 5.4]}/>
+            </mesh>))}
+          <group position={[19.5, 0, 0]}>
+            <RooftopMechanicalPack bodyW={7.6} bodyD={4.4} y={0} accent="#ec4899"/>
           </group>
-        ))}
-        <mesh position={[-5.2, 2.4, frontZ - 1.5]} material={GOLD}>
-          <boxGeometry args={[0.35, 4.8, 0.35]} />
+        </group>
+        <mesh position={[0, 0.12, 3.35]} rotation={[-Math.PI / 2, 0, 0]} material={carpet} receiveShadow>
+          <planeGeometry args={[8.2, 9.2]}/>
         </mesh>
-        <mesh position={[5.2, 2.4, frontZ - 1.5]} material={GOLD}>
-          <boxGeometry args={[0.35, 4.8, 0.35]} />
-        </mesh>
-        <mesh position={[0, 4.8, frontZ - 1.5]} material={mat('#141824', 0.35, 0.4)} castShadow>
-          <boxGeometry args={[11.6, 0.45, 1.2]} />
-        </mesh>
-        <FacilitySign text="ECLIPSE VIP LOUNGE" bg="#090b12" fg="#f472b6" w={10.8} h={1.55} y={4.0} z={frontZ - 0.85} />
-      </group>
-    );
-  }
-
-  if (fac.id === 'fac-freecity-drift-circuit' || fac.id === 'fac-freecity-intl-airport') {
-    return <group />;
-  }
-
-  if (fac.id === 'fac-plaza-food-court') {
-    return <PlazaFoodCourtScene fac={fac} />;
-  }
-
-  if (fac.subType === 'residential-street') {
-    return (
-      <group position={[fac.x, groundY, fac.z]} rotation={[0, yaw, 0]}>
+        <IlluminatedDoorway width={4.8} height={3.6} z={-0.78} accent="#ec4899" withCanopy={false}/>
+        <group position={[0, 0, 2.6]}>
+          {[-5.6, 5.6].map((cx) => (<group key={`col-${cx}`} position={[cx, 0, 2.2]}>
+              <mesh position={[0, 0.25, 0]} material={travertine} castShadow>
+                <boxGeometry args={[0.9, 0.5, 0.9]}/>
+              </mesh>
+              <mesh position={[0, 2.6, 0]} material={GOLD} castShadow>
+                <cylinderGeometry args={[0.22, 0.26, 4.7, 12]}/>
+              </mesh>
+              <mesh position={[0, 2.6, 0.24]} material={neonPink}>
+                <boxGeometry args={[0.08, 4.1, 0.08]}/>
+              </mesh>
+            </group>))}
+          <mesh position={[0, 5.05, 0.2]} material={awningDeck} castShadow>
+            <boxGeometry args={[13.6, 0.52, 5.6]}/>
+          </mesh>
+          <mesh position={[0, 4.76, 0.2]} rotation={[Math.PI / 2, 0, 0]} material={warmGlow}>
+            <planeGeometry args={[12.4, 4.8]}/>
+          </mesh>
+          <mesh position={[0, 5.32, 3.04]} material={neonPink}>
+            <boxGeometry args={[13.7, 0.14, 0.14]}/>
+          </mesh>
+          <mesh position={[0, 4.78, 3.04]} material={GOLD}>
+            <boxGeometry args={[13.7, 0.14, 0.14]}/>
+          </mesh>
+          <FacilitySign text="ECLIPSE VIP LOUNGE" bg="#0b0f1c" fg="#f472b6" w={12.0} h={1.55} y={5.95} z={3.02}/>
+          <FacilitySign text="VALET & SKYLOUNGE" bg="#111827" fg="#fde68a" w={8.8} h={0.78} y={4.1} z={3.02}/>
+        </group>
+        {[-3.9, 3.9].map((rx) => [0.6, 3.4, 6.2].map((rz) => (<group key={`stanchion-${rx}-${rz}`} position={[rx, 0, rz]}>
+            <mesh position={[0, 0.55, 0]} material={GOLD} castShadow>
+              <cylinderGeometry args={[0.06, 0.1, 1.1, 10]}/>
+            </mesh>
+            <mesh position={[0, 1.12, 0]} material={GOLD}>
+              <sphereGeometry args={[0.1, 10, 8]}/>
+            </mesh>
+          </group>)))}
+        {[-3.9, 3.9].map((rx) => (<mesh key={`rope-${rx}`} position={[rx, 0.94, 3.4]} material={ropeMat}>
+            <boxGeometry args={[0.06, 0.06, 5.6]}/>
+          </mesh>))}
+        <EntrancePlanterPair spanX={7.8} z={6.4}/>
+        {[-18.5, 18.5].map((lx) => (<group key={lx} position={[lx, 0, 3.2]}>
+            <mesh position={[0, 0.34, 0]} material={woodDeck} castShadow receiveShadow>
+              <boxGeometry args={[14.2, 0.44, 6.2]}/>
+            </mesh>
+            <mesh position={[0, 3.55, 0]} material={awningDeck} castShadow>
+              <boxGeometry args={[14.4, 0.34, 6.4]}/>
+            </mesh>
+            <mesh position={[0, 3.35, 0]} rotation={[Math.PI / 2, 0, 0]} material={warmGlow}>
+              <planeGeometry args={[12.8, 5.0]}/>
+            </mesh>
+            <mesh position={[0, 3.42, 3.24]} material={neonPink}>
+              <boxGeometry args={[14.4, 0.14, 0.14]}/>
+            </mesh>
+            <mesh position={[0, 3.68, 3.24]} material={neonCyan}>
+              <boxGeometry args={[14.4, 0.1, 0.1]}/>
+            </mesh>
+            {[-6.4, 6.4].map((px) => [-2.5, 2.5].map((pz) => (<mesh key={`${px}-${pz}`} position={[px, 1.95, pz]} material={GOLD} castShadow>
+                <cylinderGeometry args={[0.14, 0.16, 3.2, 10]}/>
+              </mesh>)))}
+            {[-3.4, 3.4].map((bx) => (<group key={`booth-${bx}`} position={[bx, 0.56, 0]}>
+                <mesh position={[0, 0.25, -0.7]} material={sofaVelvet} castShadow>
+                  <boxGeometry args={[4.4, 0.5, 1.1]}/>
+                </mesh>
+                <mesh position={[0, 0.65, -1.15]} material={sofaVelvet} castShadow>
+                  <boxGeometry args={[4.4, 0.65, 0.28]}/>
+                </mesh>
+                <mesh position={[0, 0.28, 0.45]} material={warmGlow} castShadow>
+                  <boxGeometry args={[2.2, 0.42, 0.9]}/>
+                </mesh>
+                <mesh position={[0, 0.52, 0.45]} material={GOLD}>
+                  <cylinderGeometry args={[0.18, 0.12, 0.22, 10]}/>
+                </mesh>
+              </group>))}
+          </group>))}
+      </group>);
+    }
+    if (fac.id === 'fac-freecity-drift-circuit' || fac.id === 'fac-freecity-intl-airport') {
+        return <group />;
+    }
+    if (fac.id === 'fac-plaza-food-court') {
+        return <PlazaFoodCourtScene fac={fac}/>;
+    }
+    if (fac.subType === 'residential-street') {
+        return (<group position={[fac.x, groundY, fac.z]} rotation={[0, yaw, 0]}>
         <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} material={STONE} receiveShadow>
-          <planeGeometry args={[localW, localD]} />
+          <planeGeometry args={[localW, localD]}/>
         </mesh>
         <mesh position={[-localW * 0.42, 2.2, 0]} material={TRIM} castShadow>
-          <cylinderGeometry args={[0.14, 0.16, 4.4, 8]} />
+          <cylinderGeometry args={[0.14, 0.16, 4.4, 8]}/>
         </mesh>
         <mesh position={[localW * 0.42, 2.2, 0]} material={TRIM} castShadow>
-          <cylinderGeometry args={[0.14, 0.16, 4.4, 8]} />
+          <cylinderGeometry args={[0.14, 0.16, 4.4, 8]}/>
         </mesh>
-        <FacilitySign text={fac.name} bg="#052e16" fg="#86efac" w={5.6} h={1.25} y={3.8} z={0.12} />
-      </group>
-    );
-  }
-
-  let body: React.ReactNode = null;
-
-  switch (arch) {
-    case 'hospital-tower':
-      body = (
-        <group>
+        <FacilitySign text={fac.name} bg="#052e16" fg="#86efac" w={5.6} h={1.25} y={3.8} z={0.12}/>
+      </group>);
+    }
+    if (fac.subType === 'bus-stop') {
+        return (<group position={[fac.x, groundY, fac.z]} rotation={[0, yaw, 0]}>
+        <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]} material={STONE} receiveShadow>
+          <planeGeometry args={[localW - 0.6, localD - 0.6]}/>
+        </mesh>
+        <ModernBusShelterModel position={[0, 0.04, 0]} scale={Math.min(1.25, Math.max(0.85, localW / 6.5))}/>
+        <FacilitySign text={fac.name} bg="#0f172a" fg="#38bdf8" w={Math.min(localW - 1.4, 8)} h={0.85} y={3.4} z={frontZ - 0.8}/>
+      </group>);
+    }
+    const glbKey = fac.subType !== 'air-traffic-control' && fac.id !== 'fac-driving-test-centre'
+        ? resolveFacilityBuildingModelKey(arch, fac.subType, localW, h)
+        : null;
+    if (glbKey) {
+        const apronMat = mat('#334155', 0.82, 0.06);
+        const fitW = Math.max(4, localW - 2.2);
+        const fitD = Math.max(4, localD - 2.2);
+        const fitH = Math.max(4.5, h);
+        const metrics = getFittedBuildingMetrics(glbKey, fitW, fitH, fitD);
+        const glbSignW = Math.min(fitW - 1.6, 14.5);
+        const glbSignH = Math.max(0.85, Math.min(1.65, glbSignW * 0.14));
+        return (<group position={[fac.x, groundY, fac.z]} rotation={[0, yaw, 0]}>
+        <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} material={apronMat} receiveShadow>
+          <planeGeometry args={[localW - 0.6, localD - 0.6]}/>
+        </mesh>
+        <FittedBuildingGltfModel modelKey={glbKey} targetW={fitW} targetH={fitH} targetD={fitD} position={[0, 0.03, 0]}/>
+        <group position={[0, 0, metrics.signZ]}>
+          <mesh position={[0, metrics.signY, -0.06]} material={SLATE}>
+            <boxGeometry args={[glbSignW + 0.4, glbSignH + 0.22, 0.12]}/>
+          </mesh>
+          <FacilitySign text={fac.name} bg="#0b1320" fg={accent} w={glbSignW} h={glbSignH} y={metrics.signY} z={0.03}/>
+        </group>
+      </group>);
+    }
+    let body: React.ReactNode = null;
+    switch (arch) {
+        case 'hospital-tower':
+            body = (<group>
           <mesh position={[0, h * 0.5, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 2, h, localD - 4]} />
+            <boxGeometry args={[localW - 2, h, localD - 4]}/>
           </mesh>
           <mesh position={[0, h * 0.5, (localD - 4) * 0.5 + 0.08]} material={GLASS}>
-            <planeGeometry args={[localW - 6, h - 5]} />
+            <planeGeometry args={[localW - 6, h - 5]}/>
           </mesh>
-          
+          <FacadeWindowBands width={localW - 4.5} height={h - 2} z={(localD - 4) * 0.5 + 0.12} startY={6.2} floorSpacing={4.6} accent={accent}/>
+          <FacadeWindowBands width={localD - 4} height={h - 2} x={(localW - 2) * 0.5 + 0.04} z={0} startY={6.2} floorSpacing={4.6} accent={accent} rotationY={Math.PI * 0.5}/>
+          <mesh position={[0, h + 0.25, 0]} material={SLATE} castShadow>
+            <boxGeometry args={[12, 0.45, 12]}/>
+          </mesh>
           <mesh position={[0, 4.4, frontZ - 0.5]} material={WHITE} castShadow>
-            <boxGeometry args={[14, 0.6, 6]} />
+            <boxGeometry args={[14, 0.6, 6]}/>
           </mesh>
           <mesh position={[-6, 2.2, frontZ + 2.2]} material={accentMat} castShadow>
-            <boxGeometry args={[0.7, 4.4, 0.7]} />
+            <boxGeometry args={[0.7, 4.4, 0.7]}/>
           </mesh>
           <mesh position={[6, 2.2, frontZ + 2.2]} material={accentMat} castShadow>
-            <boxGeometry args={[0.7, 4.4, 0.7]} />
+            <boxGeometry args={[0.7, 4.4, 0.7]}/>
           </mesh>
-          
+          <IlluminatedDoorway width={4.8} height={3.5} z={(localD - 4) * 0.5 + 0.1} accent={accent} withCanopy={false}/>
           <mesh position={[0, h - 3.6, (localD - 4) * 0.5 + 0.22]} material={mat('#ef4444', 0.3, 0.1, '#ef4444', 0.8)}>
-            <boxGeometry args={[4.4, 1.3, 0.3]} />
+            <boxGeometry args={[4.4, 1.3, 0.3]}/>
           </mesh>
           <mesh position={[0, h - 3.6, (localD - 4) * 0.5 + 0.22]} material={mat('#ef4444', 0.3, 0.1, '#ef4444', 0.8)}>
-            <boxGeometry args={[1.3, 4.4, 0.3]} />
+            <boxGeometry args={[1.3, 4.4, 0.3]}/>
           </mesh>
-          <FacilitySign text={fac.name} bg="#ffffff" fg="#b91c1c" w={signW} h={signH} y={6.4} z={(localD - 4) * 0.5 + 0.2} />
-        </group>
-      );
-      break;
-
-    case 'airport-hub':
-      body = (
-        <group>
-          {/* Terminal 2 Plinth & Architectural Core */}
+          <FacilitySign text={fac.name} bg="#ffffff" fg="#b91c1c" w={signW} h={signH} y={6.4} z={(localD - 4) * 0.5 + 0.2}/>
+        </group>);
+            break;
+        case 'airport-hub':
+            body = (<group>
           <mesh position={[0, h * 0.44, 0]} material={mat('#e2e8f0', 0.52, 0.15)} castShadow receiveShadow>
-            <boxGeometry args={[localW - 4, h * 0.88, localD - 4]} />
+            <boxGeometry args={[localW - 4, h * 0.88, localD - 4]}/>
           </mesh>
-          {/* Granite Base Plinth */}
-          <mesh position={[0, 0.55, 0]} material={TRIM} receiveShadow>
-            <boxGeometry args={[localW - 2.4, 1.1, localD - 2.4]} />
+          <mesh position={[0, 0.07, 0]} material={TRIM} receiveShadow>
+            <boxGeometry args={[localW - 2.6, 0.14, localD - 2.6]}/>
           </mesh>
-          {/* Sculpted Wave-Shaped Roof Deck */}
-          {[-2, -1, 0, 1, 2].map((wi) => (
-            <mesh
-              key={wi}
-              position={[wi * ((localW - 2) / 5), h * 0.94 + Math.cos(wi * 0.85) * 1.15, 0]}
-              material={mat('#cbd5e1', 0.32, 0.52)}
-              castShadow
-            >
-              <boxGeometry args={[(localW + 2) / 5, 0.65, localD + 1.5]} />
-            </mesh>
-          ))}
-          {/* Illuminated Wave Crown Facade Strip */}
+          {[-2, -1, 0, 1, 2].map((wi) => (<mesh key={wi} position={[wi * ((localW - 2) / 5), h * 0.94 + Math.cos(wi * 0.85) * 1.15, 0]} material={mat('#cbd5e1', 0.32, 0.52)} castShadow>
+              <boxGeometry args={[(localW + 2) / 5, 0.65, localD + 1.5]}/>
+            </mesh>))}
           <mesh position={[0, h * 0.88, frontZ - 1.4]} material={accentMat}>
-            <boxGeometry args={[localW - 3, 0.45, 0.3]} />
+            <boxGeometry args={[localW - 3, 0.45, 0.3]}/>
           </mesh>
-          {/* Mullioned Curtain-Wall Front */}
           <mesh position={[0, h * 0.46, frontZ - 1.9]} material={GLASS}>
-            <planeGeometry args={[localW - 7, h * 0.62]} />
+            <planeGeometry args={[localW - 7, h * 0.62]}/>
           </mesh>
-          {Array.from({ length: 7 }, (_, i) => -localW * 0.5 + 4 + (i * (localW - 8)) / 6).map((mx) => (
-            <mesh key={mx} position={[mx, h * 0.46, frontZ - 1.82]} material={TRIM}>
-              <boxGeometry args={[0.38, h * 0.66, 0.38]} />
-            </mesh>
-          ))}
-          {/* Curbside Check-In Canopy */}
+          {Array.from({ length: 7 }, (_, i) => -localW * 0.5 + 4 + (i * (localW - 8)) / 6).map((mx) => (<mesh key={mx} position={[mx, h * 0.46, frontZ - 1.82]} material={TRIM} castShadow>
+              <boxGeometry args={[0.38, h * 0.66, 0.38]}/>
+            </mesh>))}
           <mesh position={[0, 4.4, frontZ + 0.4]} material={mat('#0f172a', 0.4, 0.45)} castShadow>
-            <boxGeometry args={[localW * 0.65, 0.42, 4.8]} />
+            <boxGeometry args={[localW * 0.65, 0.42, 4.8]}/>
           </mesh>
-          <IlluminatedDoorway width={7.2} height={3.8} z={frontZ - 1.78} accent={accent} withCanopy={false} />
-          <FacilitySign text="TERMINAL 2 · INTL" bg="#081424" fg="#22d3ee" w={Math.min(34, localW - 10)} h={3.2} y={h * 0.82} z={frontZ - 1.4} />
-        </group>
-      );
-      break;
-
-    case 'rail-station':
-      body = (
-        <group>
-          
+          <mesh position={[0, 4.16, frontZ + 2.4]} material={mat('#22d3ee', 0.2, 0.2, '#22d3ee', 0.85)}>
+            <boxGeometry args={[localW * 0.58, 0.1, 0.16]}/>
+          </mesh>
+          {[-6.4, 6.4].map((cx) => (<mesh key={`t2-col-${cx}`} position={[cx, 2.2, frontZ + 2.2]} material={TRIM} castShadow>
+              <cylinderGeometry args={[0.22, 0.26, 4.4, 10]}/>
+            </mesh>))}
+          <IlluminatedDoorway width={7.2} height={3.8} z={frontZ - 1.72} accent={accent} withCanopy={false}/>
+          <FacilitySign text="TERMINAL 2 · INTL" bg="#081424" fg="#22d3ee" w={Math.min(34, localW - 10)} h={3.2} y={h * 0.82} z={frontZ - 1.4}/>
+        </group>);
+            break;
+        case 'rail-station':
+            body = (<group>
           <mesh position={[0, 0.05, 0]} material={mat('#475569', 0.95)} receiveShadow>
-            <boxGeometry args={[localW, 0.1, localD]} />
+            <boxGeometry args={[localW, 0.1, localD]}/>
           </mesh>
-          {[-3.2, -1.6, 1.6, 3.2].map((rz) => (
-            <mesh key={rz} position={[0, 0.16, rz]} material={mat('#94a3b8', 0.35, 0.8)}>
-              <boxGeometry args={[localW - 2, 0.14, 0.16]} />
-            </mesh>
-          ))}
-          
-          <mesh position={[0, 4.8, -5.5]} material={SLATE} castShadow>
-            <boxGeometry args={[localW - 4, 0.35, 4.5]} />
+          <mesh position={[0, 2.8, -localD * 0.26]} material={wallMat} castShadow receiveShadow>
+            <boxGeometry args={[localW - 4, 5.6, Math.max(8, localD * 0.36)]}/>
           </mesh>
-          
-          {[-17, 17].map((cx) => (
-            <group key={cx} position={[cx, 2.2, 2.4]}>
+          <mesh position={[0, 6.4, -localD * 0.26]} material={GLASS} castShadow>
+            <boxGeometry args={[localW - 2.4, 1.8, Math.max(9.2, localD * 0.38)]}/>
+          </mesh>
+          <mesh position={[0, 7.6, -localD * 0.26]} material={accentMat} castShadow>
+            <boxGeometry args={[localW - 1.4, 0.55, Math.max(10, localD * 0.4)]}/>
+          </mesh>
+          <IlluminatedDoorway width={4.8} height={3.4} z={-localD * 0.26 + Math.max(8, localD * 0.36) * 0.5 + 0.06} accent={accent}/>
+          {[-0.8, 1.6, 3.8].map((rz) => (<mesh key={rz} position={[0, 0.16, rz]} material={mat('#94a3b8', 0.35, 0.8)}>
+              <boxGeometry args={[localW - 2, 0.14, 0.16]}/>
+            </mesh>))}
+          <mesh position={[0, 4.8, 2.4]} material={SLATE} castShadow>
+            <boxGeometry args={[localW - 4, 0.35, 4.5]}/>
+          </mesh>
+          {[-17, 17].map((cx) => (<group key={cx} position={[cx, 2.2, 2.4]}>
               <mesh material={mat('#e2e8f0', 0.35, 0.35)} castShadow>
-                <boxGeometry args={[28, 3.4, 3.0]} />
+                <boxGeometry args={[Math.min(24, localW * 0.4), 3.2, 2.8]}/>
               </mesh>
-              <mesh position={[0, 0.2, 1.54]} material={accentMat}>
-                <boxGeometry args={[27, 0.45, 0.08]} />
+              <mesh position={[0, 0.2, 1.44]} material={accentMat}>
+                <boxGeometry args={[Math.min(23, localW * 0.38), 0.45, 0.08]}/>
               </mesh>
-            </group>
-          ))}
-          <FacilitySign text={fac.name} bg="#0f172a" fg="#f59e0b" w={18} h={2.0} y={5.6} z={frontZ - 2} />
-        </group>
-      );
-      break;
-
-    case 'metro-station':
-      body = (
-        <group>
-          <mesh position={[0, 2.8, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 4, 5.6, localD - 6]} />
-          </mesh>
-          <mesh position={[0, 7.6, 0]} material={GLASS} castShadow>
-            <boxGeometry args={[localW - 1, 2.6, localD - 2]} />
-          </mesh>
-          <mesh position={[0, 9.2, 0]} material={accentMat} castShadow>
-            <boxGeometry args={[localW + 1, 0.65, localD - 1]} />
-          </mesh>
-          
-          <mesh position={[-localW * 0.4, 5.2, frontZ - 1]} material={TRIM} castShadow>
-            <boxGeometry args={[1.4, 10.4, 1.4]} />
-          </mesh>
-          <FacilitySign text="M · METRO" bg="#0284c7" fg="#ffffff" w={5.2} h={2.2} y={9.2} z={frontZ - 0.1} />
-          <FacilitySign text={fac.name} bg="#0f172a" fg="#22d3ee" w={signW} h={signH} y={6.2} z={frontZ - 0.6} />
-        </group>
-      );
-      break;
-
-    case 'transit-bay':
-      body = (
-        <group>
+            </group>))}
+          <FacilitySign text={fac.name} bg="#0f172a" fg="#22d3ee" w={Math.min(signW, 20)} h={signH} y={6.2} z={frontZ - 0.8}/>
+        </group>);
+            break;
+        case 'transit-bay':
+            body = (<group>
           <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} material={ASPHALT} receiveShadow>
-            <planeGeometry args={[localW - 2, localD - 2]} />
+            <planeGeometry args={[localW - 2, localD - 2]}/>
           </mesh>
           <mesh position={[0, 4.4, -2]} material={accentMat} castShadow>
-            <boxGeometry args={[localW - 4, 0.5, localD * 0.55]} />
+            <boxGeometry args={[localW - 4, 0.5, localD * 0.55]}/>
           </mesh>
-          {[-localW * 0.34, 0, localW * 0.34].map((px) => (
-            <mesh key={px} position={[px, 2.2, -2]} material={TRIM}>
-              <cylinderGeometry args={[0.25, 0.25, 4.4, 10]} />
-            </mesh>
-          ))}
-          <FacilitySign text={fac.name} bg="#111827" fg="#facc15" w={signW} h={signH} y={4.8} z={frontZ * 0.45} />
-        </group>
-      );
-      break;
-
-    case 'fuel-ev-canopy': {
-      const martFrontZ = -localD * 0.19;
-      body = (
-        <group>
+          {[-localW * 0.34, 0, localW * 0.34].map((px) => (<mesh key={px} position={[px, 2.2, -2]} material={TRIM} castShadow>
+              <cylinderGeometry args={[0.25, 0.25, 4.4, 10]}/>
+            </mesh>))}
+          <mesh position={[0, 2.1, -localD * 0.22]} material={GLASS}>
+            <boxGeometry args={[Math.max(4, localW - 6), 3.6, 0.14]}/>
+          </mesh>
+          <mesh position={[0, 0.48, -localD * 0.12]} material={mat('#92400e', 0.72)} castShadow>
+            <boxGeometry args={[Math.min(5.4, localW * 0.45), 0.36, 0.65]}/>
+          </mesh>
+          <mesh position={[0, 0.09, localD * 0.24]} material={mat('#eab308', 0.55)}>
+            <boxGeometry args={[localW - 3.2, 0.06, 0.45]}/>
+          </mesh>
+          <FacilitySign text={fac.name} bg="#111827" fg="#facc15" w={signW} h={signH} y={4.8} z={frontZ * 0.45}/>
+        </group>);
+            break;
+        case 'fuel-ev-canopy': {
+            const martFrontZ = -localD * 0.19;
+            const isEvHub = fac.subType === 'ev-charging';
+            body = (<group>
           <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]} material={ASPHALT} receiveShadow>
-            <planeGeometry args={[localW - 2, localD - 2]} />
+            <planeGeometry args={[localW - 2, localD - 2]}/>
           </mesh>
           <mesh position={[0, 5.4, 2]} material={WHITE} castShadow>
-            <boxGeometry args={[localW - 4, 0.7, localD * 0.48]} />
+            <boxGeometry args={[localW - 4, 0.7, localD * 0.48]}/>
           </mesh>
           <mesh position={[0, 5.9, 2]} material={accentMat}>
-            <boxGeometry args={[localW - 3.6, 0.35, localD * 0.49]} />
+            <boxGeometry args={[localW - 3.6, 0.35, localD * 0.49]}/>
           </mesh>
-          {[-7, 7].map((px) => (
-            <group key={px} position={[px, 0, 2]}>
+          <mesh position={[0, 6.22, 2]} rotation={[-0.14, 0, 0]} material={mat('#0c4a6e', 0.3, 0.55)} castShadow>
+            <boxGeometry args={[localW - 5, 0.18, localD * 0.42]}/>
+          </mesh>
+          {[-7, 0, 7].map((px) => (<group key={px} position={[px, 0, 2]}>
               <mesh position={[0, 2.7, 0]} material={TRIM}>
-                <boxGeometry args={[0.6, 5.4, 0.6]} />
+                <boxGeometry args={[0.6, 5.4, 0.6]}/>
               </mesh>
-              <mesh position={[2.2, 1.15, 0]} material={accentMat}>
-                <boxGeometry args={[1.15, 2.2, 0.85]} />
-              </mesh>
-              <mesh position={[2.2, 1.48, 0.44]} material={mat('#064e3b', 0.25, 0.15, '#4ade80', 1.3)}>
-                <planeGeometry args={[0.82, 0.46]} />
-              </mesh>
-              <mesh position={[2.2, 1.15, -0.44]} material={mat('#064e3b', 0.25, 0.15, '#4ade80', 1.1)}>
-                <planeGeometry args={[0.82, 0.46]} />
-              </mesh>
-              <mesh position={[1.56, 1.1, 0]} material={SLATE}>
-                <boxGeometry args={[0.14, 1.35, 0.18]} />
-              </mesh>
-            </group>
-          ))}
+              {isEvHub ? (<EvChargingKioskModel position={[2.2, 0, 0]} scale={0.84}/>) : (<>
+                  <mesh position={[2.2, 1.15, 0]} material={accentMat}>
+                    <boxGeometry args={[1.15, 2.2, 0.85]}/>
+                  </mesh>
+                  <mesh position={[2.2, 1.48, 0.44]} material={mat('#064e3b', 0.25, 0.15, '#4ade80', 1.3)}>
+                    <planeGeometry args={[0.82, 0.46]}/>
+                  </mesh>
+                  <mesh position={[2.2, 1.15, -0.44]} material={mat('#064e3b', 0.25, 0.15, '#4ade80', 1.1)}>
+                    <planeGeometry args={[0.82, 0.46]}/>
+                  </mesh>
+                  <mesh position={[1.56, 1.1, 0]} material={SLATE}>
+                    <boxGeometry args={[0.14, 1.35, 0.18]}/>
+                  </mesh>
+                </>)}
+            </group>))}
           <mesh position={[0, 2.5, -localD * 0.32]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW * 0.55, 5.0, localD * 0.26]} />
+            <boxGeometry args={[localW * 0.55, 5.0, localD * 0.26]}/>
           </mesh>
           <mesh position={[0, 5.08, -localD * 0.32]} material={accentMat}>
-            <boxGeometry args={[localW * 0.57, 0.36, localD * 0.28]} />
+            <boxGeometry args={[localW * 0.57, 0.36, localD * 0.28]}/>
           </mesh>
-          {[-localW * 0.16, localW * 0.16].map((wx) => (
-            <mesh key={wx} position={[wx, 2.25, martFrontZ + 0.03]} material={GLASS}>
-              <planeGeometry args={[localW * 0.14, 2.3]} />
-            </mesh>
-          ))}
-          <IlluminatedDoorway width={2.8} height={2.9} z={martFrontZ + 0.05} accent={accent} withCanopy={false} />
-          <FacilitySign text="24/7 MINI-MART & CAFE" bg="#052e16" fg="#4ade80" w={Math.min(10, localW * 0.38)} h={0.9} y={4.05} z={martFrontZ + 0.06} />
-          <FacilitySign text={fac.name} bg="#0f172a" fg="#4ade80" w={signW} h={signH} y={6.2} z={2 + localD * 0.25} />
-        </group>
-      );
-      break;
-    }
-
-    case 'water-tower':
-      body = (
-        <group>
-          {Array.from({ length: 6 }, (_, i) => {
-            const ang = (i / 6) * Math.PI * 2;
-            return (
-              <mesh key={i} position={[Math.cos(ang) * 5.2, 9.5, Math.sin(ang) * 5.2]} material={TRIM} castShadow>
-                <cylinderGeometry args={[0.45, 0.6, 19, 10]} />
-              </mesh>
-            );
-          })}
-          <mesh position={[0, 22, 0]} material={wallMat} castShadow receiveShadow>
-            <cylinderGeometry args={[8.5, 7.6, 8.2, 20]} />
-          </mesh>
-          <mesh position={[0, 26.8, 0]} material={accentMat} castShadow>
-            <coneGeometry args={[8.8, 2.4, 20]} />
-          </mesh>
-          <FacilitySign text={fac.name} bg="#0f172a" fg="#38bdf8" w={12} h={1.8} y={22} z={8.6} />
-        </group>
-      );
-      break;
-
-    case 'substation-yard':
-      body = (
-        <group>
-          <mesh position={[0, 0.06, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mat('#525862', 0.95)} receiveShadow>
-            <planeGeometry args={[localW - 2, localD - 2]} />
-          </mesh>
-          {[-8, 0, 8].map((tx) => (
-            <group key={tx} position={[tx, 0, -3]}>
-              <mesh position={[0, 2.4, 0]} material={SLATE} castShadow>
-                <boxGeometry args={[5.2, 4.8, 6.2]} />
-              </mesh>
-              <mesh position={[-1.4, 5.8, 0]} material={mat('#cbd5e1', 0.3, 0.5)}>
-                <cylinderGeometry args={[0.3, 0.45, 2.2, 10]} />
-              </mesh>
-              <mesh position={[1.4, 5.8, 0]} material={mat('#cbd5e1', 0.3, 0.5)}>
-                <cylinderGeometry args={[0.3, 0.45, 2.2, 10]} />
-              </mesh>
-            </group>
-          ))}
-          <mesh position={[0, 7.5, 7]} material={TRIM} castShadow>
-            <cylinderGeometry args={[0.5, 2.0, 15, 4]} />
-          </mesh>
-          <FacilitySign text={fac.name} bg="#422006" fg="#facc15" w={signW} h={signH} y={2.4} z={frontZ - 1.2} />
-        </group>
-      );
-      break;
-
-    case 'water-plant':
-      body = (
-        <group>
+          {[-localW * 0.16, localW * 0.16].map((wx) => (<mesh key={wx} position={[wx, 2.25, martFrontZ + 0.03]} material={GLASS}>
+              <planeGeometry args={[localW * 0.14, 2.3]}/>
+            </mesh>))}
+          <IlluminatedDoorway width={2.8} height={2.9} z={martFrontZ + 0.05} accent={accent} withCanopy={false}/>
+          <FacilitySign text="24/7 EV LOUNGE & CAFE" bg="#052e16" fg="#4ade80" w={Math.min(10, localW * 0.38)} h={0.9} y={4.05} z={martFrontZ + 0.06}/>
+          <FacilitySign text={fac.name} bg="#0f172a" fg="#4ade80" w={signW} h={signH} y={6.2} z={2 + localD * 0.25}/>
+        </group>);
+            break;
+        }
+        case 'water-tower':
+            body = (<WaterTankTowerStructure name={fac.name} localW={localW} localD={localD} wallMat={wallMat} accentMat={accentMat}/>);
+            break;
+        case 'substation-yard':
+            body = (<SubstationCompoundStructure name={fac.name} localW={localW} localD={localD} accentMat={accentMat}/>);
+            break;
+        case 'water-plant':
+            body = (<group>
           <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} material={SLATE} receiveShadow>
-            <planeGeometry args={[localW - 2, localD - 2]} />
+            <planeGeometry args={[localW - 2, localD - 2]}/>
           </mesh>
-          {[-17, 17].map((cx) => (
-            <group key={cx} position={[cx, 0, 1]}>
+          {[-17, 17].map((cx) => (<group key={cx} position={[cx, 0, 1]}>
               <mesh position={[0, 1.4, 0]} material={STONE} castShadow>
-                <cylinderGeometry args={[12.5, 12.8, 2.8, 28]} />
+                <cylinderGeometry args={[12.5, 12.8, 2.8, 28]}/>
               </mesh>
               <mesh position={[0, 2.65, 0]} rotation={[-Math.PI / 2, 0, 0]} material={POOL_WATER}>
-                <circleGeometry args={[11.6, 28]} />
+                <circleGeometry args={[11.6, 28]}/>
               </mesh>
               <mesh position={[0, 3.0, 0]} material={TRIM}>
-                <boxGeometry args={[23.2, 0.45, 1.1]} />
+                <boxGeometry args={[23.2, 0.45, 1.1]}/>
               </mesh>
-            </group>
-          ))}
+            </group>))}
           <mesh position={[0, 3.4, -localD * 0.3]} material={wallMat} castShadow>
-            <boxGeometry args={[14, 6.8, 8]} />
+            <boxGeometry args={[14, 6.8, 8]}/>
           </mesh>
-          <FacilitySign text={fac.name} bg="#082f49" fg="#38bdf8" w={18} h={2.0} y={5.4} z={frontZ - 1} />
-        </group>
-      );
-      break;
-
-    case 'memorial-cemetery':
-      body = (
-        <group>
+          <mesh position={[0, 4.7, -localD * 0.3 + 4.04]} material={GLASS}>
+            <planeGeometry args={[8.4, 1.6]}/>
+          </mesh>
+          <IlluminatedDoorway width={3.6} height={3.0} z={-localD * 0.3 + 4.08} accent="#38bdf8" withCanopy={false}/>
+          <FacilitySign text={fac.name} bg="#082f49" fg="#38bdf8" w={18} h={2.0} y={5.4} z={frontZ - 1}/>
+        </group>);
+            break;
+        case 'memorial-cemetery':
+            body = (<group>
           <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]} material={GREEN} receiveShadow>
-            <planeGeometry args={[localW - 2, localD - 2]} />
+            <planeGeometry args={[localW - 2, localD - 2]}/>
           </mesh>
           
           <mesh position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]} material={STONE}>
-            <planeGeometry args={[localW - 4, 2.8]} />
+            <planeGeometry args={[localW - 4, 2.8]}/>
           </mesh>
           <mesh position={[0, 0.09, 0]} rotation={[-Math.PI / 2, 0, 0]} material={STONE}>
-            <planeGeometry args={[2.8, localD - 4]} />
+            <planeGeometry args={[2.8, localD - 4]}/>
           </mesh>
           
           <mesh position={[-24, 3.2, 0]} material={STONE} castShadow>
-            <boxGeometry args={[10, 6.4, 9]} />
+            <boxGeometry args={[10, 6.4, 9]}/>
           </mesh>
+          <IlluminatedDoorway width={3.0} height={3.1} x={-24} z={4.58} accent="#e2e8f0" withCanopy={false}/>
           
-          {[-12, -4, 4, 12, 20, 28].map((hx) =>
-            [-8, 8].map((hz) => (
-              <mesh key={`${hx}-${hz}`} position={[hx, 0.65, hz]} material={mat('#cbd5e1', 0.7)} castShadow>
-                <boxGeometry args={[0.9, 1.3, 0.35]} />
-              </mesh>
-            )),
-          )}
-          <FacilitySign text={fac.name} bg="#1f2937" fg="#e2e8f0" w={18} h={2.0} y={2.4} z={frontZ - 1.2} />
-        </group>
-      );
-      break;
-
-    case 'aquatic-pool':
-      body = (
-        <group>
+          {[-12, -4, 4, 12, 20, 28].map((hx) => [-8, 8].map((hz) => (<mesh key={`${hx}-${hz}`} position={[hx, 0.65, hz]} material={mat('#cbd5e1', 0.7)} castShadow>
+                <boxGeometry args={[0.9, 1.3, 0.35]}/>
+              </mesh>)))}
+          <FacilitySign text={fac.name} bg="#1f2937" fg="#e2e8f0" w={18} h={2.0} y={2.4} z={frontZ - 1.2}/>
+        </group>);
+            break;
+        case 'aquatic-pool':
+            body = (<group>
           <mesh position={[0, 0.25, 0]} material={STONE} receiveShadow>
-            <boxGeometry args={[localW - 2, 0.5, localD - 2]} />
+            <boxGeometry args={[localW - 2, 0.5, localD - 2]}/>
           </mesh>
           <mesh position={[0, 0.54, 1.5]} rotation={[-Math.PI / 2, 0, 0]} material={POOL_WATER}>
-            <planeGeometry args={[localW - 10, localD - 14]} />
+            <planeGeometry args={[localW - 10, localD - 14]}/>
           </mesh>
           <mesh position={[0, 3.2, -localD * 0.36]} material={wallMat} castShadow>
-            <boxGeometry args={[localW - 4, 6.4, 6]} />
+            <boxGeometry args={[localW - 4, 6.4, 6]}/>
           </mesh>
-          <FacilitySign text={fac.name} bg="#083344" fg="#22d3ee" w={signW} h={signH} y={5.2} z={frontZ - 1} />
-        </group>
-      );
-      break;
-
-    case 'playground-park':
-      body = (
-        <group>
+          <mesh position={[0, 4.6, -localD * 0.36 + 3.04]} material={GLASS}>
+            <planeGeometry args={[Math.max(6, localW - 12), 1.5]}/>
+          </mesh>
+          <IlluminatedDoorway width={4.2} height={3.1} z={-localD * 0.36 + 3.08} accent="#22d3ee"/>
+          <FacilitySign text={fac.name} bg="#083344" fg="#22d3ee" w={signW} h={signH} y={5.2} z={frontZ - 1}/>
+        </group>);
+            break;
+        case 'playground-park':
+            body = (<ChildrenPlaygroundPark name={fac.name} localW={localW} localD={localD}/>);
+            break;
+        case 'park-plaza': {
+            const parkR = Math.min(localW, localD) * 0.22;
+            const edgeX = Math.max(4, localW * 0.34);
+            const edgeZ = Math.max(4, localD * 0.34);
+            body = (<group>
           <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} material={GREEN} receiveShadow>
-            <planeGeometry args={[localW - 2, localD - 2]} />
+            <planeGeometry args={[localW - 2, localD - 2]}/>
           </mesh>
-          <mesh position={[0, 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mat('#d97706', 0.9)}>
-            <planeGeometry args={[localW * 0.55, localD * 0.55]} />
+          <mesh position={[0, 0.07, 0]} rotation={[-Math.PI / 2, 0, 0]} material={STONE} receiveShadow>
+            <planeGeometry args={[localW - 3, 2.8]}/>
           </mesh>
-          
-          <mesh position={[-4, 2.1, -1]} material={mat('#ef4444', 0.5)} castShadow>
-            <boxGeometry args={[3.2, 4.2, 3.2]} />
+          <mesh position={[0, 0.07, 0]} rotation={[-Math.PI / 2, 0, 0]} material={STONE} receiveShadow>
+            <planeGeometry args={[2.8, localD - 3]}/>
           </mesh>
-          <mesh position={[0, 1.4, -1]} rotation={[0, 0, -0.55]} material={mat('#facc15', 0.35)} castShadow>
-            <boxGeometry args={[5.4, 0.25, 1.4]} />
+          <mesh position={[0, 0.36, 0]} material={STONE} castShadow receiveShadow>
+            <cylinderGeometry args={[parkR + 0.55, parkR + 0.75, 0.65, 24]}/>
           </mesh>
-          
-          <mesh position={[7, 2.0, 2]} material={mat('#2563eb', 0.4, 0.3)} castShadow>
-            <boxGeometry args={[6, 0.25, 0.25]} />
+          <mesh position={[0, 0.7, 0]} rotation={[-Math.PI / 2, 0, 0]} material={POOL_WATER}>
+            <circleGeometry args={[parkR, 24]}/>
           </mesh>
-          <FacilitySign text={fac.name} bg="#14532d" fg="#fde047" w={signW} h={signH} y={2.4} z={frontZ - 1.2} />
-        </group>
-      );
-      break;
-
-    case 'park-plaza':
-      body = (
-        <group>
-          <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} material={GREEN} receiveShadow>
-            <planeGeometry args={[localW - 2, localD - 2]} />
+          <mesh position={[0, 1.35, 0]} material={STONE} castShadow>
+            <cylinderGeometry args={[0.45, 0.75, 1.6, 12]}/>
           </mesh>
-          <mesh position={[0, 0.1, 0]} rotation={[-Math.PI / 2, 0, 0]} material={POOL_WATER}>
-            <circleGeometry args={[Math.min(localW, localD) * 0.24, 24]} />
+          <mesh position={[0, 2.2, 0]} material={POOL_WATER}>
+            <cylinderGeometry args={[1.35, 0.5, 0.28, 16]}/>
           </mesh>
-          <FacilitySign text={fac.name} bg="#064e3b" fg="#a7f3d0" w={signW} h={signH} y={2.4} z={frontZ - 1.2} />
-        </group>
-      );
-      break;
-
-    case 'gated-enclave':
-      if (localW < 52 || localD < 52) {
-        body = (
-          <group>
+          {[[-edgeX, -edgeZ], [edgeX, -edgeZ], [-edgeX, edgeZ], [edgeX, edgeZ]].map(([tx, tz], idx) => (
+            <group key={`park-corner-${idx}`} position={[tx, 0, tz]}>
+              <mesh position={[0, 1.4, 0]} material={mat('#5c4033', 0.9)} castShadow>
+                <cylinderGeometry args={[0.24, 0.32, 2.8, 8]}/>
+              </mesh>
+              <mesh position={[0, 3.1, 0]} material={mat('#2d6a3e', 0.88)} castShadow>
+                <sphereGeometry args={[1.85, 10, 8]}/>
+              </mesh>
+              <mesh position={[tx < 0 ? 1.8 : -1.8, 1.5, 0]} material={TRIM} castShadow>
+                <cylinderGeometry args={[0.09, 0.12, 3.0, 8]}/>
+              </mesh>
+              <mesh position={[tx < 0 ? 1.8 : -1.8, 3.1, 0]} material={mat('#fef3c7', 0.25, 0.1, '#fde68a', 1.2)}>
+                <sphereGeometry args={[0.26, 8, 8]}/>
+              </mesh>
+            </group>
+          ))}
+          {[-parkR - 1.9, parkR + 1.9].map((bx, i) => (
+            <mesh key={`pbench-${i}`} position={[bx, 0.42, 0]} material={mat('#78350f', 0.75)} castShadow>
+              <boxGeometry args={[0.85, 0.45, 2.6]}/>
+            </mesh>
+          ))}
+          <FacilitySign text={fac.name} bg="#064e3b" fg="#a7f3d0" w={signW} h={signH} y={2.5} z={frontZ - 1.2}/>
+        </group>);
+            break;
+        }
+        case 'gated-enclave':
+            if (localW < 52 || localD < 52) {
+                body = (<group>
             <mesh position={[0, h * 0.5, 0]} material={wallMat} castShadow receiveShadow>
-              <boxGeometry args={[localW - 2.4, h, localD - 2.4]} />
+              <boxGeometry args={[localW - 2.4, h, localD - 2.4]}/>
             </mesh>
             <mesh position={[0, h + 0.45, 0]} material={accentMat} castShadow>
-              <boxGeometry args={[localW - 1.6, 0.9, localD - 1.6]} />
+              <boxGeometry args={[localW - 1.6, 0.9, localD - 1.6]}/>
             </mesh>
             <mesh position={[0, 3.0, frontZ - 1.15]} material={GLASS}>
-              <planeGeometry args={[localW - 6, 4.6]} />
+              <planeGeometry args={[localW - 6, 4.6]}/>
             </mesh>
-            <FacilitySign text={fac.name} bg="#052e16" fg="#86efac" w={signW} h={signH} y={6.6} z={frontZ - 0.9} />
-          </group>
-        );
-      } else {
-        body = (
-          <group>
+            <FacadeWindowBands width={localW - 2.4} height={h} z={frontZ - 1.14} startY={7.2} accent={accent} maxFloors={4}/>
+            <IlluminatedDoorway width={Math.min(4.6, localW * 0.38)} height={3.5} z={frontZ - 1.12} accent={accent}/>
+            <FacilitySign text={fac.name} bg="#052e16" fg="#86efac" w={signW} h={signH} y={6.4} z={frontZ - 0.9}/>
+          </group>);
+            }
+            else {
+                body = (<group>
             <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]} material={GREEN} receiveShadow>
-              <planeGeometry args={[localW - 2, localD - 2]} />
+              <planeGeometry args={[localW - 2, localD - 2]}/>
             </mesh>
             <mesh position={[-5, 2.4, frontZ - 3]} material={wallMat} castShadow>
-              <boxGeometry args={[6, 4.8, 5]} />
+              <boxGeometry args={[6, 4.8, 5]}/>
             </mesh>
+            <IlluminatedDoorway width={2.4} height={2.8} x={-5} z={frontZ - 0.44} accent="#86efac" withCanopy={false}/>
             <mesh position={[2, 1.3, frontZ - 2.5]} material={mat('#ef4444', 0.4)}>
-              <boxGeometry args={[8.5, 0.2, 0.2]} />
+              <boxGeometry args={[8.5, 0.2, 0.2]}/>
             </mesh>
             {[
-              [-18, -16],
-              [18, -16],
-              [-18, 12],
-              [18, 12],
-            ].map(([vx, vz], i) => (
-              <group key={i} position={[vx, 0, vz]}>
+                        [-18, -16],
+                        [18, -16],
+                        [-18, 12],
+                        [18, 12],
+                    ].map(([vx, vz], i) => (<group key={i} position={[vx, 0, vz]}>
                 <mesh position={[0, 3.6, 0]} material={wallMat} castShadow receiveShadow>
-                  <boxGeometry args={[20, 7.2, 18]} />
+                  <boxGeometry args={[20, 7.2, 18]}/>
                 </mesh>
                 <mesh position={[0, 8.6, 0]} rotation={[0, Math.PI / 4, 0]} material={mat('#7c2d12', 0.75)} castShadow>
-                  <coneGeometry args={[14.5, 3.2, 4]} />
+                  <coneGeometry args={[14.5, 3.2, 4]}/>
                 </mesh>
-              </group>
-            ))}
-            <FacilitySign text={fac.name} bg="#052e16" fg="#86efac" w={18} h={2.2} y={5.4} z={frontZ - 0.3} />
+                {[-5.2, 5.2].map((wx) => (<mesh key={`ev-w-${wx}`} position={[wx, 4.2, 9.04]} material={GLASS}>
+                    <planeGeometry args={[3.4, 2.0]}/>
+                  </mesh>))}
+                <IlluminatedDoorway width={3.4} height={3.1} z={9.08} accent={accent} withCanopy={false}/>
+              </group>))}
+            <FacilitySign text={fac.name} bg="#052e16" fg="#86efac" w={18} h={2.2} y={5.4} z={frontZ - 0.3}/>
+          </group>);
+            }
+            break;
+        case 'coastal-resort': {
+            const rw = localW - 4;
+            const rd = localD * 0.56;
+            const rz = -localD * 0.14;
+            body = (<group>
+          <group position={[0, 0, rz]}>
+            <BuildingPlinth bodyW={rw} bodyD={rd} h={0.6}/>
+            <mesh position={[0, h * 0.45, 0]} material={wallMat} castShadow receiveShadow>
+              <boxGeometry args={[rw, h * 0.9, rd]}/>
+            </mesh>
+            <mesh position={[0, h * 0.9 + 1.8, 0]} rotation={[0, Math.PI / 4, 0]} material={accentMat} castShadow>
+              <coneGeometry args={[localW * 0.35, 3.6, 4]}/>
+            </mesh>
+            <PerimeterWindowWrap bodyW={rw} bodyD={rd} h={h * 0.9} startY={5.6} accent={accent} frontToo/>
+            <IlluminatedDoorway width={5.0} height={3.5} z={rd * 0.5 + 0.08} accent="#22d3ee"/>
+            <EntrancePlanterPair spanX={Math.min(rw * 0.36, 4.4)} z={rd * 0.5 + 1.0} leafColor="#2d6a3e"/>
+            <FacilitySign text={fac.name} bg="#0f172a" fg="#22d3ee" w={signW} h={signH} y={6.2} z={rd * 0.5 + 0.28}/>
           </group>
-        );
-      }
-      break;
-
-    case 'coastal-resort':
-      body = (
-        <group>
-          <mesh position={[0, h * 0.45, -localD * 0.14]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 4, h * 0.9, localD * 0.56]} />
+          <mesh position={[0, 0.16, localD * 0.24]} material={mat('#9a7452', 0.72, 0.05)} receiveShadow>
+            <boxGeometry args={[localW * 0.76, 0.2, localD * 0.36]}/>
           </mesh>
-          <mesh position={[0, h * 0.9 + 1.8, -localD * 0.14]} rotation={[0, Math.PI / 4, 0]} material={accentMat} castShadow>
-            <coneGeometry args={[localW * 0.35, 3.6, 4]} />
+          <mesh position={[0, 0.28, localD * 0.24]} rotation={[-Math.PI / 2, 0, 0]} material={POOL_WATER}>
+            <planeGeometry args={[localW * 0.62, localD * 0.24]}/>
           </mesh>
-          
-          <mesh position={[0, 0.24, localD * 0.24]} rotation={[-Math.PI / 2, 0, 0]} material={POOL_WATER}>
-            <planeGeometry args={[localW * 0.62, localD * 0.26]} />
-          </mesh>
-          <FacilitySign text={fac.name} bg="#0f172a" fg="#22d3ee" w={signW} h={signH} y={6.2} z={frontZ - 2} />
-        </group>
-      );
-      break;
-
-    case 'it-campus':
-      body = (
-        <group>
+          {[-localW * 0.26, 0, localW * 0.26].map((lx, i) => (
+            <mesh key={`rlounge-${i}`} position={[lx, 0.42, localD * 0.39]} material={WHITE} castShadow>
+              <boxGeometry args={[1.2, 0.28, 2.0]}/>
+            </mesh>
+          ))}
+        </group>);
+            break;
+        }
+        case 'it-campus':
+            body = (<group>
           <mesh position={[0, Math.min(h * 0.25, 10) * 0.5, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 2, Math.min(h * 0.25, 10), localD - 3]} />
+            <boxGeometry args={[localW - 2, Math.min(h * 0.25, 10), localD - 3]}/>
           </mesh>
           <mesh position={[-localW * 0.27, h * 0.5, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW * 0.4, h, localD - 4]} />
+            <boxGeometry args={[localW * 0.4, h, localD - 4]}/>
           </mesh>
           <mesh position={[localW * 0.27, h * 0.5, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW * 0.4, h, localD - 4]} />
+            <boxGeometry args={[localW * 0.4, h, localD - 4]}/>
           </mesh>
           <mesh position={[0, h * 0.5, 0]} material={GLASS} castShadow receiveShadow>
-            <boxGeometry args={[localW * 0.36, h, localD - 5.2]} />
+            <boxGeometry args={[localW * 0.36, h, localD - 5.2]}/>
           </mesh>
           <mesh position={[0, h + 0.4, 0]} material={accentMat} castShadow>
-            <boxGeometry args={[localW - 2.2, 0.8, localD - 3.6]} />
+            <boxGeometry args={[localW - 2.2, 0.8, localD - 3.6]}/>
           </mesh>
-          <FacilitySign text={fac.name} bg="#082f49" fg="#38bdf8" w={signW} h={signH} y={6.2} z={frontZ - 1.4} />
-        </group>
-      );
-      break;
-
-    case 'industrial-factory':
-      if (fac.subType === 'aircraft-hangar') {
-        body = (
-          <group>
+          <FacadeWindowBands width={localW * 0.4} height={h} z={frontZ - 1.94} startY={6.2} floorSpacing={4.4} accent="#38bdf8"/>
+          <IlluminatedDoorway width={5.6} height={3.8} z={frontZ - 1.4} accent="#38bdf8"/>
+          <FacilitySign text={fac.name} bg="#082f49" fg="#38bdf8" w={signW} h={signH} y={6.2} z={frontZ - 1.28}/>
+        </group>);
+            break;
+        case 'industrial-factory':
+            if (fac.subType === 'aircraft-hangar') {
+                const crewDoorX = -Math.min(localW * 0.4, 10.2);
+                const bayW = Math.min(localW * 0.44, 17);
+                const bayH = h * 0.64;
+                body = (<group>
             <mesh position={[0, h * 0.42, 0]} material={mat('#cbd5e1', 0.55, 0.25)} castShadow receiveShadow>
-              <boxGeometry args={[localW - 2, h * 0.84, localD - 2]} />
+              <boxGeometry args={[localW - 2, h * 0.84, localD - 2]}/>
             </mesh>
             <mesh position={[0, h * 0.88, 0]} material={mat('#0284c7', 0.4, 0.35)} castShadow>
-              <boxGeometry args={[localW, h * 0.14, localD + 0.8]} />
+              <boxGeometry args={[localW, h * 0.14, localD + 0.8]}/>
             </mesh>
-            {[-localW * 0.28, 0, localW * 0.28].map((rx) => (
-              <mesh key={rx} position={[rx, h * 0.97, 0]} material={SLATE} castShadow>
-                <boxGeometry args={[localW * 0.18, 0.8, localD - 2]} />
-              </mesh>
-            ))}
-            <mesh position={[0, h * 0.38, frontZ - 0.85]} material={mat('#0f172a', 0.55, 0.35)}>
-              <boxGeometry args={[localW * 0.72, h * 0.68, 0.4]} />
+            {[-localW * 0.28, 0, localW * 0.28].map((rx) => (<mesh key={rx} position={[rx, h * 0.97, 0]} material={SLATE} castShadow>
+                <boxGeometry args={[localW * 0.18, 0.8, localD - 2]}/>
+              </mesh>))}
+            <mesh position={[localW * 0.12, bayH * 0.5, frontZ - 0.86]} material={mat('#0f172a', 0.55, 0.35)}>
+              <boxGeometry args={[bayW, bayH, 0.36]}/>
             </mesh>
-            <FacilitySign text={fac.name} bg="#0f172a" fg="#38bdf8" w={Math.min(28, localW - 10)} h={2.8} y={h * 0.82} z={frontZ - 0.6} />
-          </group>
-        );
-        break;
-      }
-      body = (
-        <group>
+            <mesh position={[localW * 0.12, bayH + 0.25, frontZ - 0.72]} material={mat('#f59e0b', 0.3, 0.2, '#f59e0b', 0.7)}>
+              <boxGeometry args={[bayW, 0.22, 0.22]}/>
+            </mesh>
+            <IlluminatedDoorway width={3.2} height={3.1} x={crewDoorX} z={frontZ - 0.78} accent="#38bdf8"/>
+            <FacilitySign text={fac.name} bg="#0f172a" fg="#38bdf8" w={Math.min(28, localW - 10)} h={2.8} y={h * 0.82} z={frontZ - 0.55}/>
+          </group>);
+                break;
+            }
+            if (fac.subType === 'air-cargo-terminal' || fac.subType === 'airport-ground-ops') {
+                const isCargo = fac.subType === 'air-cargo-terminal';
+                const bayX = Math.min(localW * 0.28, 11.5);
+                body = (<group>
+            <mesh position={[0, h * 0.45, 0]} material={wallMat} castShadow receiveShadow>
+              <boxGeometry args={[localW - 2, h * 0.9, localD - 2]}/>
+            </mesh>
+            <mesh position={[0, h * 0.93, 0]} material={SLATE} castShadow>
+              <boxGeometry args={[localW - 0.6, h * 0.1, localD - 0.6]}/>
+            </mesh>
+            <mesh position={[0, h * 0.91, frontZ - 0.78]} material={accentMat}>
+              <boxGeometry args={[localW - 1.4, 0.36, 0.24]}/>
+            </mesh>
+            <mesh position={[localW * 0.26, h + 0.8, -localD * 0.18]} material={WHITE} castShadow>
+              <sphereGeometry args={[1.6, 12, 10]}/>
+            </mesh>
+            <mesh position={[-localW * 0.28, h + 1.8, -localD * 0.18]} material={TRIM} castShadow>
+              <cylinderGeometry args={[0.14, 0.22, 3.6, 8]}/>
+            </mesh>
+            <FacadeWindowBands width={localW - 2} height={h * 0.9} z={frontZ - 0.92} startY={5.8} maxFloors={2} accent={accent}/>
+            {[-bayX, bayX].map((bx) => (<group key={`ap-bay-${bx}`} position={[bx, 2.2, frontZ - 0.88]}>
+                <mesh material={SLATE} castShadow>
+                  <boxGeometry args={[6.4, 4.4, 0.28]}/>
+                </mesh>
+                <mesh position={[0, 2.35, 0.14]} material={accentMat}>
+                  <boxGeometry args={[6.8, 0.24, 0.24]}/>
+                </mesh>
+              </group>))}
+            <IlluminatedDoorway width={4.4} height={3.3} z={frontZ - 0.82} accent={accent}/>
+            <FacilitySign text={isCargo ? 'AIR CARGO TERMINAL' : 'AIRPORT GROUND OPS'} bg="#0b1320" fg={accent} w={Math.min(26, localW - 6)} h={Math.max(1.6, Math.min(2.6, h * 0.18))} y={Math.min(h - 1.2, 6.2)} z={frontZ - 0.68}/>
+          </group>);
+                break;
+            }
+            body = (<group>
           <mesh position={[0, 5.2, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 4, 10.4, localD - 4]} />
+            <boxGeometry args={[localW - 4, 10.4, localD - 4]}/>
           </mesh>
-          {[-18, -6, 6, 18].map((sx) => (
-            <mesh key={sx} position={[sx, 11.8, 0]} material={SLATE} castShadow>
-              <boxGeometry args={[7, 3.0, localD - 6]} />
-            </mesh>
-          ))}
-          {[-localW * 0.28, localW * 0.28].map((cx) => (
-            <mesh key={cx} position={[cx, 12, -localD * 0.25]} material={TRIM} castShadow>
-              <cylinderGeometry args={[1.4, 1.8, 24, 14]} />
-            </mesh>
-          ))}
-          <FacilitySign text={fac.name} bg="#18181b" fg="#fb923c" w={signW} h={signH} y={7.4} z={frontZ - 1.8} />
-        </group>
-      );
-      break;
-
-    case 'waste-depot':
-      body = (
-        <group>
+          {[-18, -6, 6, 18].map((sx) => (<mesh key={sx} position={[sx, 11.8, 0]} material={SLATE} castShadow>
+              <boxGeometry args={[7, 3.0, localD - 6]}/>
+            </mesh>))}
+          {[-localW * 0.28, localW * 0.28].map((cx) => (<mesh key={cx} position={[cx, 12, -localD * 0.25]} material={TRIM} castShadow>
+              <cylinderGeometry args={[1.4, 1.8, 24, 14]}/>
+            </mesh>))}
+          <FacadeWindowBands width={localW - 4} height={10.4} z={frontZ - 1.94} startY={6.2} maxFloors={2} accent="#fb923c"/>
+          <IlluminatedDoorway width={4.2} height={3.2} z={frontZ - 1.9} accent="#fb923c"/>
+          <FacilitySign text={fac.name} bg="#18181b" fg="#fb923c" w={signW} h={signH} y={7.4} z={frontZ - 1.75}/>
+        </group>);
+            break;
+        case 'waste-depot':
+            body = (<group>
           <mesh position={[0, 4.8, -6]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 6, 9.6, localD * 0.54]} />
+            <boxGeometry args={[localW - 6, 9.6, localD * 0.54]}/>
           </mesh>
+          <FacadeWindowBands width={localW - 6} height={9.6} z={localD * 0.27 - 5.94} startY={5.6} maxFloors={2} accent="#4ade80"/>
+          <IlluminatedDoorway width={3.6} height={3.1} z={localD * 0.27 - 5.9} accent="#4ade80"/>
           {[
-            [-14, '#2563eb'],
-            [0, '#16a34a'],
-            [14, '#eab308'],
-          ].map(([bx, col]) => (
-            <mesh key={String(bx)} position={[Number(bx), 1.6, localD * 0.24]} material={mat(String(col), 0.6)} castShadow>
-              <boxGeometry args={[9, 3.2, 6]} />
-            </mesh>
-          ))}
-          <FacilitySign text={fac.name} bg="#052e16" fg="#4ade80" w={signW} h={signH} y={6.8} z={frontZ - 1.8} />
-        </group>
-      );
-      break;
-
-    case 'civic-colonnade': {
-      const colSpan = Math.max(2.6, (localW - 6) * 0.45);
-      const colOffsets = [-colSpan, -colSpan * 0.5, 0, colSpan * 0.5, colSpan];
-      body = (
-        <group>
+                    [-14, '#2563eb'],
+                    [0, '#16a34a'],
+                    [14, '#eab308'],
+                ].map(([bx, col]) => (<mesh key={String(bx)} position={[Number(bx), 1.6, localD * 0.24]} material={mat(String(col), 0.6)} castShadow>
+              <boxGeometry args={[9, 3.2, 6]}/>
+            </mesh>))}
+          <FacilitySign text={fac.name} bg="#052e16" fg="#4ade80" w={signW} h={signH} y={6.8} z={frontZ - 1.8}/>
+        </group>);
+            break;
+        case 'civic-colonnade': {
+            const colSpan = Math.max(2.6, (localW - 6) * 0.45);
+            const colOffsets = [-colSpan, -colSpan * 0.5, 0, colSpan * 0.5, colSpan];
+            const isCourt = fac.subType === 'court';
+            const isCityHall = fac.subType === 'municipal-corporation';
+            body = (<group>
           <mesh position={[0, h * 0.5, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 3, h, localD - 6]} />
+            <boxGeometry args={[localW - 3, h, localD - 6]}/>
           </mesh>
-          {colOffsets.map((px, idx) => (
-            <mesh key={idx} position={[px, h * 0.45, frontZ - 2.2]} material={WHITE} castShadow>
-              <cylinderGeometry args={[0.38, 0.44, h * 0.9, 12]} />
-            </mesh>
-          ))}
+          {colOffsets.map((px, idx) => (<mesh key={idx} position={[px, h * 0.45, frontZ - 2.2]} material={WHITE} castShadow>
+              <cylinderGeometry args={[0.38, 0.44, h * 0.9, 12]}/>
+            </mesh>))}
           <mesh position={[0, h + 0.8, 0]} material={accentMat} castShadow>
-            <boxGeometry args={[localW - 2, 1.6, localD - 3]} />
+            <boxGeometry args={[localW - 2, 1.6, localD - 3]}/>
           </mesh>
-          <FacilitySign text={fac.name} bg="#0f172a" fg="#facc15" w={signW} h={signH} y={h - 2.5} z={frontZ - 2.8} />
-        </group>
-      );
-      break;
-    }
-
-    case 'theatre-hall':
-      body = (
-        <group>
+          {isCourt && (<mesh position={[0, h + 2.4, frontZ - 3.0]} material={STONE} castShadow>
+              <boxGeometry args={[localW * 0.58, 1.8, 2.2]}/>
+            </mesh>)}
+          {isCityHall && (<group position={[0, h + 1.6, 0]}>
+              <mesh position={[0, 1.4, 0]} material={STONE} castShadow>
+                <cylinderGeometry args={[localW * 0.22, localW * 0.26, 2.8, 16]}/>
+              </mesh>
+              <mesh position={[0, 3.0, 0]} material={GOLD} castShadow>
+                <sphereGeometry args={[localW * 0.21, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52]}/>
+              </mesh>
+            </group>)}
+          <FacadeWindowBands width={localW - 3} height={h} z={frontZ - 2.94} startY={5.4} accent="#facc15"/>
+          <FacadeWindowBands width={localD - 6} height={h} x={(localW - 3) * 0.5 + 0.04} z={0} startY={5.4} accent="#facc15" rotationY={Math.PI * 0.5}/>
+          <FacadeWindowBands width={localD - 6} height={h} x={-(localW - 3) * 0.5 - 0.04} z={0} startY={5.4} accent="#facc15" rotationY={-Math.PI * 0.5}/>
+          <IlluminatedDoorway width={Math.min(4.8, localW * 0.36)} height={3.5} z={frontZ - 2.9} accent="#facc15" withCanopy={false}/>
+          <FacilitySign text={fac.name} bg="#0f172a" fg="#facc15" w={signW} h={signH} y={h - 2.5} z={frontZ - 2.8}/>
+        </group>);
+            break;
+        }
+        case 'theatre-hall':
+            body = (<group>
           <mesh position={[0, h * 0.46, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 2, h * 0.88, localD - 3]} />
+            <boxGeometry args={[localW - 2, h * 0.88, localD - 3]}/>
           </mesh>
           <mesh position={[0, h * 0.96, -4]} material={roofMat} castShadow>
-            <boxGeometry args={[localW * 0.72, h * 0.24, localD * 0.42]} />
+            <boxGeometry args={[localW * 0.72, h * 0.24, localD * 0.42]}/>
           </mesh>
-          <mesh position={[0, 3.8, frontZ - 0.5]} material={mat('#fbbf24', 0.3, 0.4, '#f59e0b', 0.5)} castShadow>
-            <boxGeometry args={[localW - 2.6, 1.1, 2.6]} />
+          <mesh position={[0, 4.1, frontZ - 0.5]} material={mat('#fbbf24', 0.3, 0.4, '#f59e0b', 0.5)} castShadow>
+            <boxGeometry args={[localW - 2.6, 1.0, 2.6]}/>
           </mesh>
-          <FacilitySign text={fac.name} bg="#450a0a" fg="#fde047" w={signW} h={signH} y={h * 0.62} z={frontZ - 1.3} />
-        </group>
-      );
-      break;
-
-    case 'club-lounge': {
-      const goldTrimMat = mat('#e8c88a', 0.28, 0.82, '#f5c86b', 0.35);
-      const neonPink = mat('#ff2d95', 0.2, 0.25, '#ff2d95', 2.4);
-      const neonBlue = mat('#38bdf8', 0.2, 0.25, '#38bdf8', 2.0);
-      const bulbMat = mat('#fff3c4', 0.2, 0.1, '#ffd166', 3.2);
-      const carpetMat = mat('#6b0f1f', 0.92, 0.02);
-      const ropeMat = mat('#4a0b1d', 0.85, 0.02);
-      const bulbs = Array.from({ length: 9 }, (_, i) => -6 + i * 1.5);
-      body = (
-        <group>
-          <mesh position={[0, h * 0.48, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 2, h * 0.92, localD - 3]} />
+          {[-4.2, 4.2].map((px) => (<mesh key={`th-vit-${px}`} position={[px, 2.2, frontZ - 1.44]} material={mat('#fef08a', 0.25, 0.1, '#f59e0b', 0.55)}>
+              <planeGeometry args={[1.9, 2.5]}/>
+            </mesh>))}
+          <IlluminatedDoorway width={4.8} height={3.4} z={frontZ - 1.4} accent="#fde047" withCanopy={false}/>
+          <FacilitySign text={fac.name} bg="#450a0a" fg="#fde047" w={signW} h={signH} y={h * 0.62} z={frontZ - 1.3}/>
+        </group>);
+            break;
+        case 'club-lounge': {
+            const clubBodyMat = mat('#272b3f', 0.54, 0.2);
+            const goldTrimMat = mat('#e8c88a', 0.28, 0.82, '#f5c86b', 0.55);
+            const neonPink = mat('#ff2d95', 0.2, 0.25, '#ff2d95', 2.4);
+            const neonBlue = mat('#38bdf8', 0.2, 0.25, '#38bdf8', 2.0);
+            const bulbMat = mat('#fff3c4', 0.2, 0.1, '#ffd166', 3.2);
+            const carpetMat = mat('#831843', 0.9, 0.02);
+            const ropeMat = mat('#7f1d1d', 0.85, 0.02);
+            const bulbs = Array.from({ length: 9 }, (_, i) => -6 + i * 1.5);
+            body = (<group>
+          <mesh position={[0, h * 0.48, 0]} material={clubBodyMat} castShadow receiveShadow>
+            <boxGeometry args={[localW - 2, h * 0.92, localD - 3]}/>
           </mesh>
-          <mesh position={[0, h - 0.6, 0]} material={mat('#c026d3', 0.2, 0.2, '#e879f9', 0.8)}>
-            <boxGeometry args={[localW - 1.6, 0.55, localD - 2.6]} />
+          <FacadeWindowBands width={localW - 2.4} height={h * 0.92} z={frontZ - 1.44} startY={5.4} accent="#ff2d95"/>
+          <FacadeWindowBands width={localD - 3.4} height={h * 0.92} x={(localW - 2) * 0.5 + 0.04} z={0} startY={5.4} accent="#38bdf8" rotationY={Math.PI * 0.5}/>
+          <FacadeWindowBands width={localD - 3.4} height={h * 0.92} x={-(localW - 2) * 0.5 - 0.04} z={0} startY={5.4} accent="#ff2d95" rotationY={-Math.PI * 0.5}/>
+          <mesh position={[0, h - 0.6, 0]} material={mat('#c026d3', 0.2, 0.2, '#e879f9', 0.9)}>
+            <boxGeometry args={[localW - 1.6, 0.55, localD - 2.6]}/>
           </mesh>
-          <mesh position={[0, 4.55, frontZ + 1.3]} material={mat('#120b1c', 0.5, 0.4)} castShadow>
-            <boxGeometry args={[localW - 3.2, 0.4, 3.4]} />
+          <mesh position={[0, 4.55, frontZ + 1.3]} material={mat('#221c33', 0.5, 0.4)} castShadow>
+            <boxGeometry args={[localW - 3.2, 0.4, 3.4]}/>
           </mesh>
           <mesh position={[0, 4.78, frontZ + 2.95]} material={goldTrimMat}>
-            <boxGeometry args={[localW - 3.0, 0.14, 0.16]} />
+            <boxGeometry args={[localW - 3.0, 0.14, 0.16]}/>
           </mesh>
           <mesh position={[0, 4.34, frontZ + 2.96]} material={neonPink}>
-            <boxGeometry args={[localW - 3.4, 0.1, 0.14]} />
+            <boxGeometry args={[localW - 3.4, 0.1, 0.14]}/>
           </mesh>
-          {bulbs.map((bx) => (
-            <mesh key={`bulb-${bx}`} position={[bx, 4.18, frontZ + 3.02]} material={bulbMat}>
-              <boxGeometry args={[0.16, 0.16, 0.16]} />
-            </mesh>
-          ))}
+          {bulbs.map((bx) => (<mesh key={`bulb-${bx}`} position={[bx, 4.18, frontZ + 3.02]} material={bulbMat}>
+              <boxGeometry args={[0.16, 0.16, 0.16]}/>
+            </mesh>))}
           <mesh position={[0, 0.05, frontZ + 3.6]} rotation={[-Math.PI / 2, 0, 0]} material={carpetMat} receiveShadow>
-            <planeGeometry args={[4.8, 7.4]} />
+            <planeGeometry args={[4.8, 7.4]}/>
           </mesh>
-          {[-2.7, 2.7].map((px) =>
-            [1.4, 4.4].map((pz) => (
-              <group key={`post-${px}-${pz}`} position={[px, 0, frontZ + pz]}>
+          {[-2.7, 2.7].map((px) => [1.4, 4.4].map((pz) => (<group key={`post-${px}-${pz}`} position={[px, 0, frontZ + pz]}>
                 <mesh position={[0, 0.55, 0]} material={goldTrimMat} castShadow>
-                  <cylinderGeometry args={[0.075, 0.075, 1.1, 10]} />
+                  <cylinderGeometry args={[0.075, 0.075, 1.1, 10]}/>
                 </mesh>
                 <mesh position={[0, 1.12, 0]} material={goldTrimMat}>
-                  <sphereGeometry args={[0.11, 12, 8]} />
+                  <sphereGeometry args={[0.11, 12, 8]}/>
                 </mesh>
-              </group>
-            )),
-          )}
-          {[-2.7, 2.7].map((px) => (
-            <mesh key={`rope-${px}`} position={[px, 0.95, frontZ + 2.9]} material={ropeMat}>
-              <boxGeometry args={[0.06, 0.06, 2.9]} />
-            </mesh>
-          ))}
-          {[-localW / 2 + 1.0, localW / 2 - 1.0].map((px, i) => (
-            <mesh key={`fin-${px}`} position={[px, h * 0.52, frontZ - 1.44]} material={i === 0 ? neonBlue : neonPink}>
-              <boxGeometry args={[0.34, h * 0.86, 0.16]} />
-            </mesh>
-          ))}
-          <mesh position={[0, 1.9, frontZ - 1.42]} material={GLASS}>
-            <boxGeometry args={[4.8, 3.6, 0.1]} />
-          </mesh>
-          {[-5.4, 5.4].map((px) => (
-            <mesh key={`spk-${px}`} position={[px, 0.85, frontZ - 1.1]} material={mat('#0b0b10', 0.4, 0.55)} castShadow>
-              <boxGeometry args={[1.1, 1.7, 0.9]} />
-            </mesh>
-          ))}
-          <FacilitySign text={fac.name} bg="#090d16" fg="#f0abfc" w={signW} h={signH} y={6.5} z={frontZ - 1.3} />
-          <FacilitySign text="BOTTLE SERVICE" bg="#090d16" fg="#f5c86b" w={Math.min(localW - 6, 8)} h={1.1} y={3.35} z={frontZ - 1.28} />
-        </group>
-      );
-      break;
-    }
-
-    case 'amusement-ride':
-      body = (
-        <group>
+              </group>)))}
+          {[-2.7, 2.7].map((px) => (<mesh key={`rope-${px}`} position={[px, 0.95, frontZ + 2.9]} material={ropeMat}>
+              <boxGeometry args={[0.06, 0.06, 2.9]}/>
+            </mesh>))}
+          {[-localW / 2 + 1.0, localW / 2 - 1.0].map((px, i) => (<mesh key={`fin-${px}`} position={[px, h * 0.52, frontZ - 1.44]} material={i === 0 ? neonBlue : neonPink}>
+              <boxGeometry args={[0.34, h * 0.86, 0.16]}/>
+            </mesh>))}
+          <IlluminatedDoorway width={4.8} height={3.5} z={frontZ - 1.4} accent="#ff2d95" withCanopy={false}/>
+          {[-5.4, 5.4].map((px) => (<mesh key={`spk-${px}`} position={[px, 0.85, frontZ - 1.1]} material={mat('#1e2433', 0.4, 0.45)} castShadow>
+              <boxGeometry args={[1.1, 1.7, 0.9]}/>
+            </mesh>))}
+          <FacilitySign text={fac.name} bg="#090d16" fg="#f0abfc" w={signW} h={signH} y={6.5} z={frontZ - 1.3}/>
+          <FacilitySign text="BOTTLE SERVICE" bg="#090d16" fg="#f5c86b" w={Math.min(localW - 6, 8)} h={1.0} y={3.92} z={frontZ - 1.28}/>
+        </group>);
+            break;
+        }
+        case 'amusement-ride':
+            body = (<group>
           <mesh position={[0, 0.14, 0]} rotation={[-Math.PI / 2, 0, 0]} material={STONE} receiveShadow>
-            <planeGeometry args={[localW - 1.5, localD - 1.5]} />
+            <planeGeometry args={[localW - 1.5, localD - 1.5]}/>
           </mesh>
           
           <group position={[-localW * 0.18, 10.5, -3]}>
             <mesh material={mat('#f43f5e', 0.3, 0.4, '#f43f5e', 0.45)} castShadow>
-              <torusGeometry args={[7.2, 0.45, 10, 24]} />
+              <torusGeometry args={[7.2, 0.45, 10, 24]}/>
             </mesh>
             <mesh material={GOLD}>
-              <torusGeometry args={[4.4, 0.2, 8, 16]} />
+              <torusGeometry args={[4.4, 0.2, 8, 16]}/>
             </mesh>
-            {[-2.2, 2.2].map((ax, idx) => (
-              <mesh key={idx} position={[0, -5.2, ax]} rotation={[0, 0, idx === 0 ? 0.22 : -0.22]} material={WHITE} castShadow>
-                <cylinderGeometry args={[0.32, 0.48, 11.2, 8]} />
-              </mesh>
-            ))}
+            {[-2.2, 2.2].map((ax, idx) => (<mesh key={idx} position={[0, -5.2, ax]} rotation={[0, 0, idx === 0 ? 0.22 : -0.22]} material={WHITE} castShadow>
+                <cylinderGeometry args={[0.32, 0.48, 11.2, 8]}/>
+              </mesh>))}
           </group>
           
           <group position={[localW * 0.2, 0, 4]}>
             <mesh position={[0, 2.4, 0]} material={mat('#38bdf8', 0.4, 0.2)} castShadow>
-              <cylinderGeometry args={[5.2, 5.2, 4.8, 14]} />
+              <cylinderGeometry args={[5.2, 5.2, 4.8, 14]}/>
             </mesh>
             <mesh position={[0, 6.2, 0]} material={mat('#facc15', 0.35, 0.2)} castShadow>
-              <coneGeometry args={[5.8, 3.2, 14]} />
+              <coneGeometry args={[5.8, 3.2, 14]}/>
             </mesh>
           </group>
-          <FacilitySign text={fac.name} bg="#3b0764" fg="#fde047" w={signW} h={signH} y={3.4} z={frontZ - 1.2} />
-        </group>
-      );
-      break;
-
-    case 'car-wash-bay':
-      body = (
-        <group>
-          <mesh position={[0, 0.12, 0]} rotation={[-Math.PI / 2, 0, 0]} material={SLATE} receiveShadow>
-            <planeGeometry args={[localW - 1, localD - 1]} />
+          <FacilitySign text={fac.name} bg="#3b0764" fg="#fde047" w={signW} h={signH} y={3.4} z={frontZ - 1.2}/>
+        </group>);
+            break;
+        case 'car-wash-bay':
+            body = (<group>
+          <mesh position={[0, 0.1, 0]} rotation={[-Math.PI / 2, 0, 0]} material={SLATE} receiveShadow>
+            <planeGeometry args={[localW - 0.6, localD + 1.2]}/>
           </mesh>
-          <mesh position={[0, h * 0.85, 0]} material={accentMat} castShadow>
-            <boxGeometry args={[localW - 2, 0.9, localD - 2]} />
+          <mesh position={[0, 0.125, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mat('#0f172a', 0.12, 0.35)} receiveShadow>
+            <planeGeometry args={[6.4, localD + 2.2]}/>
           </mesh>
-          {[-localW * 0.36, 0, localW * 0.36].map((bx, i) => (
-            <mesh key={i} position={[bx, h * 0.44, 0]} material={mat('#38bdf8', 0.2, 0.4, '#06b6d4', 0.35)}>
-              <boxGeometry args={[1.4, h * 0.78, 1.4]} />
-            </mesh>
-          ))}
-          <mesh position={[-localW * 0.28, 2.2, -localD * 0.28]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW * 0.32, 4.4, localD * 0.3]} />
+          <mesh position={[0, 0.135, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mat('#334155', 0.5, 0.7)}>
+            <planeGeometry args={[1.1, localD - 0.6]}/>
           </mesh>
-          <group position={[-localW * 0.28, 0, -localD * 0.13 + 0.04]}>
-            <IlluminatedDoorway width={2.2} height={2.6} z={0} accent={accent} withCanopy={false} />
+          {[-3.25, 3.25].map((gx) => (<mesh key={`guide-${gx}`} position={[gx, 0.22, 0]} material={mat('#facc15', 0.4, 0.2)} castShadow>
+              <boxGeometry args={[0.26, 0.22, localD - 1.2]}/>
+            </mesh>))}
+          <mesh position={[0, h * 0.88, 0]} material={accentMat} castShadow>
+            <boxGeometry args={[localW - 1.4, 0.85, localD - 1.4]}/>
+          </mesh>
+          <mesh position={[0, h * 0.81, 0]} material={mat('#0e7490', 0.35, 0.4, '#22d3ee', 0.22)}>
+            <boxGeometry args={[6.8, 0.18, localD - 2.2]}/>
+          </mesh>
+          {[-localW * 0.34, localW * 0.34].map((kx, i) => (<group key={`wash-side-${i}`} position={[kx, 0, 0]}>
+              <mesh position={[0, h * 0.44, -localD * 0.28]} material={mat('#0891b2', 0.25, 0.55)} castShadow>
+                <boxGeometry args={[1.1, h * 0.88, 1.1]}/>
+              </mesh>
+              <mesh position={[0, h * 0.44, localD * 0.28]} material={mat('#0891b2', 0.25, 0.55)} castShadow>
+                <boxGeometry args={[1.1, h * 0.88, 1.1]}/>
+              </mesh>
+            </group>))}
+          <mesh position={[-localW * 0.34, 2.0, 0]} material={wallMat} castShadow receiveShadow>
+            <boxGeometry args={[localW * 0.24, 4.0, localD * 0.52]}/>
+          </mesh>
+          <mesh position={[-localW * 0.218, 2.1, 0]} material={GLASS}>
+            <boxGeometry args={[0.08, 1.8, localD * 0.34]}/>
+          </mesh>
+          <group position={[-localW * 0.34, 0, localD * 0.27]}>
+            <IlluminatedDoorway width={1.8} height={2.5} z={0} accent={accent} withCanopy={false}/>
           </group>
-          <FacilitySign text={fac.name} bg="#083344" fg="#22d3ee" w={signW} h={signH} y={h * 0.86} z={frontZ - 0.8} />
-        </group>
-      );
-      break;
-
-    case 'monument-obelisk':
-      body = (
-        <group>
+          {[-2.4, 2.4].map((vz, idx) => (<group key={`vac-${idx}`} position={[localW * 0.33, 0, vz]}>
+              <mesh position={[0, 1.05, 0]} material={mat('#0284c7', 0.3, 0.45)} castShadow>
+                <cylinderGeometry args={[0.42, 0.46, 2.1, 14]}/>
+              </mesh>
+              <mesh position={[0, 2.25, 0]} material={mat('#e2e8f0', 0.25, 0.7)}>
+                <cylinderGeometry args={[0.3, 0.42, 0.32, 12]}/>
+              </mesh>
+            </group>))}
+          <FacilitySign text={`${fac.name} · DRIVE-THRU`} bg="#083344" fg="#22d3ee" w={signW} h={signH} y={h * 0.9} z={frontZ - 0.5}/>
+        </group>);
+            break;
+        case 'monument-obelisk':
+            body = (<group>
           <mesh position={[0, 1.0, 0]} material={STONE} castShadow receiveShadow>
-            <boxGeometry args={[localW * 0.65, 2.0, localD * 0.65]} />
+            <boxGeometry args={[localW * 0.65, 2.0, localD * 0.65]}/>
           </mesh>
           <mesh position={[0, 2.5, 0]} material={TRIM} castShadow>
-            <boxGeometry args={[localW * 0.46, 1.2, localD * 0.46]} />
+            <boxGeometry args={[localW * 0.46, 1.2, localD * 0.46]}/>
           </mesh>
           <mesh position={[0, h * 0.56, 0]} material={wallMat} castShadow>
-            <cylinderGeometry args={[1.1, 2.2, h * 0.74, 4]} />
+            <cylinderGeometry args={[1.1, 2.2, h * 0.74, 4]}/>
           </mesh>
           <mesh position={[0, h * 0.97, 0]} material={GOLD}>
-            <coneGeometry args={[1.15, 2.0, 4]} />
+            <coneGeometry args={[1.15, 2.0, 4]}/>
           </mesh>
-          <FacilitySign text={fac.name} bg="#1c1917" fg="#fde047" w={Math.min(localW - 2, 14)} h={1.5} y={3.1} z={frontZ - 1.5} />
-        </group>
-      );
-      break;
-
-    case 'museum-heritage':
-      body = (
-        <group>
-          <mesh position={[0, 0.6, 0]} material={STONE} receiveShadow>
-            <boxGeometry args={[localW - 1.6, 1.2, localD - 2]} />
+          <FacilitySign text={fac.name} bg="#1c1917" fg="#fde047" w={Math.min(localW - 2, 14)} h={1.5} y={3.1} z={frontZ - 1.5}/>
+        </group>);
+            break;
+        case 'museum-heritage': {
+            const mw = localW - 2.6;
+            const md = localD - 4;
+            const mh = h * 0.82;
+            const colXs = [-Math.min(5.2, mw * 0.34), -Math.min(2.2, mw * 0.15), Math.min(2.2, mw * 0.15), Math.min(5.2, mw * 0.34)];
+            body = (<group>
+          <mesh position={[0, 0.18, 0]} material={STONE} receiveShadow>
+            <boxGeometry args={[localW - 1.4, 0.36, localD - 1.8]}/>
           </mesh>
-          <mesh position={[0, h * 0.48, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 2.6, h * 0.82, localD - 4]} />
+          <BuildingPlinth bodyW={mw} bodyD={md} h={0.75}/>
+          <mesh position={[0, mh * 0.5, 0]} material={wallMat} castShadow receiveShadow>
+            <boxGeometry args={[mw, mh, md]}/>
+          </mesh>
+          <mesh position={[0, mh + 0.35, 0]} material={STONE} castShadow>
+            <boxGeometry args={[mw + 0.8, 0.7, md + 0.8]}/>
           </mesh>
           <mesh position={[0, h * 0.92, 0]} material={GOLD} castShadow>
-            <sphereGeometry args={[Math.min(4.8, localW * 0.34), 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
+            <sphereGeometry args={[Math.min(4.8, localW * 0.34), 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55]}/>
           </mesh>
-          <mesh position={[0, 2.6, frontZ - 1.8]} material={mat('#92400e', 0.6)}>
-            <boxGeometry args={[Math.min(6.4, localW * 0.44), 3.6, 0.6]} />
+          <mesh position={[0, h * 0.92 + Math.min(4.8, localW * 0.34) * 0.52, 0]} material={GOLD} castShadow>
+            <cylinderGeometry args={[0.16, 0.45, 1.8, 12]}/>
           </mesh>
-          <FacilitySign text={fac.name} bg="#1c1917" fg="#fcd34d" w={signW} h={signH} y={h * 0.72} z={frontZ - 1.8} />
-        </group>
-      );
-      break;
-
-    case 'viewpoint-deck':
-      body = (
-        <group>
+          {colXs.map((px, ci) => (<mesh key={`mus-col-${ci}`} position={[px, h * 0.36, frontZ - 1.5]} material={WHITE} castShadow>
+              <cylinderGeometry args={[0.32, 0.38, h * 0.7, 12]}/>
+            </mesh>))}
+          <mesh position={[0, h * 0.74, frontZ - 1.35]} material={STONE} castShadow>
+            <boxGeometry args={[Math.min(13, mw * 0.82), 0.75, 1.8]}/>
+          </mesh>
+          <PerimeterWindowWrap bodyW={mw} bodyD={md} h={mh} startY={5.8} maxFloors={3} accent="#fcd34d" frontToo/>
+          <IlluminatedDoorway width={Math.min(5.4, localW * 0.38)} height={3.5} z={md * 0.5 + 0.08} accent="#fcd34d"/>
+          <EntrancePlanterPair spanX={Math.min(mw * 0.36, 4.2)} z={md * 0.5 + 1.0}/>
+          <FacilitySign text={fac.name} bg="#1c1917" fg="#fcd34d" w={signW} h={signH} y={h * 0.75} z={frontZ - 0.5}/>
+        </group>);
+            break;
+        }
+        case 'viewpoint-deck':
+            body = (<group>
           <mesh position={[0, 0.7, 0]} material={mat('#78350f', 0.8, 0.05)} castShadow receiveShadow>
-            <boxGeometry args={[localW - 1, 1.4, localD - 1]} />
+            <boxGeometry args={[localW - 1, 1.4, localD - 1]}/>
           </mesh>
           <mesh position={[0, 2.2, -localD * 0.36]} material={accentMat} castShadow>
-            <boxGeometry args={[localW * 0.6, 0.4, 2.4]} />
+            <boxGeometry args={[localW * 0.6, 0.4, 2.4]}/>
           </mesh>
-          {[-localW * 0.24, localW * 0.24].map((tx, idx) => (
-            <group key={idx} position={[tx, 2.1, frontZ - 2]}>
+          {[-localW * 0.24, localW * 0.24].map((tx, idx) => (<group key={idx} position={[tx, 2.1, frontZ - 2]}>
               <mesh material={TRIM} castShadow>
-                <cylinderGeometry args={[0.14, 0.18, 1.4, 8]} />
+                <cylinderGeometry args={[0.14, 0.18, 1.4, 8]}/>
               </mesh>
               <mesh position={[0, 0.75, 0.25]} rotation={[Math.PI * 0.46, 0, 0]} material={SLATE}>
-                <cylinderGeometry args={[0.18, 0.14, 0.7, 8]} />
+                <cylinderGeometry args={[0.18, 0.14, 0.7, 8]}/>
+              </mesh>
+            </group>))}
+          <FacilitySign text={fac.name} bg="#1e293b" fg="#fcd34d" w={signW} h={signH} y={3.1} z={-localD * 0.25}/>
+        </group>);
+            break;
+        case 'street-kiosk': {
+            const isAtm = fac.subType === 'atm';
+            const isToilet = fac.subType === 'public-toilet';
+            const isFoodKiosk = fac.subType === 'tea-stall' || fac.subType === 'juice-shop' || fac.subType === 'street-food';
+            body = (<group>
+          <mesh position={[0, h * 0.48, 0]} material={wallMat} castShadow receiveShadow>
+            <boxGeometry args={[localW - 0.8, h * 0.92, localD - 0.8]}/>
+          </mesh>
+          <mesh position={[0, h * 0.96, 0.4]} material={accentMat}>
+            <boxGeometry args={[localW, 0.45, localD + 0.8]}/>
+          </mesh>
+          {isAtm ? (<>
+              <mesh position={[0, 1.45, frontZ - 0.28]} material={mat('#10b981', 0.25, 0.2, '#34d399', 1.4)}>
+                <planeGeometry args={[Math.min(1.6, localW * 0.38), 1.1]}/>
+              </mesh>
+              {[-localW * 0.26, localW * 0.26].map((bx) => (<mesh key={bx} position={[bx, 0.5, frontZ + 0.2]} material={mat('#eab308', 0.45)} castShadow>
+                  <cylinderGeometry args={[0.1, 0.1, 1.0, 8]}/>
+                </mesh>))}
+            </>) : isToilet ? (<>
+              <mesh position={[0, h * 0.46, frontZ + 0.08]} material={TRIM} castShadow>
+                <boxGeometry args={[localW * 0.56, h * 0.72, 0.16]}/>
+              </mesh>
+              <FacilitySign text="M / F · ACCESSIBLE WC" bg="#0f172a" fg="#38bdf8" w={Math.min(localW - 1.2, 6.2)} h={0.62} y={h * 0.65} z={frontZ + 0.2}/>
+            </>) : (<>
+              <mesh position={[0, h * 0.56, frontZ - 0.35]} material={GLASS}>
+                <planeGeometry args={[localW - 2, h * 0.42]}/>
+              </mesh>
+              {isFoodKiosk && (<>
+                  <mesh position={[0, 1.05, frontZ - 0.12]} material={mat('#78350f', 0.65)} castShadow>
+                    <boxGeometry args={[localW - 1.6, 0.14, 0.68]}/>
+                  </mesh>
+                  <mesh position={[0, h * 0.82, frontZ + 0.35]} rotation={[0.25, 0, 0]} material={accentMat}>
+                    <boxGeometry args={[localW - 0.8, 0.16, 1.4]}/>
+                  </mesh>
+                </>)}
+            </>)}
+          <IlluminatedDoorway width={Math.min(2.4, localW * 0.42)} height={Math.min(2.6, h * 0.65)} z={frontZ - 0.32} accent={accent} withCanopy={false}/>
+          <FacilitySign text={fac.name} bg="#0f172a" fg={accent} w={Math.min(localW - 0.6, 10)} h={1.2} y={h - 0.6} z={frontZ + 0.25}/>
+        </group>);
+            break;
+        }
+        case 'library-rotunda':
+            body = (<group>
+          <mesh position={[0, h * 0.42, 0]} material={wallMat} castShadow receiveShadow>
+            <boxGeometry args={[localW - 3, h * 0.84, localD - 4]}/>
+          </mesh>
+          <mesh position={[0, h * 0.92, 0]} material={roofMat} castShadow>
+            <cylinderGeometry args={[localW * 0.28, localW * 0.3, h * 0.24, 24]}/>
+          </mesh>
+          <mesh position={[0, h * 1.04, 0]} material={mat('#4b7b6b', 0.45, 0.35)} castShadow>
+            <sphereGeometry args={[localW * 0.26, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.52]}/>
+          </mesh>
+          {[-7, -3.5, 3.5, 7].map((px) => (<mesh key={px} position={[px, h * 0.4, frontZ - 1.5]} material={WHITE} castShadow>
+              <cylinderGeometry args={[0.38, 0.42, h * 0.8, 10]}/>
+            </mesh>))}
+          <FacadeWindowBands width={localW - 3} height={h * 0.84} z={frontZ - 1.94} startY={5.4} accent="#fde68a"/>
+          <IlluminatedDoorway width={4.8} height={3.5} z={frontZ - 1.9} accent="#fde68a" withCanopy={false}/>
+          <FacilitySign text={fac.name} bg="#1f2937" fg="#fde68a" w={signW} h={signH} y={h * 0.82} z={frontZ - 1.8}/>
+        </group>);
+            break;
+        case 'parking-deck': {
+            const levels = Math.max(4, Math.round(h / 3.4));
+            const deckH = h / levels;
+            body = (<group>
+          <mesh position={[0, 0.15, 0]} material={ASPHALT} receiveShadow>
+            <boxGeometry args={[localW - 2, 0.3, localD - 2]}/>
+          </mesh>
+          {Array.from({ length: levels }, (_, lvl) => {
+                    const ly = (lvl + 1) * deckH;
+                    return (<group key={lvl}>
+                <mesh position={[0, ly - 0.2, 0]} material={STONE} castShadow receiveShadow>
+                  <boxGeometry args={[localW - 2.6, 0.4, localD - 2.6]}/>
+                </mesh>
+                <mesh position={[0, ly + 0.45, (localD - 3.2) * 0.5]} material={wallMat} castShadow>
+                  <boxGeometry args={[localW - 2.6, 1.0, 0.42]}/>
+                </mesh>
+                <mesh position={[0, ly + 0.45, -(localD - 3.2) * 0.5]} material={wallMat} castShadow>
+                  <boxGeometry args={[localW - 2.6, 1.0, 0.42]}/>
+                </mesh>
+              </group>);
+                })}
+          {[
+                    [-localW * 0.43, -localD * 0.43],
+                    [localW * 0.43, -localD * 0.43],
+                    [-localW * 0.43, localD * 0.43],
+                    [localW * 0.43, localD * 0.43],
+                ].map(([cx, cz], ci) => (<mesh key={ci} position={[cx, h * 0.52, cz]} material={TRIM} castShadow>
+              <boxGeometry args={[1.3, h + 0.6, 1.3]}/>
+            </mesh>))}
+          {[-localW * 0.43, localW * 0.43].map((px, i) => (<mesh key={i} position={[px, h * 0.5, 0]} material={TRIM} castShadow>
+              <boxGeometry args={[0.9, h, localD - 3]}/>
+            </mesh>))}
+          <mesh position={[-localW * 0.25, h * 0.54, 0]} material={wallMat} castShadow receiveShadow>
+            <boxGeometry args={[5.4, h + 1.6, 5.4]}/>
+          </mesh>
+          {Array.from({ length: Math.min(4, levels - 1) }, (_, ri) => (
+            <mesh key={`ramp-${ri}`} position={[localW * 0.18, (ri + 0.5) * deckH, -2]} rotation={[0.25, 0, 0]} material={STONE} castShadow>
+              <boxGeometry args={[4.4, 0.32, 9.6]}/>
+            </mesh>
+          ))}
+          <mesh position={[localW * 0.2, 2.45, frontZ - 1.5]} material={mat('#eab308', 0.45)}>
+            <boxGeometry args={[6.4, 0.28, 0.28]}/>
+          </mesh>
+          <mesh position={[localW * 0.2, 1.1, frontZ - 2.6]} material={mat('#dc2626', 0.45)}>
+            <boxGeometry args={[3.6, 0.14, 0.14]}/>
+          </mesh>
+          <IlluminatedDoorway width={3.2} height={3.0} x={-localW * 0.25} z={2.78} accent="#38bdf8"/>
+          <FacilitySign text={`P · ${fac.name}`} bg="#1d4ed8" fg="#ffffff" w={signW} h={signH} y={h - 0.8} z={frontZ - 0.9}/>
+        </group>);
+            break;
+        }
+        case 'bank-classical':
+            body = (<group>
+          <mesh position={[0, h * 0.5, 0]} material={wallMat} castShadow receiveShadow>
+            <boxGeometry args={[localW - 3, h, localD - 4]}/>
+          </mesh>
+          {[-10, -5, 0, 5, 10].map((px) => (<mesh key={px} position={[px, h * 0.46, frontZ - 1.4]} material={WHITE} castShadow>
+              <cylinderGeometry args={[0.42, 0.46, h * 0.9, 12]}/>
+            </mesh>))}
+          <mesh position={[0, h + 0.6, 0]} material={TRIM} castShadow>
+            <boxGeometry args={[localW - 2, 1.2, localD - 2]}/>
+          </mesh>
+          <FacadeWindowBands width={localW - 3} height={h} z={frontZ - 1.94} startY={5.6} accent="#e9d28a"/>
+          <FacadeWindowBands width={localD - 4} height={h} x={(localW - 3) * 0.5 + 0.04} z={0} startY={5.6} accent="#e9d28a" rotationY={Math.PI * 0.5}/>
+          <IlluminatedDoorway width={4.8} height={3.6} z={frontZ - 1.9} accent="#e9d28a" withCanopy={false}/>
+          <FacilitySign text={fac.name} bg="#0f172a" fg="#e9d28a" w={signW} h={signH} y={h - 2.0} z={frontZ - 1.8}/>
+        </group>);
+            break;
+        case 'police-fort': {
+            const pilX = Math.max(5.6, (localW - 4) * 0.42);
+            body = (<group>
+          <mesh position={[0, h * 0.5, 0]} material={wallMat} castShadow receiveShadow>
+            <boxGeometry args={[localW - 3, h, localD - 3]}/>
+          </mesh>
+          <mesh position={[0, 0.12, 0]} material={STONE} receiveShadow>
+            <boxGeometry args={[localW - 1.8, 0.24, localD - 2.0]}/>
+          </mesh>
+          {[-pilX, pilX].map((px) => (<mesh key={`pd-pil-${px}`} position={[px, 2.2, frontZ - 1.5]} material={STONE} castShadow receiveShadow>
+              <boxGeometry args={[3.4, 4.4, 0.9]}/>
+            </mesh>))}
+          <mesh position={[0, 4.3, frontZ - 0.5]} material={TRIM} castShadow>
+            <boxGeometry args={[9.8, 0.36, 2.6]}/>
+          </mesh>
+          <mesh position={[0, h + 0.5, 0]} material={accentMat} castShadow>
+            <boxGeometry args={[localW - 2, 1.0, localD - 2]}/>
+          </mesh>
+          <mesh position={[0, h + 1.5, frontZ - 4]} material={mat('#2563eb', 0.2, 0.3, '#3b82f6', 0.9)}>
+            <boxGeometry args={[4.8, 0.8, 1.2]}/>
+          </mesh>
+          <mesh position={[localW * 0.3, h + 5, 0]} material={TRIM}>
+            <cylinderGeometry args={[0.16, 0.3, 10, 8]}/>
+          </mesh>
+          <mesh position={[-localW * 0.25, h + 2.2, 0]} material={SLATE} castShadow>
+            <cylinderGeometry args={[1.4, 1.8, 2.8, 12]}/>
+          </mesh>
+          <mesh position={[0, 2.35, frontZ - 1.44]} material={GLASS}>
+            <planeGeometry args={[Math.max(8, localW - 6.4), 3.7]}/>
+          </mesh>
+          {[-4.2, -1.8, 1.8, 4.2].map((bx) => (<mesh key={`pd-boll-${bx}`} position={[bx, 0.55, frontZ + 0.6]} material={TRIM} castShadow>
+              <cylinderGeometry args={[0.14, 0.16, 1.1, 10]}/>
+            </mesh>))}
+          <FacadeWindowBands width={localW - 3} height={h} z={frontZ - 1.42} startY={8.6} floorSpacing={4.4} accent="#2563eb"/>
+          <FacadeWindowBands width={localD - 3} height={h} x={(localW - 3) * 0.5 + 0.04} z={0} startY={8.6} floorSpacing={4.4} accent="#2563eb" rotationY={Math.PI * 0.5}/>
+          <FacadeWindowBands width={localD - 3} height={h} x={-(localW - 3) * 0.5 - 0.04} z={0} startY={8.6} floorSpacing={4.4} accent="#2563eb" rotationY={-Math.PI * 0.5}/>
+          <IlluminatedDoorway width={5.2} height={3.6} z={frontZ - 1.32} accent="#3b82f6" withCanopy={false}/>
+          <FacilitySign text={fac.name} bg="#1e3a8a" fg="#f8fafc" w={signW} h={signH} y={Math.max(5.5, Math.min(h - 1.4, 5.8))} z={frontZ - 1.16}/>
+        </group>);
+            break;
+        }
+        case 'fire-hall': {
+            const baySpan = Math.max(5.8, (localW - 10) * 0.34);
+            const bayW = Math.min(5.2, Math.max(3.6, localW * 0.18));
+            const isAmb = fac.subType === 'ambulance-station';
+            body = (<group>
+          <mesh position={[0, h * 0.5, 0]} material={wallMat} castShadow receiveShadow>
+            <boxGeometry args={[localW - 3, h, localD - 3]}/>
+          </mesh>
+          {[-baySpan, baySpan].map((bx) => (<group key={bx} position={[bx, 2.6, frontZ - 1.4]}>
+              <mesh material={SLATE}>
+                <boxGeometry args={[bayW, 5.2, 0.28]}/>
+              </mesh>
+              <mesh position={[0, 1.4, 0.16]} material={GLASS}>
+                <planeGeometry args={[bayW - 0.8, 1.1]}/>
+              </mesh>
+              <mesh position={[0, 2.75, 0.2]} material={mat(isAmb ? '#0284c7' : '#ef4444', 0.3, 0.2, isAmb ? '#38bdf8' : '#ef4444', 1.1)}>
+                <boxGeometry args={[bayW * 0.7, 0.22, 0.14]}/>
+              </mesh>
+            </group>))}
+          {!isAmb && (<mesh position={[localW * 0.3, h + 3.2, 0]} material={accentMat} castShadow>
+              <boxGeometry args={[5, 6.4, 5]}/>
+            </mesh>)}
+          <FacadeWindowBands width={localW - 3} height={h} z={frontZ - 1.42} startY={7.2} accent={isAmb ? '#0284c7' : '#ef4444'}/>
+          <IlluminatedDoorway width={4.2} height={3.4} z={frontZ - 1.38} accent={isAmb ? '#0284c7' : '#ef4444'}/>
+          <FacilitySign text={fac.name} bg={isAmb ? '#0c4a6e' : '#991b1b'} fg="#fef2f2" w={signW} h={signH} y={Math.max(6.2, h - 1.6)} z={frontZ - 1.24}/>
+        </group>);
+            break;
+        }
+        case 'suburban-villa':
+            body = (<group>
+          <mesh position={[0, h * 0.42, 0]} material={wallMat} castShadow receiveShadow>
+            <boxGeometry args={[localW - 3, h * 0.72, localD - 3]}/>
+          </mesh>
+          <mesh position={[0, h * 0.92, 0]} rotation={[0, Math.PI / 4, 0]} material={accentMat} castShadow>
+            <coneGeometry args={[Math.max(localW, localD) * 0.52, h * 0.42, 4]}/>
+          </mesh>
+          <mesh position={[localW * 0.24, h * 0.95, -localD * 0.16]} material={STONE} castShadow>
+            <boxGeometry args={[1.1, h * 0.38, 1.1]}/>
+          </mesh>
+          {[-2.6, 2.6].map((px) => (<mesh key={px} position={[px, 1.85, frontZ - 0.85]} material={WHITE} castShadow>
+              <cylinderGeometry args={[0.18, 0.22, 3.7, 10]}/>
+            </mesh>))}
+          <mesh position={[0, 3.72, frontZ - 0.95]} material={TRIM} castShadow>
+            <boxGeometry args={[6.4, 0.32, 1.8]}/>
+          </mesh>
+          {[-localW * 0.34, localW * 0.34].map((hx) => (<mesh key={hx} position={[hx, 0.45, frontZ - 0.8]} material={GREEN} castShadow>
+              <boxGeometry args={[localW * 0.22, 0.9, 1.0]}/>
+            </mesh>))}
+          <mesh position={[0, 2.1, frontZ - 1.44]} material={GLASS}>
+            <planeGeometry args={[localW * 0.56, 2.4]}/>
+          </mesh>
+          <IlluminatedDoorway width={3.6} height={3.1} z={frontZ - 1.38} accent={accent}/>
+          <FacilitySign text={fac.name} bg="#1f2937" fg="#fde68a" w={Math.min(localW - 4, 14)} h={1.5} y={4.8} z={frontZ - 1.28}/>
+        </group>);
+            break;
+        case 'apartment-midrise': {
+            const bw = localW - 3;
+            const bd = localD - 3;
+            const balCount = Math.min(5, Math.max(0, Math.floor((h - 5.2) / 3.6)));
+            body = (<group>
+          <BuildingPlinth bodyW={bw} bodyD={bd} h={0.75}/>
+          <mesh position={[0, h * 0.5, 0]} material={wallMat} castShadow receiveShadow>
+            <boxGeometry args={[bw, h, bd]}/>
+          </mesh>
+          {Array.from({ length: balCount }, (_, fl) => {
+              const by = 6.2 + fl * 3.6;
+              return (<group key={`bal-${fl}`}>
+                <mesh position={[0, by, frontZ - 1.1]} material={STONE} castShadow>
+                  <boxGeometry args={[localW - 5, 0.32, 1.4]}/>
+                </mesh>
+                <mesh position={[0, by + 0.58, frontZ - 0.42]} material={GLASS}>
+                  <boxGeometry args={[localW - 5.1, 0.85, 0.08]}/>
+                </mesh>
+                <mesh position={[0, by + 1.02, frontZ - 0.42]} material={TRIM}>
+                  <boxGeometry args={[localW - 4.9, 0.08, 0.14]}/>
+                </mesh>
+              </group>);
+          })}
+          <mesh position={[0, h + 1.2, -3]} material={roofMat} castShadow>
+            <cylinderGeometry args={[2.2, 2.2, 2.4, 14]}/>
+          </mesh>
+          <RooftopMechanicalPack bodyW={bw} bodyD={bd} y={h} accent="#86efac"/>
+          <PerimeterWindowWrap bodyW={bw} bodyD={bd} h={h} startY={7.4} floorSpacing={3.6} accent="#86efac" frontToo/>
+          <IlluminatedDoorway width={4.4} height={3.4} z={frontZ - 1.38} accent="#86efac"/>
+          <EntrancePlanterPair spanX={Math.min(bw * 0.36, 4.2)} z={frontZ - 0.35}/>
+          <FacilitySign text={fac.name} bg="#0f172a" fg="#86efac" w={signW} h={signH} y={5.2} z={frontZ - 1.24}/>
+        </group>);
+            break;
+        }
+        case 'cinema-marquee':
+        case 'mall-atrium': {
+            const bw = localW - 2;
+            const bd = localD - 2;
+            const bulbSpan = Math.max(4, Math.floor((localW - 5) / 1.4));
+            body = (<group>
+          <BuildingPlinth bodyW={bw} bodyD={bd} h={0.7}/>
+          <mesh position={[0, h * 0.5, 0]} material={wallMat} castShadow receiveShadow>
+            <boxGeometry args={[bw, h, bd]}/>
+          </mesh>
+          <mesh position={[0, h + 0.9, 0]} material={GLASS} castShadow>
+            <boxGeometry args={[localW * 0.65, 1.8, localD * 0.55]}/>
+          </mesh>
+          <RooftopMechanicalPack bodyW={bw} bodyD={bd} y={h} accent={accent}/>
+          <mesh position={[0, 4.4, frontZ - 0.2]} material={accentMat} castShadow>
+            <boxGeometry args={[localW - 4, 1.0, 2.8]}/>
+          </mesh>
+          {Array.from({ length: bulbSpan }, (_, bi) => {
+              const bx = -(localW - 5.2) * 0.5 + (bi * (localW - 5.2)) / Math.max(1, bulbSpan - 1);
+              return (<mesh key={`marq-b-${bi}`} position={[bx, 3.88, frontZ + 1.15]} material={mat('#fef08a', 0.2, 0.1, '#fde047', 1.6)}>
+                <sphereGeometry args={[0.12, 8, 6]}/>
+              </mesh>);
+          })}
+          {[-bw * 0.44, bw * 0.44].map((px, i) => (<mesh key={`mall-pil-${i}`} position={[px, h * 0.5, frontZ - 0.85]} material={TRIM} castShadow>
+              <boxGeometry args={[0.85, h, 0.55]}/>
+            </mesh>))}
+          <mesh position={[0, 2.4, frontZ - 0.9]} material={GLASS}>
+            <planeGeometry args={[localW - 6, 4.2]}/>
+          </mesh>
+          <PerimeterWindowWrap bodyW={bw} bodyD={bd} h={h} startY={6.8} accent={accent} maxFloors={4} frontToo/>
+          <IlluminatedDoorway width={5.0} height={3.5} z={frontZ - 0.84} accent={accent} withCanopy={false}/>
+          <EntrancePlanterPair spanX={Math.min(bw * 0.36, 4.6)} z={frontZ + 0.2}/>
+          <FacilitySign text={fac.name} bg="#090d16" fg={accent} w={signW} h={signH} y={Math.min(h - 2, 10.5)} z={frontZ - 0.85}/>
+        </group>);
+            break;
+        }
+        case 'stadium-arena':
+        case 'convention-hall': {
+            const bw = localW - 3;
+            const bd = localD - 3;
+            const buttressXs = [-bw * 0.4, -bw * 0.18, bw * 0.18, bw * 0.4];
+            body = (<group>
+          <BuildingPlinth bodyW={bw} bodyD={bd} h={0.85}/>
+          <mesh position={[0, h * 0.45, 0]} material={wallMat} castShadow receiveShadow>
+            <boxGeometry args={[bw, h * 0.85, bd]}/>
+          </mesh>
+          <mesh position={[0, h * 0.92, 0]} material={roofMat} castShadow>
+            <cylinderGeometry args={[localW * 0.42, localW * 0.46, h * 0.25, 24]}/>
+          </mesh>
+          <mesh position={[0, h * 0.82, 0]} material={mat(accent, 0.3, 0.3, accent, 0.7)}>
+            <boxGeometry args={[bw + 0.6, 0.45, bd + 0.6]}/>
+          </mesh>
+          {buttressXs.map((bx, i) => (<group key={`stad-rib-${i}`}>
+              <mesh position={[bx, h * 0.45, frontZ - 1.3]} material={STONE} castShadow>
+                <boxGeometry args={[0.75, h * 0.88, 0.85]}/>
+              </mesh>
+              <mesh position={[bx, h * 0.45, -frontZ + 1.3]} material={STONE} castShadow>
+                <boxGeometry args={[0.75, h * 0.88, 0.85]}/>
+              </mesh>
+            </group>))}
+          {[[-bw * 0.44, -bd * 0.44], [bw * 0.44, -bd * 0.44], [-bw * 0.44, bd * 0.44], [bw * 0.44, bd * 0.44]].map(([lx, lz], idx) => (
+            <group key={`stad-lgt-${idx}`} position={[lx, h, lz]}>
+              <mesh position={[0, 3.2, 0]} material={TRIM} castShadow>
+                <cylinderGeometry args={[0.24, 0.34, 6.4, 8]}/>
+              </mesh>
+              <mesh position={[0, 6.5, 0]} material={mat('#f8fafc', 0.2, 0.2, '#fef08a', 1.7)}>
+                <boxGeometry args={[2.4, 0.9, 0.6]}/>
               </mesh>
             </group>
           ))}
-          <FacilitySign text={fac.name} bg="#1e293b" fg="#fcd34d" w={signW} h={signH} y={3.1} z={-localD * 0.25} />
-        </group>
-      );
-      break;
-
-    case 'street-kiosk':
-      body = (
-        <group>
-          <mesh position={[0, h * 0.48, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 0.8, h * 0.92, localD - 0.8]} />
-          </mesh>
-          <mesh position={[0, h * 0.96, 0.4]} material={accentMat}>
-            <boxGeometry args={[localW, 0.45, localD + 0.8]} />
-          </mesh>
-          <mesh position={[0, h * 0.56, frontZ - 0.35]} material={GLASS}>
-            <planeGeometry args={[localW - 2, h * 0.42]} />
-          </mesh>
-          <IlluminatedDoorway width={Math.min(2.4, localW * 0.42)} height={Math.min(2.6, h * 0.65)} z={frontZ - 0.32} accent={accent} withCanopy={false} />
-          <FacilitySign text={fac.name} bg="#0f172a" fg={accent} w={Math.min(localW - 0.6, 10)} h={1.2} y={h - 0.6} z={frontZ + 0.25} />
-        </group>
-      );
-      break;
-
-    case 'library-rotunda':
-      body = (
-        <group>
-          <mesh position={[0, h * 0.42, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 3, h * 0.84, localD - 4]} />
-          </mesh>
-          <mesh position={[0, h * 0.92, 0]} material={roofMat} castShadow>
-            <cylinderGeometry args={[localW * 0.28, localW * 0.3, h * 0.24, 24]} />
-          </mesh>
-          <mesh position={[0, h * 1.04, 0]} material={mat('#4b7b6b', 0.45, 0.35)} castShadow>
-            <sphereGeometry args={[localW * 0.26, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.52]} />
-          </mesh>
-          {[-7, -3.5, 3.5, 7].map((px) => (
-            <mesh key={px} position={[px, h * 0.4, frontZ - 1.5]} material={WHITE} castShadow>
-              <cylinderGeometry args={[0.38, 0.42, h * 0.8, 10]} />
-            </mesh>
-          ))}
-          <FacilitySign text={fac.name} bg="#1f2937" fg="#fde68a" w={signW} h={signH} y={h * 0.82} z={frontZ - 1.8} />
-        </group>
-      );
-      break;
-
-    case 'parking-deck': {
-      const levels = Math.max(4, Math.round(h / 3.4));
-      const deckH = h / levels;
-      body = (
-        <group>
-          <mesh position={[0, 0.15, 0]} material={ASPHALT} receiveShadow>
-            <boxGeometry args={[localW - 2, 0.3, localD - 2]} />
-          </mesh>
-          {Array.from({ length: levels }, (_, lvl) => {
-            const ly = (lvl + 1) * deckH;
-            return (
-              <group key={lvl}>
-                <mesh position={[0, ly - 0.2, 0]} material={STONE} castShadow receiveShadow>
-                  <boxGeometry args={[localW - 2.6, 0.4, localD - 2.6]} />
-                </mesh>
-                <mesh position={[0, ly + 0.45, (localD - 3.2) * 0.5]} material={wallMat}>
-                  <boxGeometry args={[localW - 2.6, 1.0, 0.42]} />
-                </mesh>
-                <mesh position={[0, ly + 0.45, -(localD - 3.2) * 0.5]} material={wallMat}>
-                  <boxGeometry args={[localW - 2.6, 1.0, 0.42]} />
-                </mesh>
-              </group>
-            );
-          })}
-          {[
-            [-localW * 0.43, -localD * 0.43],
-            [localW * 0.43, -localD * 0.43],
-            [-localW * 0.43, localD * 0.43],
-            [localW * 0.43, localD * 0.43],
-          ].map(([cx, cz], ci) => (
-            <mesh key={ci} position={[cx, h * 0.52, cz]} material={TRIM} castShadow>
-              <boxGeometry args={[1.3, h + 0.6, 1.3]} />
-            </mesh>
-          ))}
-          {[-localW * 0.43, localW * 0.43].map((px, i) => (
-            <mesh key={i} position={[px, h * 0.5, 0]} material={TRIM} castShadow>
-              <boxGeometry args={[0.9, h, localD - 3]} />
-            </mesh>
-          ))}
-          <mesh position={[-localW * 0.25, h * 0.54, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[5.4, h + 1.6, 5.4]} />
-          </mesh>
-          <FacilitySign text={`P · ${fac.name}`} bg="#1d4ed8" fg="#ffffff" w={signW} h={signH} y={h - 0.8} z={frontZ - 0.9} />
-        </group>
-      );
-      break;
-    }
-
-    case 'bank-classical':
-      body = (
-        <group>
-          <mesh position={[0, h * 0.5, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 3, h, localD - 4]} />
-          </mesh>
-          {[-10, -5, 0, 5, 10].map((px) => (
-            <mesh key={px} position={[px, h * 0.46, frontZ - 1.4]} material={WHITE} castShadow>
-              <cylinderGeometry args={[0.42, 0.46, h * 0.9, 12]} />
-            </mesh>
-          ))}
-          <mesh position={[0, h + 0.6, 0]} material={TRIM} castShadow>
-            <boxGeometry args={[localW - 2, 1.2, localD - 2]} />
-          </mesh>
-          <FacilitySign text={fac.name} bg="#0f172a" fg="#e9d28a" w={signW} h={signH} y={h - 2.0} z={frontZ - 1.8} />
-        </group>
-      );
-      break;
-
-    case 'police-fort':
-      body = (
-        <group>
-          <mesh position={[0, h * 0.5, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 3, h, localD - 3]} />
-          </mesh>
-          <mesh position={[0, h + 0.5, 0]} material={accentMat} castShadow>
-            <boxGeometry args={[localW - 2, 1.0, localD - 2]} />
-          </mesh>
-          <mesh position={[0, h + 1.5, frontZ - 4]} material={mat('#2563eb', 0.2, 0.3, '#3b82f6', 0.9)}>
-            <boxGeometry args={[4.8, 0.8, 1.2]} />
-          </mesh>
-          <mesh position={[localW * 0.3, h + 5, 0]} material={TRIM}>
-            <cylinderGeometry args={[0.16, 0.3, 10, 8]} />
-          </mesh>
-          <FacilitySign text={fac.name} bg="#1e3a8a" fg="#f8fafc" w={signW} h={signH} y={6.2} z={frontZ - 1.3} />
-        </group>
-      );
-      break;
-
-    case 'fire-hall':
-      body = (
-        <group>
-          <mesh position={[0, h * 0.5, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 3, h, localD - 3]} />
-          </mesh>
-          {[-8, 0, 8].map((bx) => (
-            <mesh key={bx} position={[bx, 2.6, frontZ - 1.4]} material={SLATE}>
-              <boxGeometry args={[5.5, 5.2, 0.3]} />
-            </mesh>
-          ))}
-          <mesh position={[localW * 0.3, h + 3.2, 0]} material={accentMat} castShadow>
-            <boxGeometry args={[5, 6.4, 5]} />
-          </mesh>
-          <FacilitySign text={fac.name} bg="#991b1b" fg="#fef2f2" w={signW} h={signH} y={h - 1.6} z={frontZ - 1.3} />
-        </group>
-      );
-      break;
-
-    case 'suburban-villa':
-      body = (
-        <group>
-          <mesh position={[0, h * 0.42, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 3, h * 0.72, localD - 3]} />
-          </mesh>
-          <mesh position={[0, h * 0.92, 0]} rotation={[0, Math.PI / 4, 0]} material={accentMat} castShadow>
-            <coneGeometry args={[Math.max(localW, localD) * 0.52, h * 0.42, 4]} />
-          </mesh>
-          <mesh position={[0, 1.4, frontZ - 0.8]} material={GLASS}>
-            <planeGeometry args={[localW * 0.48, 2.4]} />
-          </mesh>
-          <FacilitySign text={fac.name} bg="#1f2937" fg="#fde68a" w={Math.min(localW - 4, 14)} h={1.5} y={4.2} z={frontZ - 1.3} />
-        </group>
-      );
-      break;
-
-    case 'apartment-midrise':
-      body = (
-        <group>
-          <mesh position={[0, h * 0.5, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 3, h, localD - 3]} />
-          </mesh>
-          {Array.from({ length: Math.min(6, Math.floor(h / 3.4)) }, (_, fl) => (
-            <mesh key={fl} position={[0, 3.2 + fl * 3.4, frontZ - 1.1]} material={STONE} castShadow>
-              <boxGeometry args={[localW - 5, 0.35, 1.3]} />
-            </mesh>
-          ))}
-          <mesh position={[0, h + 1.2, -3]} material={roofMat} castShadow>
-            <cylinderGeometry args={[2.2, 2.2, 2.4, 14]} />
-          </mesh>
-          <FacilitySign text={fac.name} bg="#0f172a" fg="#86efac" w={signW} h={signH} y={4.4} z={frontZ - 1.2} />
-        </group>
-      );
-      break;
-
-    case 'cinema-marquee':
-    case 'mall-atrium':
-      body = (
-        <group>
-          <mesh position={[0, h * 0.5, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 2, h, localD - 2]} />
-          </mesh>
-          <mesh position={[0, h + 0.9, 0]} material={GLASS} castShadow>
-            <boxGeometry args={[localW * 0.65, 1.8, localD * 0.55]} />
-          </mesh>
-          <mesh position={[0, 4.4, frontZ - 0.2]} material={accentMat} castShadow>
-            <boxGeometry args={[localW - 4, 1.0, 2.8]} />
-          </mesh>
-          <mesh position={[0, 2.4, frontZ - 0.9]} material={GLASS}>
-            <planeGeometry args={[localW - 6, 4.2]} />
-          </mesh>
-          {/* Warm lit entrance lobby & double doorway frame */}
-          <mesh position={[0, 1.8, frontZ - 0.85]} material={mat('#fde68a', 0.25, 0.1, '#f59e0b', 0.45)}>
-            <planeGeometry args={[4.6, 3.3]} />
-          </mesh>
-          {[-2.4, 0, 2.4].map((mx) => (
-            <mesh key={`atrium-mull-${mx}`} position={[mx, 1.8, frontZ - 0.78]} material={TRIM}>
-              <boxGeometry args={[0.18, 3.5, 0.18]} />
-            </mesh>
-          ))}
-          <FacilitySign text={fac.name} bg="#090d16" fg={accent} w={signW} h={signH} y={Math.min(h - 2, 10.5)} z={frontZ - 0.85} />
-        </group>
-      );
-      break;
-
-    case 'stadium-arena':
-    case 'convention-hall':
-      body = (
-        <group>
-          <mesh position={[0, h * 0.45, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 3, h * 0.85, localD - 3]} />
-          </mesh>
-          <mesh position={[0, h * 0.92, 0]} material={roofMat} castShadow>
-            <cylinderGeometry args={[localW * 0.42, localW * 0.46, h * 0.25, 20]} />
-          </mesh>
+          <PerimeterWindowWrap bodyW={bw} bodyD={bd} h={h * 0.82} startY={5.4} maxFloors={3} accent={accent}/>
           <mesh position={[0, 3.0, frontZ - 1.3]} material={GLASS}>
-            <planeGeometry args={[localW - 8, 5.2]} />
+            <planeGeometry args={[localW - 8, 5.2]}/>
           </mesh>
-          <FacilitySign text={fac.name} bg="#0b1320" fg={accent} w={signW} h={signH} y={7.4} z={frontZ - 1.2} />
-        </group>
-      );
-      break;
-
-    case 'corporate-glass':
-      body = (
-        <group>
+          <IlluminatedDoorway width={6.0} height={3.8} z={frontZ - 1.24} accent={accent}/>
+          <FacilitySign text={fac.name} bg="#0b1320" fg={accent} w={signW} h={signH} y={7.4} z={frontZ - 1.2}/>
+        </group>);
+            break;
+        }
+        case 'corporate-glass': {
+            const bw = localW - 2;
+            const bd = localD - 2;
+            body = (<group>
+          <BuildingPlinth bodyW={bw} bodyD={bd} h={0.75}/>
           <mesh position={[0, h * 0.5, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 2, h, localD - 2]} />
+            <boxGeometry args={[bw, h, bd]}/>
           </mesh>
           <mesh position={[0, h + 0.35, 0]} material={accentMat} castShadow>
-            <boxGeometry args={[localW - 1.2, 0.7, localD - 1.2]} />
+            <boxGeometry args={[localW - 1.2, 0.7, localD - 1.2]}/>
           </mesh>
-          {/* Curtain-wall glass bays with vertical mullions and floor transoms */}
+          <RooftopMechanicalPack bodyW={bw} bodyD={bd} y={h + 0.68} accent={accent} tall={h >= 24}/>
           <mesh position={[0, Math.min(3.4, h * 0.45), frontZ - 0.94]} material={GLASS}>
-            <planeGeometry args={[localW - 4.4, Math.min(5.2, h * 0.7)]} />
+            <planeGeometry args={[localW - 4.4, Math.min(5.2, h * 0.7)]}/>
           </mesh>
-          {Array.from({ length: 7 }, (_, i) => -localW * 0.5 + 2.4 + (i * (localW - 4.8)) / 6).map((mx) => (
-            <mesh key={`cg-mull-${mx}`} position={[mx, Math.min(3.4, h * 0.45), frontZ - 0.88]} material={TRIM}>
-              <boxGeometry args={[0.18, Math.min(5.25, h * 0.7), 0.16]} />
-            </mesh>
-          ))}
+          {Array.from({ length: 7 }, (_, i) => -localW * 0.5 + 2.4 + (i * (localW - 4.8)) / 6).map((mx) => (<mesh key={`cg-mull-${mx}`} position={[mx, Math.min(3.4, h * 0.45), frontZ - 0.88]} material={TRIM}>
+              <boxGeometry args={[0.18, Math.min(5.25, h * 0.7), 0.16]}/>
+            </mesh>))}
           <mesh position={[0, 4.35, frontZ - 0.86]} material={accentMat}>
-            <boxGeometry args={[localW - 4.0, 0.22, 0.2]} />
+            <boxGeometry args={[localW - 4.0, 0.22, 0.2]}/>
           </mesh>
-          <IlluminatedDoorway width={4.8} height={3.5} z={frontZ - 0.84} accent={accent} />
-          <FacilitySign text={fac.name} bg="#090d16" fg={accent} w={signW} h={signH} y={Math.min(h - 1.4, 8.2)} z={frontZ - 0.72} />
-        </group>
-      );
-      break;
-
-    case 'dining-bistro':
-    case 'retail-shop':
-      body = (
-        <group>
+          <PerimeterWindowWrap bodyW={bw} bodyD={bd} h={h} startY={7.0} floorSpacing={4.2} accent={accent} frontToo/>
+          <IlluminatedDoorway width={4.8} height={3.5} z={frontZ - 0.84} accent={accent}/>
+          <EntrancePlanterPair spanX={Math.min(bw * 0.38, 4.4)} z={frontZ + 0.1}/>
+          <FacilitySign text={fac.name} bg="#090d16" fg={accent} w={signW} h={signH} y={Math.min(h - 1.4, 8.2)} z={frontZ - 0.72}/>
+        </group>);
+            break;
+        }
+        case 'dining-bistro':
+        case 'retail-shop': {
+            const bw = localW - 2;
+            const bd = localD - 2;
+            body = (<group>
+          <BuildingPlinth bodyW={bw} bodyD={bd} h={0.62}/>
           <mesh position={[0, h * 0.5, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 2, h, localD - 2]} />
+            <boxGeometry args={[bw, h, bd]}/>
           </mesh>
           <mesh position={[0, h + 0.28, 0]} material={TRIM} castShadow>
-            <boxGeometry args={[localW - 1.4, 0.56, localD - 1.4]} />
+            <boxGeometry args={[localW - 1.4, 0.56, localD - 1.4]}/>
           </mesh>
-          <mesh position={[0, 2.5, frontZ - 0.94]} material={mat('#fef3c7', 0.2, 0.05, '#fbbf24', 0.35)}>
-            <planeGeometry args={[localW - 4.8, 3.8]} />
+          <RooftopMechanicalPack bodyW={bw} bodyD={bd} y={h + 0.54} accent={accent}/>
+          <mesh position={[0, 2.35, frontZ - 0.94]} material={GLASS}>
+            <planeGeometry args={[localW - 4.8, 3.5]}/>
           </mesh>
-          {Array.from({ length: 5 }, (_, i) => -localW * 0.5 + 2.8 + (i * (localW - 5.6)) / 4).map((mx) => (
-            <mesh key={`shop-mull-${mx}`} position={[mx, 2.5, frontZ - 0.88]} material={TRIM}>
-              <boxGeometry args={[0.16, 3.85, 0.16]} />
-            </mesh>
-          ))}
-          <mesh position={[0, 4.65, frontZ - 0.15]} rotation={[0.22, 0, 0]} material={accentMat} castShadow>
-            <boxGeometry args={[localW - 3.6, 0.22, 2.3]} />
+          <mesh position={[0, 2.35, frontZ - 1.16]} material={mat('#fef3c7', 0.25, 0.05, '#fbbf24', 0.5)}>
+            <boxGeometry args={[localW - 6.2, 0.12, 0.16]}/>
           </mesh>
-          <IlluminatedDoorway width={4.2} height={3.3} z={frontZ - 0.84} accent={accent} withCanopy={false} />
-          <FacilitySign text={fac.name} bg="#0f172a" fg={accent} w={signW} h={signH} y={Math.min(h - 1.2, 6.8)} z={frontZ - 0.72} />
-        </group>
-      );
-      break;
-
-    case 'clinic-pavilion':
-      body = (
-        <group>
+          {Array.from({ length: 5 }, (_, i) => -localW * 0.5 + 2.8 + (i * (localW - 5.6)) / 4).map((mx) => (<mesh key={`shop-mull-${mx}`} position={[mx, 2.35, frontZ - 0.88]} material={TRIM}>
+              <boxGeometry args={[0.16, 3.55, 0.16]}/>
+            </mesh>))}
+          <mesh position={[0, 4.25, frontZ - 0.4]} material={accentMat} castShadow>
+            <boxGeometry args={[localW - 3.6, 0.22, 1.6]}/>
+          </mesh>
+          {fac.subType === 'pharmacy' && (<>
+              <mesh position={[localW * 0.36, 4.9, frontZ - 0.65]} material={mat('#16a34a', 0.3, 0.1, '#22c55e', 1.4)}>
+                <boxGeometry args={[0.9, 0.26, 0.12]}/>
+              </mesh>
+              <mesh position={[localW * 0.36, 4.9, frontZ - 0.65]} material={mat('#16a34a', 0.3, 0.1, '#22c55e', 1.4)}>
+                <boxGeometry args={[0.26, 0.9, 0.12]}/>
+              </mesh>
+            </>)}
+          <PerimeterWindowWrap bodyW={bw} bodyD={bd} h={h} startY={6.4} floorSpacing={3.4} maxFloors={4} accent={accent}/>
+          <IlluminatedDoorway width={4.2} height={3.1} z={frontZ - 0.84} accent={accent} withCanopy={false}/>
+          <EntrancePlanterPair spanX={Math.min(bw * 0.36, 4.0)} z={frontZ + 0.12}/>
+          <FacilitySign text={fac.name} bg="#0f172a" fg={accent} w={Math.min(localW - 4, 12)} h={Math.max(0.8, Math.min(1.15, h * 0.08))} y={4.9} z={frontZ - 0.72}/>
+          {Array.from({ length: Math.max(0, Math.floor((h - 6.0) / 3.4)) }, (_, fi) => {
+                const wy = 6.6 + fi * 3.4;
+                const bays = Math.max(2, Math.round((localW - 5.4) / 2.6));
+                return (<group key={`shop-upper-${fi}`}>
+              <mesh position={[0, wy, frontZ - 0.94]} material={GLASS}>
+                <planeGeometry args={[localW - 5.4, 1.9]}/>
+              </mesh>
+              <mesh position={[0, wy - 1.08, frontZ - 0.86]} material={TRIM}>
+                <boxGeometry args={[localW - 5.0, 0.18, 0.34]}/>
+              </mesh>
+              <mesh position={[0, wy + 1.02, frontZ - 0.86]} material={accentMat}>
+                <boxGeometry args={[localW - 5.0, 0.12, 0.26]}/>
+              </mesh>
+              {Array.from({ length: bays + 1 }, (_, mi) => (<mesh key={`shop-upper-mull-${fi}-${mi}`} position={[-localW * 0.5 + 2.7 + (mi * (localW - 5.4)) / bays, wy, frontZ - 0.9]} material={TRIM}>
+                  <boxGeometry args={[0.12, 2.0, 0.16]}/>
+                </mesh>))}
+            </group>);
+            })}
+        </group>);
+            break;
+        }
+        case 'spa-pavilion':
+            body = <SpaPavilionBody fac={fac} localW={localW} accent={accent} wallColor={wallColor}/>;
+            break;
+        case 'clinic-pavilion': {
+            const bw = localW - 2;
+            const bd = localD - 2;
+            body = (<group>
+          <BuildingPlinth bodyW={bw} bodyD={bd} h={0.68}/>
           <mesh position={[0, h * 0.5, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 2, h, localD - 2]} />
+            <boxGeometry args={[bw, h, bd]}/>
           </mesh>
+          <RooftopMechanicalPack bodyW={bw} bodyD={bd} y={h} accent={accent}/>
           <mesh position={[0, 2.6, frontZ - 0.94]} material={GLASS}>
-            <planeGeometry args={[localW - 5.2, 3.8]} />
+            <planeGeometry args={[localW - 5.2, 3.8]}/>
           </mesh>
           <mesh position={[0, 4.3, frontZ + 0.1]} material={WHITE} castShadow>
-            <boxGeometry args={[10.5, 0.45, 3.6]} />
+            <boxGeometry args={[10.5, 0.45, 3.6]}/>
           </mesh>
-          {[-4.4, 4.4].map((cx) => (
-            <mesh key={cx} position={[cx, 2.1, frontZ + 1.5]} material={accentMat} castShadow>
-              <cylinderGeometry args={[0.22, 0.25, 4.2, 10]} />
-            </mesh>
-          ))}
-          <IlluminatedDoorway width={4.4} height={3.3} z={frontZ - 0.84} accent={accent} withCanopy={false} />
-          <FacilitySign text={fac.name} bg="#ffffff" fg="#0284c7" w={signW} h={signH} y={Math.min(h - 1.2, 6.6)} z={frontZ - 0.82} />
-        </group>
-      );
-      break;
-
-    case 'hotel-tower':
-    case 'highrise-tower':
-      if (fac.subType === 'air-traffic-control') {
-        body = (
-          <group>
-            {/* Operations Plinth */}
+          {[-4.4, 4.4].map((cx) => (<mesh key={cx} position={[cx, 2.1, frontZ + 1.5]} material={accentMat} castShadow>
+              <cylinderGeometry args={[0.22, 0.25, 4.2, 10]}/>
+            </mesh>))}
+          <mesh position={[localW * 0.34, Math.min(h - 1.1, 6.6), frontZ - 0.8]} material={mat('#ef4444', 0.25, 0.1, '#ef4444', 1.2)}>
+            <boxGeometry args={[1.1, 0.34, 0.16]}/>
+          </mesh>
+          <mesh position={[localW * 0.34, Math.min(h - 1.1, 6.6), frontZ - 0.8]} material={mat('#ef4444', 0.25, 0.1, '#ef4444', 1.2)}>
+            <boxGeometry args={[0.34, 1.1, 0.16]}/>
+          </mesh>
+          <PerimeterWindowWrap bodyW={bw} bodyD={bd} h={h} startY={6.2} floorSpacing={3.8} accent={accent} frontToo/>
+          <IlluminatedDoorway width={4.4} height={3.3} z={frontZ - 0.84} accent={accent} withCanopy={false}/>
+          <EntrancePlanterPair spanX={Math.min(bw * 0.34, 4.0)} z={frontZ + 1.4}/>
+          <FacilitySign text={fac.name} bg="#ffffff" fg="#0284c7" w={signW} h={signH} y={Math.min(h - 1.2, 6.6)} z={frontZ - 0.82}/>
+        </group>);
+            break;
+        }
+        case 'hotel-tower':
+        case 'highrise-tower':
+            if (fac.subType === 'air-traffic-control') {
+                body = (<group>
             <mesh position={[0, 3.2, 0]} material={mat('#cbd5e1', 0.65)} castShadow receiveShadow>
-              <boxGeometry args={[localW - 2, 6.4, localD - 2]} />
+              <boxGeometry args={[localW - 2, 6.4, localD - 2]}/>
             </mesh>
-            {/* Tapered Octagonal Tower Shaft */}
+            <mesh position={[0, 2.35, frontZ - 0.94]} material={GLASS}>
+              <planeGeometry args={[localW - 5.2, 3.6]}/>
+            </mesh>
+            {[-localW * 0.42, localW * 0.42].map((bx) => (<mesh key={`atc-bcn-${bx}`} position={[bx, 6.65, frontZ - 1.3]} material={mat('#ef4444', 0.2, 0.1, '#ef4444', 1.4)}>
+                <sphereGeometry args={[0.24, 8, 8]}/>
+              </mesh>))}
             <mesh position={[0, h * 0.45, 0]} material={mat('#e2e8f0', 0.5, 0.12)} castShadow receiveShadow>
-              <cylinderGeometry args={[3.9, 5.8, h * 0.82, 12]} />
+              <cylinderGeometry args={[3.9, 5.8, h * 0.82, 12]}/>
             </mesh>
-            {/* Observation Deck Gallery Collar */}
             <mesh position={[0, h * 0.87, 0]} material={TRIM} castShadow>
-              <cylinderGeometry args={[8.6, 5.2, 2.2, 16]} />
+              <cylinderGeometry args={[8.6, 5.2, 2.2, 16]}/>
             </mesh>
-            {/* 360-degree Flared Glass ATC Control Cab */}
             <mesh position={[0, h * 0.93, 0]} material={mat('#0ea5e9', 0.14, 0.45, '#38bdf8', 0.35, 0.86)} castShadow>
-              <cylinderGeometry args={[9.4, 8.2, 5.6, 16]} />
+              <cylinderGeometry args={[9.4, 8.2, 5.6, 16]}/>
             </mesh>
             {Array.from({ length: 8 }, (_, mi) => {
-              const a = (mi / 8) * Math.PI * 2;
-              return (
-                <mesh
-                  key={mi}
-                  position={[Math.cos(a) * 8.85, h * 0.93, Math.sin(a) * 8.85]}
-                  rotation={[0, -a, 0]}
-                  material={TRIM}
-                >
-                  <boxGeometry args={[0.28, 5.8, 0.28]} />
-                </mesh>
-              );
-            })}
-            {/* Roof Cap + Live Rotating Radar */}
+                        const a = (mi / 8) * Math.PI * 2;
+                        return (<mesh key={mi} position={[Math.cos(a) * 8.85, h * 0.93, Math.sin(a) * 8.85]} rotation={[0, -a, 0]} material={TRIM}>
+                  <boxGeometry args={[0.28, 5.8, 0.28]}/>
+                </mesh>);
+                    })}
             <mesh position={[0, h * 0.98, 0]} material={SLATE} castShadow>
-              <cylinderGeometry args={[9.8, 9.6, 1.3, 16]} />
+              <cylinderGeometry args={[9.8, 9.6, 1.3, 16]}/>
             </mesh>
-            <AirTrafficRadarHead y={h * 0.995} />
-            <FacilitySign text="FREECITY ATC TOWER" bg="#071220" fg="#22d3ee" w={signW} h={signH} y={6.0} z={frontZ - 0.8} />
-          </group>
-        );
-        break;
-      }
-      body = (
-        <group>
+            <AirTrafficRadarHead y={h * 0.995}/>
+            <IlluminatedDoorway width={4.0} height={3.3} z={frontZ - 0.9} accent="#22d3ee"/>
+            <FacilitySign text="FREECITY ATC TOWER" bg="#071220" fg="#22d3ee" w={signW} h={signH} y={5.6} z={frontZ - 0.8}/>
+          </group>);
+                break;
+            }
+            {
+                const bw = localW - 2;
+                const bd = localD - 2;
+                body = (<group>
+          <BuildingPlinth bodyW={bw} bodyD={bd} h={0.85}/>
           <mesh position={[0, h * 0.5, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 2, h, localD - 2]} />
+            <boxGeometry args={[bw, h, bd]}/>
           </mesh>
           <mesh position={[0, h + 0.6, 0]} material={accentMat} castShadow>
-            <boxGeometry args={[localW * 0.68, 1.2, localD * 0.68]} />
+            <boxGeometry args={[localW * 0.68, 1.2, localD * 0.68]}/>
           </mesh>
-          {Array.from({ length: Math.min(8, Math.max(2, Math.floor((h - 5) / 5))) }, (_, fl) => (
-            <mesh key={fl} position={[0, 6.8 + fl * 5.0, frontZ - 0.92]} material={GLASS}>
-              <planeGeometry args={[localW - 4.4, 2.4]} />
-            </mesh>
-          ))}
+          <RooftopMechanicalPack bodyW={bw} bodyD={bd} y={h} accent={accent} tall={h >= 24}/>
+          <PerimeterWindowWrap bodyW={bw} bodyD={bd} h={h} startY={6.8} floorSpacing={4.8} maxFloors={10} accent={accent} frontToo/>
           <mesh position={[0, 4.4, frontZ + 0.35]} material={TRIM} castShadow>
-            <boxGeometry args={[10.0, 0.5, 4.2]} />
+            <boxGeometry args={[10.0, 0.5, 4.2]}/>
           </mesh>
-          {[-4.2, 4.2].map((cx) => (
-            <mesh key={cx} position={[cx, 2.1, frontZ + 2.0]} material={WHITE} castShadow>
-              <cylinderGeometry args={[0.24, 0.28, 4.2, 12]} />
-            </mesh>
-          ))}
-          <IlluminatedDoorway width={4.8} height={3.6} z={frontZ - 0.84} accent={accent} withCanopy={false} />
-          <FacilitySign text={fac.name} bg="#0f172a" fg={accent} w={signW} h={signH} y={5.6} z={frontZ - 0.82} />
-        </group>
-      );
-      break;
-
-    case 'academic-hall':
-      body = (
-        <group>
+          {[-4.2, 4.2].map((cx) => (<mesh key={cx} position={[cx, 2.1, frontZ + 2.0]} material={WHITE} castShadow>
+              <cylinderGeometry args={[0.24, 0.28, 4.2, 12]}/>
+            </mesh>))}
+          <IlluminatedDoorway width={4.8} height={3.6} z={frontZ - 0.84} accent={accent} withCanopy={false}/>
+          <EntrancePlanterPair spanX={Math.min(bw * 0.36, 4.8)} z={frontZ + 1.8}/>
+          <FacilitySign text={fac.name} bg="#0f172a" fg={accent} w={signW} h={signH} y={5.6} z={frontZ - 0.82}/>
+        </group>);
+                break;
+            }
+        case 'academic-hall': {
+            const bw = localW - 2;
+            const bd = localD - 2;
+            body = (<group>
+          <BuildingPlinth bodyW={bw} bodyD={bd} h={0.7}/>
           <mesh position={[0, h * 0.5, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 2, h, localD - 2]} />
+            <boxGeometry args={[bw, h, bd]}/>
           </mesh>
           <mesh position={[0, h + 0.35, 0]} material={STONE} castShadow>
-            <boxGeometry args={[localW - 1.2, 0.7, localD - 1.2]} />
+            <boxGeometry args={[localW - 1.2, 0.7, localD - 1.2]}/>
           </mesh>
-          {[-localW * 0.34, -localW * 0.16, localW * 0.16, localW * 0.34].map((cx, i) => (
-            <mesh key={i} position={[cx, h * 0.5, frontZ - 0.8]} material={STONE} castShadow>
-              <boxGeometry args={[0.7, h, 0.6]} />
-            </mesh>
-          ))}
-          <IlluminatedDoorway width={4.6} height={3.5} z={frontZ - 0.84} accent={accent} />
-          <FacilitySign text={fac.name} bg="#1e293b" fg={accent} w={signW} h={signH} y={Math.min(h - 1.4, 7.4)} z={frontZ - 0.44} />
-        </group>
-      );
-      break;
-
-    case 'auto-service':
-      body = (
-        <group>
+          <RooftopMechanicalPack bodyW={bw} bodyD={bd} y={h + 0.68} accent={accent}/>
+          {[-localW * 0.34, -localW * 0.16, localW * 0.16, localW * 0.34].map((cx, i) => (<mesh key={i} position={[cx, h * 0.5, frontZ - 0.8]} material={STONE} castShadow>
+              <boxGeometry args={[0.7, h, 0.6]}/>
+            </mesh>))}
+          <PerimeterWindowWrap bodyW={bw} bodyD={bd} h={h} startY={5.6} floorSpacing={4.0} accent={accent} frontToo/>
+          <IlluminatedDoorway width={4.6} height={3.5} z={frontZ - 0.84} accent={accent}/>
+          <EntrancePlanterPair spanX={Math.min(bw * 0.36, 4.2)} z={frontZ + 0.12}/>
+          <FacilitySign text={fac.name} bg="#1e293b" fg={accent} w={signW} h={signH} y={Math.min(h - 1.4, 7.4)} z={frontZ - 0.44}/>
+        </group>);
+            break;
+        }
+        case 'auto-service': {
+            const bw = localW - 2;
+            const bd = localD - 2;
+            body = (<group>
+          <BuildingPlinth bodyW={bw} bodyD={bd} h={0.55}/>
           <mesh position={[0, h * 0.5, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 2, h, localD - 2]} />
+            <boxGeometry args={[bw, h, bd]}/>
           </mesh>
           <mesh position={[0, h + 0.25, 0]} material={accentMat} castShadow>
-            <boxGeometry args={[localW - 1.4, 0.5, localD - 1.4]} />
+            <boxGeometry args={[localW - 1.4, 0.5, localD - 1.4]}/>
           </mesh>
-          {[-localW * 0.28, localW * 0.28].map((bx, idx) => (
-            <mesh key={idx} position={[bx, 2.2, frontZ - 0.92]} material={mat('#1e293b', 0.45, 0.55)}>
-              <boxGeometry args={[localW * 0.26, 4.2, 0.14]} />
-            </mesh>
-          ))}
-          <IlluminatedDoorway width={3.6} height={3.2} z={frontZ - 0.84} accent={accent} />
-          <FacilitySign text={fac.name} bg="#0b1320" fg={accent} w={signW} h={signH} y={Math.min(h - 1.2, 6.2)} z={frontZ - 0.82} />
-        </group>
-      );
-      break;
-
-    case 'local-market':
-      body = (
-        <group>
-          <mesh position={[0, 0.08, 0]} material={STONE} receiveShadow>
-            <boxGeometry args={[localW - 1, 0.16, localD - 1]} />
-          </mesh>
-          <mesh position={[0, 4.8, 0]} material={accentMat} castShadow>
-            <boxGeometry args={[localW - 2, 0.4, localD - 3]} />
-          </mesh>
-          {[-localW * 0.36, 0, localW * 0.36].map((sx, idx) => (
-            <mesh key={idx} position={[sx, 1.0, 0]} material={mat(idx === 1 ? '#16a34a' : '#f59e0b', 0.7)} castShadow>
-              <boxGeometry args={[localW * 0.22, 1.8, localD * 0.6]} />
-            </mesh>
-          ))}
-          <FacilitySign text={fac.name} bg="#14202c" fg="#fde047" w={signW} h={signH} y={5.8} z={frontZ - 1.4} />
-        </group>
-      );
-      break;
-
-    default:
-      body = (
-        <group>
+          <RooftopMechanicalPack bodyW={bw} bodyD={bd} y={h + 0.5} accent={accent}/>
+          {[-localW * 0.28, localW * 0.28].map((bx, idx) => (<group key={idx} position={[bx, 2.2, frontZ - 0.92]}>
+              <mesh material={mat('#1e293b', 0.45, 0.55)}>
+                <boxGeometry args={[localW * 0.26, 4.2, 0.14]}/>
+              </mesh>
+              {[-0.8, 0.1].map((ry) => (<mesh key={`slat-${ry}`} position={[0, ry, 0.08]} material={TRIM}>
+                  <boxGeometry args={[localW * 0.24, 0.08, 0.06]}/>
+                </mesh>))}
+              <mesh position={[0, 1.0, 0.08]} material={GLASS}>
+                <planeGeometry args={[localW * 0.22, 1.1]}/>
+              </mesh>
+              <mesh position={[0, 2.15, 0.12]} material={mat('#f59e0b', 0.3, 0.2, '#f59e0b', 1.2)}>
+                <boxGeometry args={[localW * 0.24, 0.14, 0.1]}/>
+              </mesh>
+              {[-localW * 0.14, localW * 0.14].map((px) => (<mesh key={`bol-${px}`} position={[px, -1.65, 0.65]} material={mat('#eab308', 0.45)} castShadow>
+                  <cylinderGeometry args={[0.1, 0.12, 0.9, 8]}/>
+                </mesh>))}
+            </group>))}
+          <PerimeterWindowWrap bodyW={bw} bodyD={bd} h={h} startY={6.2} maxFloors={2} accent={accent} frontToo/>
+          <IlluminatedDoorway width={3.6} height={3.2} z={frontZ - 0.84} accent={accent}/>
+          <FacilitySign text={fac.name} bg="#0b1320" fg={accent} w={signW} h={signH} y={Math.min(h - 1.2, 6.2)} z={frontZ - 0.82}/>
+        </group>);
+            break;
+        }
+        case 'local-market':
+            body = (<OpenLocalMarketPavilion name={fac.name} localW={localW} localD={localD}/>);
+            break;
+        default: {
+            const bw = localW - 2;
+            const bd = localD - 2;
+            body = (<group>
+          <BuildingPlinth bodyW={bw} bodyD={bd} h={0.68}/>
           <mesh position={[0, h * 0.5, 0]} material={wallMat} castShadow receiveShadow>
-            <boxGeometry args={[localW - 2, h, localD - 2]} />
+            <boxGeometry args={[bw, h, bd]}/>
           </mesh>
           <mesh position={[0, h + 0.3, 0]} material={accentMat} castShadow>
-            <boxGeometry args={[localW - 1.2, 0.6, localD - 1.2]} />
+            <boxGeometry args={[localW - 1.2, 0.6, localD - 1.2]}/>
           </mesh>
+          <RooftopMechanicalPack bodyW={bw} bodyD={bd} y={h + 0.6} accent={accent}/>
           <mesh position={[0, Math.min(3.0, h * 0.45), frontZ - 0.95]} material={GLASS}>
-            <planeGeometry args={[localW - 5, Math.min(4.2, h * 0.65)]} />
+            <planeGeometry args={[localW - 5, Math.min(4.2, h * 0.65)]}/>
           </mesh>
-          <IlluminatedDoorway width={4.4} height={3.3} z={frontZ - 0.84} accent={accent} />
-          <FacilitySign
-            text={fac.name}
-            bg="#0b1320"
-            fg={accent}
-            w={signW}
-            h={signH}
-            y={Math.min(h - 1.4, 7.2)}
-            z={frontZ - 0.82}
-          />
-        </group>
-      );
-  }
-
-  return (
-    <group position={[fac.x, groundY, fac.z]} rotation={[0, yaw, 0]}>
+          <PerimeterWindowWrap bodyW={bw} bodyD={bd} h={h} startY={6.0} floorSpacing={4.0} accent={accent} frontToo/>
+          <IlluminatedDoorway width={4.4} height={3.3} z={frontZ - 0.84} accent={accent}/>
+          <EntrancePlanterPair spanX={Math.min(bw * 0.36, 4.2)} z={frontZ + 0.12}/>
+          <FacilitySign text={fac.name} bg="#0b1320" fg={accent} w={signW} h={signH} y={Math.min(h - 1.4, 7.2)} z={frontZ - 0.82}/>
+        </group>);
+        }
+    }
+    return (<group position={[fac.x, groundY, fac.z]} rotation={[0, yaw, 0]}>
       {body}
-    </group>
-  );
+    </group>);
 }
-
-export function shouldRenderFacilityAtDistance(
-  dx: number,
-  dz: number,
-  facW: number,
-  facD: number,
-  renderDistance: number,
-  introPlaying: boolean,
-  isHighlighted: boolean,
-  facH = 12,
-): boolean {
-  if (isHighlighted) return true;
-  const effectiveRange = introPlaying
-    ? Math.max(renderDistance + 220, 560)
-    : facH >= 38
-      ? renderDistance + 120
-      : Math.min(renderDistance * 0.35, 255);
-  const maxDist = effectiveRange + Math.max(facW, facD) * 0.55;
-  return dx * dx + dz * dz <= maxDist * maxDist;
+export function shouldRenderFacilityAtDistance(dx: number, dz: number, facW: number, facD: number, renderDistance: number, introPlaying: boolean, isHighlighted: boolean, facH = 12): boolean {
+    if (isHighlighted)
+        return true;
+    const effectiveRange = introPlaying
+        ? Math.max(renderDistance + 220, 560)
+        : facH >= 38
+            ? renderDistance + 120
+            : Math.min(renderDistance * 0.35, 255);
+    const maxDist = effectiveRange + Math.max(facW, facD) * 0.55;
+    return dx * dx + dz * dz <= maxDist * maxDist;
 }
-
 export function CityFacilities() {
-  const selectedPlaceId = useGameStore((s) => s.selectedPlaceId);
-  const gpsDestinationId = useGameStore((s) => s.gpsDestinationId);
-  const selectedPlace = selectedPlaceId ? getCityPlaceById(selectedPlaceId) : undefined;
-  const gpsPlace =
-    gpsDestinationId && !getCityPlaceById(gpsDestinationId)?.landmarkDest
-      ? getCityPlaceById(gpsDestinationId)
-      : undefined;
+    const selectedPlaceId = useGameStore((s) => s.selectedPlaceId);
+    const gpsDestinationId = useGameStore((s) => s.gpsDestinationId);
+    const selectedPlace = selectedPlaceId ? getCityPlaceById(selectedPlaceId) : undefined;
+    const gpsPlace = gpsDestinationId && !getCityPlaceById(gpsDestinationId)?.landmarkDest
+        ? getCityPlaceById(gpsDestinationId)
+        : undefined;
+    const facilityGroupRefs = useRef<(THREE.Group | null)[]>([]);
+    const lastCullRef = useRef({ x: 99999, z: 99999, rd: -1, intro: false, sel: '', gps: '' });
+    useFrame((state) => {
+        const cam = state.camera.position;
+        const st = useGameStore.getState();
+        const sel = st.selectedPlaceId ?? '';
+        const gps = st.gpsDestinationId ?? '';
+        const last = lastCullRef.current;
+        const movedSq = (cam.x - last.x) * (cam.x - last.x) + (cam.z - last.z) * (cam.z - last.z);
+        if (movedSq < 625 &&
+            last.rd === st.renderDistance &&
+            last.intro === st.introPlaying &&
+            last.sel === sel &&
+            last.gps === gps) {
+            return;
+        }
+        last.x = cam.x;
+        last.z = cam.z;
+        last.rd = st.renderDistance;
+        last.intro = st.introPlaying;
+        last.sel = sel;
+        last.gps = gps;
+        for (let i = 0; i < CITY_FACILITIES.length; i++) {
+            const grp = facilityGroupRefs.current[i];
+            if (!grp)
+                continue;
+            const fac = CITY_FACILITIES[i];
+            grp.visible = shouldRenderFacilityAtDistance(fac.x - cam.x, fac.z - cam.z, fac.w, fac.d, st.renderDistance, st.introPlaying, fac.id === sel || fac.id === gps, fac.h);
+        }
+    });
+    return (<group>
+      {CITY_FACILITIES.map((fac, idx) => (<group key={fac.id} ref={(el) => {
+                facilityGroupRefs.current[idx] = el;
+            }}>
+          <FacilityArchitecture fac={fac}/>
+        </group>))}
 
-  const facilityGroupRefs = useRef<(THREE.Group | null)[]>([]);
-  const lastCullRef = useRef({ x: 99999, z: 99999, rd: -1, intro: false, sel: '', gps: '' });
-
-  useFrame((state) => {
-    const cam = state.camera.position;
-    const st = useGameStore.getState();
-    const sel = st.selectedPlaceId ?? '';
-    const gps = st.gpsDestinationId ?? '';
-    const last = lastCullRef.current;
-    const movedSq = (cam.x - last.x) * (cam.x - last.x) + (cam.z - last.z) * (cam.z - last.z);
-    if (
-      movedSq < 625 &&
-      last.rd === st.renderDistance &&
-      last.intro === st.introPlaying &&
-      last.sel === sel &&
-      last.gps === gps
-    ) {
-      return;
-    }
-    last.x = cam.x;
-    last.z = cam.z;
-    last.rd = st.renderDistance;
-    last.intro = st.introPlaying;
-    last.sel = sel;
-    last.gps = gps;
-
-    for (let i = 0; i < CITY_FACILITIES.length; i++) {
-      const grp = facilityGroupRefs.current[i];
-      if (!grp) continue;
-      const fac = CITY_FACILITIES[i];
-      grp.visible = shouldRenderFacilityAtDistance(
-        fac.x - cam.x,
-        fac.z - cam.z,
-        fac.w,
-        fac.d,
-        st.renderDistance,
-        st.introPlaying,
-        fac.id === sel || fac.id === gps,
-        fac.h,
-      );
-    }
-  });
-
-  return (
-    <group>
-      {CITY_FACILITIES.map((fac, idx) => (
-        <group
-          key={fac.id}
-          ref={(el) => {
-            facilityGroupRefs.current[idx] = el;
-          }}
-        >
-          <FacilityArchitecture fac={fac} />
-        </group>
-      ))}
-
-      {selectedPlace && (
-        <group position={[selectedPlace.position[0], 0.28, selectedPlace.position[2]]}>
+      {selectedPlace && (<group position={[selectedPlace.position[0], 0.28, selectedPlace.position[2]]}>
           <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry
-              args={[
+            <ringGeometry args={[
                 Math.max(selectedPlace.size[0], selectedPlace.size[2]) * 0.54,
                 Math.max(selectedPlace.size[0], selectedPlace.size[2]) * 0.6,
                 32,
-              ]}
-            />
-            <meshBasicMaterial color="#ffc23a" transparent opacity={0.85} side={THREE.DoubleSide} />
+            ]}/>
+            <meshBasicMaterial color="#ffc23a" transparent opacity={0.85} side={THREE.DoubleSide}/>
           </mesh>
-        </group>
-      )}
+        </group>)}
 
-      {gpsPlace && (
-        <mesh position={[gpsPlace.position[0], gpsPlace.size[1] + 24, gpsPlace.position[2]]}>
-          <cylinderGeometry args={[0.35, 0.9, 44, 10]} />
-          <meshBasicMaterial color={gpsPlace.accentColor} transparent opacity={0.34} depthWrite={false} />
-        </mesh>
-      )}
-    </group>
-  );
+      {gpsPlace && (<mesh position={[gpsPlace.position[0], gpsPlace.size[1] + 24, gpsPlace.position[2]]}>
+          <cylinderGeometry args={[0.35, 0.9, 44, 10]}/>
+          <meshBasicMaterial color={gpsPlace.accentColor} transparent opacity={0.34} depthWrite={false}/>
+        </mesh>)}
+    </group>);
 }

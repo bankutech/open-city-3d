@@ -1,0 +1,16 @@
+Realistic car models by vinish.dev, licensed under Creative Commons Attribution 4.0 (CC BY 4.0).
+Source: https://vinish.dev/free-3d-models/realistic-cars
+
+Downloaded .glb assets in this folder:
+  boxy-off-roader.glb              "Boxy Off-Roader" by vinish.dev, CC BY 4.0
+  electric-fastback.glb            "Electric Fastback" by vinish.dev, CC BY 4.0
+  executive-sedan.glb              "Executive Sedan" by vinish.dev, CC BY 4.0
+  grand-tourer.glb                 "Grand Tourer" by vinish.dev, CC BY 4.0
+  hot-hatchback.glb                "Hot Hatchback" by vinish.dev, CC BY 4.0
+  luxury-limousine.glb             "Luxury Limousine" by vinish.dev, CC BY 4.0
+  luxury-suv.glb                   "Luxury SUV" by vinish.dev, CC BY 4.0
+  mid-engine-supercar.glb          "Mid-Engine Supercar" by vinish.dev, CC BY 4.0
+  muscle-coupe.glb                 "Muscle Coupe" by vinish.dev, CC BY 4.0
+  rear-engine-sports-coupe.glb     "Rear-Engine Sports Coupe" by vinish.dev, CC BY 4.0
+  retro-city-car.glb               "Retro City Car" by vinish.dev, CC BY 4.0
+  sport-sedan.glb                  "Sport Sedan" by vinish.dev, CC BY 4.0

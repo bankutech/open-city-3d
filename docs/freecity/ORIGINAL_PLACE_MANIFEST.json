@@ -1,0 +1,5955 @@
+{
+  "places": [
+    {
+      "id": "personal-hq",
+      "name": "Developer Dream House",
+      "source": "landmark",
+      "category": "residential",
+      "subType": "villa",
+      "district": "downtown",
+      "x": 0,
+      "z": 0,
+      "w": 74,
+      "h": 46,
+      "d": 74,
+      "entrance": [
+        0,
+        44
+      ],
+      "tier": "residential",
+      "area": 5476
+    },
+    {
+      "id": "youtube-studio",
+      "name": "YouTube Studio",
+      "source": "landmark",
+      "category": "entertainment",
+      "subType": "entertainment-complex",
+      "district": "entertainment",
+      "x": -120,
+      "z": 240,
+      "w": 58,
+      "h": 92,
+      "d": 54,
+      "entrance": [
+        -120,
+        206
+      ],
+      "tier": "major",
+      "area": 3132
+    },
+    {
+      "id": "ai-research-center",
+      "name": "AI Research Center",
+      "source": "landmark",
+      "category": "education",
+      "subType": "research-institution",
+      "district": "technology",
+      "x": 360,
+      "z": 0,
+      "w": 58,
+      "h": 138,
+      "d": 62,
+      "entrance": [
+        326,
+        0
+      ],
+      "tier": "major",
+      "area": 3596
+    },
+    {
+      "id": "project-lab",
+      "name": "Project Lab",
+      "source": "landmark",
+      "category": "business-industry",
+      "subType": "software-company",
+      "district": "technology",
+      "x": 360,
+      "z": -120,
+      "w": 58,
+      "h": 72,
+      "d": 54,
+      "entrance": [
+        326,
+        -120
+      ],
+      "tier": "major",
+      "area": 3132
+    },
+    {
+      "id": "tech-campus",
+      "name": "Tech Innovation Campus",
+      "source": "landmark",
+      "category": "business-industry",
+      "subType": "it-park",
+      "district": "technology",
+      "x": 480,
+      "z": 0,
+      "w": 68,
+      "h": 64,
+      "d": 66,
+      "entrance": [
+        442,
+        0
+      ],
+      "tier": "major",
+      "area": 4488
+    },
+    {
+      "id": "gaming-center",
+      "name": "Gaming Center",
+      "source": "landmark",
+      "category": "entertainment",
+      "subType": "gaming-centre",
+      "district": "entertainment",
+      "x": 120,
+      "z": 240,
+      "w": 56,
+      "h": 48,
+      "d": 52,
+      "entrance": [
+        120,
+        208
+      ],
+      "tier": "major",
+      "area": 2912
+    },
+    {
+      "id": "grand-cinema",
+      "name": "Grand Cinema",
+      "source": "landmark",
+      "category": "entertainment",
+      "subType": "cinema",
+      "district": "entertainment",
+      "x": 0,
+      "z": 240,
+      "w": 58,
+      "h": 42,
+      "d": 54,
+      "entrance": [
+        0,
+        208
+      ],
+      "tier": "major",
+      "area": 3132
+    },
+    {
+      "id": "social-hub",
+      "name": "Social Media Hub",
+      "source": "landmark",
+      "category": "business-industry",
+      "subType": "coworking-space",
+      "district": "entertainment",
+      "x": -240,
+      "z": 240,
+      "w": 52,
+      "h": 82,
+      "d": 52,
+      "entrance": [
+        -208,
+        240
+      ],
+      "tier": "major",
+      "area": 2704
+    },
+    {
+      "id": "soundstage",
+      "name": "Audio Soundstage",
+      "source": "landmark",
+      "category": "entertainment",
+      "subType": "convention-centre",
+      "district": "entertainment",
+      "x": 240,
+      "z": 240,
+      "w": 54,
+      "h": 46,
+      "d": 52,
+      "entrance": [
+        208,
+        240
+      ],
+      "tier": "major",
+      "area": 2808
+    },
+    {
+      "id": "open-university",
+      "name": "Open University",
+      "source": "landmark",
+      "category": "education",
+      "subType": "university",
+      "district": "university",
+      "x": 360,
+      "z": 360,
+      "w": 68,
+      "h": 52,
+      "d": 58,
+      "entrance": [
+        360,
+        326
+      ],
+      "tier": "major",
+      "area": 3944
+    },
+    {
+      "id": "harbor-commerce",
+      "name": "Harbor Commerce Center",
+      "source": "landmark",
+      "category": "business-industry",
+      "subType": "warehouse",
+      "district": "industrial",
+      "x": 120,
+      "z": -360,
+      "w": 74,
+      "h": 44,
+      "d": 58,
+      "entrance": [
+        120,
+        -326
+      ],
+      "tier": "major",
+      "area": 4292
+    },
+    {
+      "id": "city-grocery",
+      "name": "City Grocery",
+      "source": "civic",
+      "category": "commercial",
+      "subType": "supermarket",
+      "district": "residential",
+      "x": -240,
+      "z": 120,
+      "w": 56,
+      "h": 12,
+      "d": 34,
+      "entrance": [
+        -240,
+        101
+      ],
+      "tier": "major",
+      "area": 1904
+    },
+    {
+      "id": "hospital--480--480",
+      "name": "City General Hospital",
+      "source": "civic",
+      "category": "healthcare",
+      "subType": "government-hospital",
+      "district": "suburbs",
+      "x": -480,
+      "z": -480,
+      "w": 56,
+      "h": 12,
+      "d": 34,
+      "entrance": [
+        -480,
+        -499
+      ],
+      "tier": "major",
+      "area": 1904
+    },
+    {
+      "id": "police-station--360--480",
+      "name": "Central Police Station",
+      "source": "civic",
+      "category": "government",
+      "subType": "police-station",
+      "district": "suburbs",
+      "x": -360,
+      "z": -480,
+      "w": 56,
+      "h": 12,
+      "d": 34,
+      "entrance": [
+        -360,
+        -499
+      ],
+      "tier": "major",
+      "area": 1904
+    },
+    {
+      "id": "fire-station--240--480",
+      "name": "Station 4 Fire House",
+      "source": "civic",
+      "category": "emergency",
+      "subType": "fire-station",
+      "district": "suburbs",
+      "x": -240,
+      "z": -480,
+      "w": 56,
+      "h": 12,
+      "d": 34,
+      "entrance": [
+        -240,
+        -499
+      ],
+      "tier": "major",
+      "area": 1904
+    },
+    {
+      "id": "restaurant--120--480",
+      "name": "Harbor Kitchen",
+      "source": "civic",
+      "category": "food-hospitality",
+      "subType": "restaurant",
+      "district": "industrial",
+      "x": -120,
+      "z": -480,
+      "w": 56,
+      "h": 12,
+      "d": 34,
+      "entrance": [
+        -120,
+        -499
+      ],
+      "tier": "major",
+      "area": 1904
+    },
+    {
+      "id": "cafe-0--480",
+      "name": "Corner Coffee House",
+      "source": "civic",
+      "category": "food-hospitality",
+      "subType": "cafe",
+      "district": "industrial",
+      "x": 0,
+      "z": -480,
+      "w": 56,
+      "h": 12,
+      "d": 34,
+      "entrance": [
+        0,
+        -499
+      ],
+      "tier": "major",
+      "area": 1904
+    },
+    {
+      "id": "shopping-mall-120--480",
+      "name": "Riverside Mall",
+      "source": "civic",
+      "category": "commercial",
+      "subType": "shopping-mall",
+      "district": "industrial",
+      "x": 120,
+      "z": -480,
+      "w": 56,
+      "h": 12,
+      "d": 34,
+      "entrance": [
+        120,
+        -499
+      ],
+      "tier": "major",
+      "area": 1904
+    },
+    {
+      "id": "school-240--480",
+      "name": "Maple Street School",
+      "source": "civic",
+      "category": "education",
+      "subType": "school",
+      "district": "industrial",
+      "x": 240,
+      "z": -480,
+      "w": 56,
+      "h": 12,
+      "d": 34,
+      "entrance": [
+        240,
+        -499
+      ],
+      "tier": "major",
+      "area": 1904
+    },
+    {
+      "id": "apartments-360--480",
+      "name": "Linden Court Apartments",
+      "source": "civic",
+      "category": "residential",
+      "subType": "apartment",
+      "district": "industrial",
+      "x": 360,
+      "z": -480,
+      "w": 56,
+      "h": 12,
+      "d": 34,
+      "entrance": [
+        360,
+        -499
+      ],
+      "tier": "residential",
+      "area": 1904
+    },
+    {
+      "id": "hotel-480--480",
+      "name": "Bayview Grand Hotel",
+      "source": "civic",
+      "category": "accommodation",
+      "subType": "hotel",
+      "district": "industrial",
+      "x": 480,
+      "z": -480,
+      "w": 56,
+      "h": 12,
+      "d": 34,
+      "entrance": [
+        480,
+        -499
+      ],
+      "tier": "major",
+      "area": 1904
+    },
+    {
+      "id": "office--480--240",
+      "name": "Meridian Office Tower",
+      "source": "civic",
+      "category": "business-industry",
+      "subType": "corporate-office",
+      "district": "suburbs",
+      "x": -480,
+      "z": -240,
+      "w": 56,
+      "h": 12,
+      "d": 34,
+      "entrance": [
+        -480,
+        -259
+      ],
+      "tier": "major",
+      "area": 1904
+    },
+    {
+      "id": "bank--360--240",
+      "name": "First Civic Bank",
+      "source": "civic",
+      "category": "business-industry",
+      "subType": "bank",
+      "district": "suburbs",
+      "x": -360,
+      "z": -240,
+      "w": 56,
+      "h": 12,
+      "d": 34,
+      "entrance": [
+        -360,
+        -259
+      ],
+      "tier": "major",
+      "area": 1904
+    },
+    {
+      "id": "petrol-station--240--240",
+      "name": "Quick Fuel Stop",
+      "source": "civic",
+      "category": "transportation",
+      "subType": "petrol-pump",
+      "district": "suburbs",
+      "x": -240,
+      "z": -240,
+      "w": 56,
+      "h": 12,
+      "d": 34,
+      "entrance": [
+        -240,
+        -259
+      ],
+      "tier": "public-facility",
+      "area": 1904
+    },
+    {
+      "id": "park--120--240",
+      "name": "Lakeside Park",
+      "source": "civic",
+      "category": "recreation",
+      "subType": "park",
+      "district": "industrial",
+      "x": -120,
+      "z": -240,
+      "w": 56,
+      "h": 12,
+      "d": 34,
+      "entrance": [
+        -120,
+        -259
+      ],
+      "tier": "open-space",
+      "area": 1904
+    },
+    {
+      "id": "bus-stop-0--240",
+      "name": "Central Bus Terminal Stop",
+      "source": "civic",
+      "category": "transportation",
+      "subType": "bus-stop",
+      "district": "industrial",
+      "x": 0,
+      "z": -240,
+      "w": 56,
+      "h": 12,
+      "d": 34,
+      "entrance": [
+        0,
+        -259
+      ],
+      "tier": "public-facility",
+      "area": 1904
+    },
+    {
+      "id": "railway-station-120--240",
+      "name": "Union Rail Station",
+      "source": "civic",
+      "category": "transportation",
+      "subType": "railway-station",
+      "district": "industrial",
+      "x": 120,
+      "z": -240,
+      "w": 56,
+      "h": 12,
+      "d": 34,
+      "entrance": [
+        120,
+        -259
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 1904
+    },
+    {
+      "id": "nightclub-240--240",
+      "name": "Midnight Lounge",
+      "source": "civic",
+      "category": "entertainment",
+      "subType": "club",
+      "district": "industrial",
+      "x": 240,
+      "z": -240,
+      "w": 56,
+      "h": 12,
+      "d": 34,
+      "entrance": [
+        240,
+        -259
+      ],
+      "tier": "major",
+      "area": 1904
+    },
+    {
+      "id": "parking-garage-360--240",
+      "name": "Market Street Parking",
+      "source": "civic",
+      "category": "transportation",
+      "subType": "parking-building",
+      "district": "industrial",
+      "x": 360,
+      "z": -240,
+      "w": 56,
+      "h": 12,
+      "d": 34,
+      "entrance": [
+        360,
+        -259
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 1904
+    },
+    {
+      "id": "industrial-480--240",
+      "name": "Northside Works",
+      "source": "civic",
+      "category": "business-industry",
+      "subType": "industrial-estate",
+      "district": "industrial",
+      "x": 480,
+      "z": -240,
+      "w": 56,
+      "h": 12,
+      "d": 34,
+      "entrance": [
+        480,
+        -259
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 1904
+    },
+    {
+      "id": "fac-meridian-corporate",
+      "name": "Meridian Corporate Plaza",
+      "source": "facility",
+      "category": "business-industry",
+      "subType": "corporate-office",
+      "district": "downtown",
+      "x": -141,
+      "z": -21,
+      "w": 32,
+      "h": 92,
+      "d": 32,
+      "entrance": [
+        -141,
+        -39
+      ],
+      "tier": "major",
+      "area": 1024
+    },
+    {
+      "id": "fac-downtown-reserve-bank",
+      "name": "Downtown Reserve Bank & Vault",
+      "source": "facility",
+      "category": "business-industry",
+      "subType": "bank",
+      "district": "downtown",
+      "x": -99,
+      "z": -21,
+      "w": 32,
+      "h": 22,
+      "d": 32,
+      "entrance": [
+        -99,
+        -39
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-apex-financial",
+      "name": "Apex Financial Holdings",
+      "source": "facility",
+      "category": "business-industry",
+      "subType": "financial-institution",
+      "district": "downtown",
+      "x": -141,
+      "z": 21,
+      "w": 32,
+      "h": 76,
+      "d": 32,
+      "entrance": [
+        -141,
+        39
+      ],
+      "tier": "major",
+      "area": 1024
+    },
+    {
+      "id": "fac-central-metro",
+      "name": "Central Plaza Train Station",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "railway-station",
+      "district": "downtown",
+      "x": -99,
+      "z": 21,
+      "w": 32,
+      "h": 11,
+      "d": 32,
+      "entrance": [
+        -99,
+        39
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 1024
+    },
+    {
+      "id": "fac-municipal-corp",
+      "name": "FreeCity Municipal Corporation",
+      "source": "facility",
+      "category": "government",
+      "subType": "municipal-corporation",
+      "district": "downtown",
+      "x": 99,
+      "z": -21,
+      "w": 32,
+      "h": 26,
+      "d": 32,
+      "entrance": [
+        99,
+        -39
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-district-court",
+      "name": "Sector 01 District Court",
+      "source": "facility",
+      "category": "government",
+      "subType": "court",
+      "district": "downtown",
+      "x": 141,
+      "z": -21,
+      "w": 32,
+      "h": 24,
+      "d": 32,
+      "entrance": [
+        141,
+        -39
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-police-hq",
+      "name": "FreeCity Police Headquarters",
+      "source": "facility",
+      "category": "government",
+      "subType": "police-hq",
+      "district": "downtown",
+      "x": 99,
+      "z": 21,
+      "w": 32,
+      "h": 30,
+      "d": 32,
+      "entrance": [
+        99,
+        39
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-central-post-office",
+      "name": "Central Post & Telegraph Office",
+      "source": "facility",
+      "category": "government",
+      "subType": "post-office",
+      "district": "downtown",
+      "x": 133,
+      "z": 21,
+      "w": 14,
+      "h": 16,
+      "d": 32,
+      "entrance": [
+        133,
+        39
+      ],
+      "tier": "small",
+      "area": 448
+    },
+    {
+      "id": "fac-city-history-museum",
+      "name": "FreeCity Natural & Urban Museum",
+      "source": "facility",
+      "category": "tourism",
+      "subType": "museum",
+      "district": "downtown",
+      "x": 149,
+      "z": 21,
+      "w": 14,
+      "h": 16,
+      "d": 32,
+      "entrance": [
+        149,
+        39
+      ],
+      "tier": "small",
+      "area": 448
+    },
+    {
+      "id": "fac-apex-multispeciality",
+      "name": "Apex Multi-Speciality Hospital",
+      "source": "facility",
+      "category": "healthcare",
+      "subType": "multispeciality-hospital",
+      "district": "downtown",
+      "x": -21,
+      "z": -141,
+      "w": 32,
+      "h": 44,
+      "d": 32,
+      "entrance": [
+        -21,
+        -159
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-meridian-emergency",
+      "name": "Meridian Emergency Care Centre",
+      "source": "facility",
+      "category": "emergency",
+      "subType": "emergency-care",
+      "district": "downtown",
+      "x": 21,
+      "z": -141,
+      "w": 32,
+      "h": 18,
+      "d": 32,
+      "entrance": [
+        21,
+        -159
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-passport-office",
+      "name": "Sector 01 Passport Seva Kendra",
+      "source": "facility",
+      "category": "government",
+      "subType": "passport-office",
+      "district": "downtown",
+      "x": -21,
+      "z": -99,
+      "w": 32,
+      "h": 22,
+      "d": 32,
+      "entrance": [
+        -21,
+        -81
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-central-library",
+      "name": "Central Public Library",
+      "source": "facility",
+      "category": "education",
+      "subType": "library",
+      "district": "downtown",
+      "x": 21,
+      "z": -99,
+      "w": 32,
+      "h": 18,
+      "d": 32,
+      "entrance": [
+        21,
+        -81
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-grand-meridian-complex",
+      "name": "Grand Meridian Shopping Complex",
+      "source": "facility",
+      "category": "commercial",
+      "subType": "shopping-complex",
+      "district": "downtown",
+      "x": 99,
+      "z": -141,
+      "w": 32,
+      "h": 28,
+      "d": 32,
+      "entrance": [
+        99,
+        -159
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-hive-coworking",
+      "name": "The Hive Coworking Hub",
+      "source": "facility",
+      "category": "business-industry",
+      "subType": "coworking-space",
+      "district": "downtown",
+      "x": 141,
+      "z": -141,
+      "w": 32,
+      "h": 58,
+      "d": 32,
+      "entrance": [
+        141,
+        -159
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-meridian-departmental",
+      "name": "Meridian Departmental Store",
+      "source": "facility",
+      "category": "commercial",
+      "subType": "departmental-store",
+      "district": "downtown",
+      "x": 99,
+      "z": -99,
+      "w": 32,
+      "h": 18,
+      "d": 32,
+      "entrance": [
+        99,
+        -81
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-central-diagnostic",
+      "name": "Central Diagnostic Laboratory",
+      "source": "facility",
+      "category": "healthcare",
+      "subType": "diagnostic-lab",
+      "district": "downtown",
+      "x": 141,
+      "z": -99,
+      "w": 32,
+      "h": 14,
+      "d": 32,
+      "entrance": [
+        141,
+        -81
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-plaza-food-court",
+      "name": "Plaza Grand Food Court",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "food-court",
+      "district": "downtown",
+      "x": -21,
+      "z": 99,
+      "w": 32,
+      "h": 14,
+      "d": 32,
+      "entrance": [
+        -21,
+        81
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-sector-convention",
+      "name": "Sector 01 Convention Centre",
+      "source": "facility",
+      "category": "entertainment",
+      "subType": "convention-centre",
+      "district": "downtown",
+      "x": 13,
+      "z": 99,
+      "w": 14,
+      "h": 18,
+      "d": 32,
+      "entrance": [
+        13,
+        81
+      ],
+      "tier": "small",
+      "area": 448
+    },
+    {
+      "id": "fac-royal-theatre",
+      "name": "Grand Meridian Repertory Theatre",
+      "source": "facility",
+      "category": "entertainment",
+      "subType": "theatre",
+      "district": "downtown",
+      "x": 29,
+      "z": 99,
+      "w": 14,
+      "h": 17,
+      "d": 32,
+      "entrance": [
+        29,
+        81
+      ],
+      "tier": "small",
+      "area": 448
+    },
+    {
+      "id": "fac-goldcrest-hotel",
+      "name": "Goldcrest Luxury Hotel",
+      "source": "facility",
+      "category": "accommodation",
+      "subType": "hotel",
+      "district": "downtown",
+      "x": -21,
+      "z": 141,
+      "w": 32,
+      "h": 64,
+      "d": 32,
+      "entrance": [
+        -21,
+        159
+      ],
+      "tier": "major",
+      "area": 1024
+    },
+    {
+      "id": "fac-meridian-gym",
+      "name": "Meridian Fitness & Gym Club",
+      "source": "facility",
+      "category": "recreation",
+      "subType": "gym",
+      "district": "downtown",
+      "x": 21,
+      "z": 141,
+      "w": 32,
+      "h": 16,
+      "d": 32,
+      "entrance": [
+        21,
+        159
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-skyline-tower-a",
+      "name": "Skyline Residential Tower",
+      "source": "facility",
+      "category": "residential",
+      "subType": "residential-tower",
+      "district": "downtown",
+      "x": 99,
+      "z": 99,
+      "w": 32,
+      "h": 112,
+      "d": 32,
+      "entrance": [
+        99,
+        81
+      ],
+      "tier": "residential",
+      "area": 1024
+    },
+    {
+      "id": "fac-east-meridian-complex",
+      "name": "East Meridian Entertainment Complex",
+      "source": "facility",
+      "category": "entertainment",
+      "subType": "entertainment-complex",
+      "district": "downtown",
+      "x": 141,
+      "z": 99,
+      "w": 32,
+      "h": 26,
+      "d": 32,
+      "entrance": [
+        141,
+        81
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-city-dental-hospital",
+      "name": "City Dental & Implant Hospital",
+      "source": "facility",
+      "category": "healthcare",
+      "subType": "dental-hospital",
+      "district": "downtown",
+      "x": 99,
+      "z": 141,
+      "w": 32,
+      "h": 14,
+      "d": 32,
+      "entrance": [
+        99,
+        159
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-apex-electronics",
+      "name": "Apex Electronics Emporium",
+      "source": "facility",
+      "category": "commercial",
+      "subType": "electronics-shop",
+      "district": "downtown",
+      "x": 141,
+      "z": 141,
+      "w": 32,
+      "h": 16,
+      "d": 32,
+      "entrance": [
+        141,
+        159
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-quantum-it-park",
+      "name": "Quantum Cloud IT Park",
+      "source": "facility",
+      "category": "business-industry",
+      "subType": "it-park",
+      "district": "technology",
+      "x": 219,
+      "z": -120,
+      "w": 32,
+      "h": 72,
+      "d": 68,
+      "entrance": [
+        201,
+        -120
+      ],
+      "tier": "major",
+      "area": 2176
+    },
+    {
+      "id": "fac-vanguard-software",
+      "name": "Vanguard Software Labs",
+      "source": "facility",
+      "category": "business-industry",
+      "subType": "software-company",
+      "district": "technology",
+      "x": 261,
+      "z": -120,
+      "w": 32,
+      "h": 54,
+      "d": 68,
+      "entrance": [
+        279,
+        -120
+      ],
+      "tier": "major",
+      "area": 2176
+    },
+    {
+      "id": "fac-east-engineering-college",
+      "name": "East Corridor Engineering College",
+      "source": "facility",
+      "category": "education",
+      "subType": "engineering-college",
+      "district": "technology",
+      "x": 459,
+      "z": -141,
+      "w": 32,
+      "h": 26,
+      "d": 32,
+      "entrance": [
+        459,
+        -159
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-apex-training-centre",
+      "name": "Apex Skill & Coding Training Centre",
+      "source": "facility",
+      "category": "education",
+      "subType": "training-centre",
+      "district": "technology",
+      "x": 501,
+      "z": -141,
+      "w": 32,
+      "h": 20,
+      "d": 32,
+      "entrance": [
+        501,
+        -159
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-innovation-ev-hub",
+      "name": "Innovation Way EV Supercharging Hub",
+      "source": "facility",
+      "category": "automotive",
+      "subType": "ev-charging",
+      "district": "technology",
+      "x": 459,
+      "z": -99,
+      "w": 32,
+      "h": 8,
+      "d": 32,
+      "entrance": [
+        459,
+        -81
+      ],
+      "tier": "public-facility",
+      "area": 1024
+    },
+    {
+      "id": "fac-tech-parking-deck",
+      "name": "Tech Park Multi-Level Parking",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "parking-building",
+      "district": "technology",
+      "x": 501,
+      "z": -99,
+      "w": 32,
+      "h": 18,
+      "d": 32,
+      "entrance": [
+        501,
+        -81
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 1024
+    },
+    {
+      "id": "fac-st-jude-private-hospital",
+      "name": "St. Jude Private Hospital",
+      "source": "facility",
+      "category": "healthcare",
+      "subType": "private-hospital",
+      "district": "technology",
+      "x": 219,
+      "z": -21,
+      "w": 32,
+      "h": 36,
+      "d": 32,
+      "entrance": [
+        219,
+        -39
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-tech-clinic",
+      "name": "Tech Corridor Medical Clinic",
+      "source": "facility",
+      "category": "healthcare",
+      "subType": "clinic",
+      "district": "technology",
+      "x": 261,
+      "z": -21,
+      "w": 32,
+      "h": 12,
+      "d": 32,
+      "entrance": [
+        261,
+        -39
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-careplus-pharmacy",
+      "name": "CarePlus 24x7 Pharmacy",
+      "source": "facility",
+      "category": "healthcare",
+      "subType": "pharmacy",
+      "district": "technology",
+      "x": 219,
+      "z": 21,
+      "w": 32,
+      "h": 11,
+      "d": 32,
+      "entrance": [
+        219,
+        39
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-ambulance-station",
+      "name": "Rapid Response Ambulance Station",
+      "source": "facility",
+      "category": "emergency",
+      "subType": "ambulance-station",
+      "district": "technology",
+      "x": 261,
+      "z": 21,
+      "w": 32,
+      "h": 11,
+      "d": 32,
+      "entrance": [
+        261,
+        39
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 1024
+    },
+    {
+      "id": "fac-horizon-multiplex",
+      "name": "Horizon Multiplex Cinema",
+      "source": "facility",
+      "category": "entertainment",
+      "subType": "multiplex",
+      "district": "technology",
+      "x": 219,
+      "z": 99,
+      "w": 32,
+      "h": 22,
+      "d": 32,
+      "entrance": [
+        219,
+        81
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-bytebite-fastfood",
+      "name": "ByteBite Fast-Food Outlet",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "fast-food",
+      "district": "technology",
+      "x": 261,
+      "z": 99,
+      "w": 32,
+      "h": 10,
+      "d": 32,
+      "entrance": [
+        261,
+        81
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-artisan-bakery",
+      "name": "Artisan Roast Bakery & Patisserie",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "bakery",
+      "district": "technology",
+      "x": 219,
+      "z": 141,
+      "w": 32,
+      "h": 11,
+      "d": 32,
+      "entrance": [
+        219,
+        159
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-eastside-metro",
+      "name": "Eastside Tech Train Station",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "railway-station",
+      "district": "technology",
+      "x": 261,
+      "z": 141,
+      "w": 32,
+      "h": 11,
+      "d": 32,
+      "entrance": [
+        261,
+        159
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 1024
+    },
+    {
+      "id": "fac-meridian-arts-college",
+      "name": "Meridian Arts & Science College",
+      "source": "facility",
+      "category": "education",
+      "subType": "arts-science-college",
+      "district": "technology",
+      "x": 339,
+      "z": 99,
+      "w": 32,
+      "h": 22,
+      "d": 32,
+      "entrance": [
+        339,
+        81
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-apex-coaching",
+      "name": "Apex Competitive Coaching Centre",
+      "source": "facility",
+      "category": "education",
+      "subType": "coaching-centre",
+      "district": "technology",
+      "x": 381,
+      "z": 99,
+      "w": 32,
+      "h": 16,
+      "d": 32,
+      "entrance": [
+        381,
+        81
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-campus-hostel",
+      "name": "Campus Crest Student Hostel",
+      "source": "facility",
+      "category": "accommodation",
+      "subType": "hostel",
+      "district": "technology",
+      "x": 339,
+      "z": 141,
+      "w": 32,
+      "h": 24,
+      "d": 32,
+      "entrance": [
+        339,
+        159
+      ],
+      "tier": "residential",
+      "area": 1024
+    },
+    {
+      "id": "fac-innovation-pg",
+      "name": "Innovation PG Accommodation",
+      "source": "facility",
+      "category": "accommodation",
+      "subType": "pg-accommodation",
+      "district": "technology",
+      "x": 381,
+      "z": 141,
+      "w": 32,
+      "h": 18,
+      "d": 32,
+      "entrance": [
+        381,
+        159
+      ],
+      "tier": "residential",
+      "area": 1024
+    },
+    {
+      "id": "fac-east-substation",
+      "name": "Eastside Electricity Substation",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "electricity-substation",
+      "district": "technology",
+      "x": 459,
+      "z": 99,
+      "w": 32,
+      "h": 12,
+      "d": 32,
+      "entrance": [
+        459,
+        81
+      ],
+      "tier": "public-facility",
+      "area": 1024
+    },
+    {
+      "id": "fac-rto-office",
+      "name": "Sector 01 RTO & Vehicle Licensing Office",
+      "source": "facility",
+      "category": "government",
+      "subType": "rto-office",
+      "district": "technology",
+      "x": 501,
+      "z": 99,
+      "w": 32,
+      "h": 14,
+      "d": 32,
+      "entrance": [
+        501,
+        81
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-east-car-service",
+      "name": "East Perimeter Car Service Centre",
+      "source": "facility",
+      "category": "automotive",
+      "subType": "car-service",
+      "district": "technology",
+      "x": 459,
+      "z": 141,
+      "w": 32,
+      "h": 12,
+      "d": 32,
+      "entrance": [
+        459,
+        159
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-apex-vehicle-showroom",
+      "name": "Apex Motors Vehicle Showroom",
+      "source": "facility",
+      "category": "automotive",
+      "subType": "vehicle-showroom",
+      "district": "technology",
+      "x": 501,
+      "z": 141,
+      "w": 32,
+      "h": 15,
+      "d": 32,
+      "entrance": [
+        501,
+        159
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-govt-hospital",
+      "name": "FreeCity Government Hospital",
+      "source": "facility",
+      "category": "healthcare",
+      "subType": "government-hospital",
+      "district": "residential",
+      "x": -501,
+      "z": -141,
+      "w": 32,
+      "h": 34,
+      "d": 32,
+      "entrance": [
+        -501,
+        -159
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-midtown-intl-school",
+      "name": "Midtown International School",
+      "source": "facility",
+      "category": "education",
+      "subType": "international-school",
+      "district": "residential",
+      "x": -459,
+      "z": -141,
+      "w": 32,
+      "h": 20,
+      "d": 32,
+      "entrance": [
+        -459,
+        -159
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-west-vet-clinic",
+      "name": "Westside Veterinary Clinic",
+      "source": "facility",
+      "category": "other-services",
+      "subType": "veterinary-clinic",
+      "district": "residential",
+      "x": -501,
+      "z": -99,
+      "w": 32,
+      "h": 10,
+      "d": 32,
+      "entrance": [
+        -501,
+        -81
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-cypress-community",
+      "name": "Cypress Community Centre",
+      "source": "facility",
+      "category": "other-services",
+      "subType": "community-centre",
+      "district": "residential",
+      "x": -459,
+      "z": -99,
+      "w": 32,
+      "h": 14,
+      "d": 32,
+      "entrance": [
+        -459,
+        -81
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-midtown-cultural-hall",
+      "name": "Midtown Public Cultural Hall",
+      "source": "facility",
+      "category": "other-services",
+      "subType": "community-centre",
+      "district": "residential",
+      "x": -381,
+      "z": -141,
+      "w": 32,
+      "h": 16,
+      "d": 32,
+      "entrance": [
+        -381,
+        -159
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-midtown-family-clinic",
+      "name": "Midtown Family Wellness Clinic",
+      "source": "facility",
+      "category": "healthcare",
+      "subType": "clinic",
+      "district": "residential",
+      "x": -339,
+      "z": -141,
+      "w": 32,
+      "h": 16,
+      "d": 32,
+      "entrance": [
+        -339,
+        -159
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-midtown-digital-library",
+      "name": "West Midtown Public Reading Library",
+      "source": "facility",
+      "category": "education",
+      "subType": "library",
+      "district": "residential",
+      "x": -381,
+      "z": -99,
+      "w": 32,
+      "h": 18,
+      "d": 32,
+      "entrance": [
+        -381,
+        -81
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-midtown-creator-cowork",
+      "name": "Westside Creator Coworking Studio",
+      "source": "facility",
+      "category": "business-industry",
+      "subType": "coworking-space",
+      "district": "residential",
+      "x": -339,
+      "z": -99,
+      "w": 32,
+      "h": 18,
+      "d": 32,
+      "entrance": [
+        -339,
+        -81
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-artisan-clothing",
+      "name": "Artisan Avenue Clothing Store",
+      "source": "facility",
+      "category": "commercial",
+      "subType": "clothing-store",
+      "district": "residential",
+      "x": -261,
+      "z": -141,
+      "w": 32,
+      "h": 14,
+      "d": 32,
+      "entrance": [
+        -261,
+        -159
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-cypress-furniture",
+      "name": "Cypress Home Furniture Store",
+      "source": "facility",
+      "category": "commercial",
+      "subType": "furniture-store",
+      "district": "residential",
+      "x": -219,
+      "z": -141,
+      "w": 32,
+      "h": 16,
+      "d": 32,
+      "entrance": [
+        -219,
+        -159
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-midtown-society",
+      "name": "Midtown Cooperative Housing Society",
+      "source": "facility",
+      "category": "residential",
+      "subType": "housing-society",
+      "district": "residential",
+      "x": -261,
+      "z": -99,
+      "w": 32,
+      "h": 22,
+      "d": 32,
+      "entrance": [
+        -261,
+        -81
+      ],
+      "tier": "residential",
+      "area": 1024
+    },
+    {
+      "id": "fac-seva-ngo",
+      "name": "Seva Civic NGO & Relief Trust",
+      "source": "facility",
+      "category": "other-services",
+      "subType": "ngo",
+      "district": "residential",
+      "x": -219,
+      "z": -99,
+      "w": 32,
+      "h": 12,
+      "d": 32,
+      "entrance": [
+        -219,
+        -81
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-west-animal-hospital",
+      "name": "Westside Animal Hospital",
+      "source": "facility",
+      "category": "other-services",
+      "subType": "animal-hospital",
+      "district": "residential",
+      "x": -501,
+      "z": -21,
+      "w": 32,
+      "h": 13,
+      "d": 32,
+      "entrance": [
+        -501,
+        -39
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-west-water-tank",
+      "name": "Westside Overhead Water Tank",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "water-tank",
+      "district": "residential",
+      "x": -459,
+      "z": -21,
+      "w": 32,
+      "h": 28,
+      "d": 32,
+      "entrance": [
+        -459,
+        -39
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-cypress-apartments",
+      "name": "Cypress Brick Apartments",
+      "source": "facility",
+      "category": "residential",
+      "subType": "apartment",
+      "district": "residential",
+      "x": -501,
+      "z": 21,
+      "w": 32,
+      "h": 28,
+      "d": 32,
+      "entrance": [
+        -501,
+        39
+      ],
+      "tier": "residential",
+      "area": 1024
+    },
+    {
+      "id": "fac-west-boulevard-bistro",
+      "name": "West Boulevard Espresso & Bistro",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "cafe",
+      "district": "residential",
+      "x": -459,
+      "z": 21,
+      "w": 32,
+      "h": 14,
+      "d": 32,
+      "entrance": [
+        -459,
+        39
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-midtown-local-market",
+      "name": "Midtown Open Local Market",
+      "source": "facility",
+      "category": "commercial",
+      "subType": "local-market",
+      "district": "residential",
+      "x": -381,
+      "z": -21,
+      "w": 32,
+      "h": 8,
+      "d": 32,
+      "entrance": [
+        -381,
+        -39
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-midtown-govt-service",
+      "name": "Midtown Citizen Service Centre",
+      "source": "facility",
+      "category": "government",
+      "subType": "govt-service-centre",
+      "district": "residential",
+      "x": -339,
+      "z": -21,
+      "w": 32,
+      "h": 14,
+      "d": 32,
+      "entrance": [
+        -339,
+        -39
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-west-grocery-shop",
+      "name": "West Meridian Grocery Shop",
+      "source": "facility",
+      "category": "commercial",
+      "subType": "grocery-shop",
+      "district": "residential",
+      "x": -381,
+      "z": 21,
+      "w": 32,
+      "h": 10,
+      "d": 32,
+      "entrance": [
+        -381,
+        39
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-central-playground",
+      "name": "Central Children's Playground",
+      "source": "facility",
+      "category": "recreation",
+      "subType": "playground",
+      "district": "residential",
+      "x": -339,
+      "z": 21,
+      "w": 32,
+      "h": 6,
+      "d": 32,
+      "entrance": [
+        -339,
+        39
+      ],
+      "tier": "public-facility",
+      "area": 1024
+    },
+    {
+      "id": "fac-cypress-govt-office",
+      "name": "Cypress Grove Government Office",
+      "source": "facility",
+      "category": "government",
+      "subType": "government-office",
+      "district": "residential",
+      "x": -261,
+      "z": -21,
+      "w": 32,
+      "h": 18,
+      "d": 32,
+      "entrance": [
+        -261,
+        -39
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-artisan-bistro",
+      "name": "Artisan Bistro & Restaurant",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "restaurant",
+      "district": "residential",
+      "x": -219,
+      "z": -21,
+      "w": 32,
+      "h": 11,
+      "d": 32,
+      "entrance": [
+        -219,
+        -39
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-westside-craft-showroom",
+      "name": "Midtown Design & Craft Gallery",
+      "source": "facility",
+      "category": "commercial",
+      "subType": "showroom",
+      "district": "residential",
+      "x": -269,
+      "z": 21,
+      "w": 14,
+      "h": 16,
+      "d": 32,
+      "entrance": [
+        -269,
+        39
+      ],
+      "tier": "small",
+      "area": 448
+    },
+    {
+      "id": "fac-cypress-reading-hall",
+      "name": "Cypress Corner Reading Archive",
+      "source": "facility",
+      "category": "education",
+      "subType": "library",
+      "district": "residential",
+      "x": -253,
+      "z": 21,
+      "w": 14,
+      "h": 16,
+      "d": 32,
+      "entrance": [
+        -253,
+        39
+      ],
+      "tier": "small",
+      "area": 448
+    },
+    {
+      "id": "fac-midtown-showroom",
+      "name": "Midtown Design & Living Showroom",
+      "source": "facility",
+      "category": "commercial",
+      "subType": "showroom",
+      "district": "residential",
+      "x": -219,
+      "z": 21,
+      "w": 32,
+      "h": 15,
+      "d": 32,
+      "entrance": [
+        -219,
+        39
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-palmcrest-gated",
+      "name": "Palmcrest Gated Community",
+      "source": "facility",
+      "category": "residential",
+      "subType": "gated-community",
+      "district": "residential",
+      "x": -480,
+      "z": 120,
+      "w": 78,
+      "h": 14,
+      "d": 78,
+      "entrance": [
+        -439,
+        120
+      ],
+      "tier": "major",
+      "area": 6084
+    },
+    {
+      "id": "fac-west-swimming-pool",
+      "name": "Westside Aquatic Swimming Pool",
+      "source": "facility",
+      "category": "recreation",
+      "subType": "swimming-pool",
+      "district": "residential",
+      "x": -501,
+      "z": 219,
+      "w": 32,
+      "h": 8,
+      "d": 32,
+      "entrance": [
+        -501,
+        201
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-west-sports-complex",
+      "name": "Westside Indoor Sports Complex",
+      "source": "facility",
+      "category": "recreation",
+      "subType": "sports-complex",
+      "district": "residential",
+      "x": -459,
+      "z": 219,
+      "w": 32,
+      "h": 18,
+      "d": 32,
+      "entrance": [
+        -459,
+        201
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-west-metro",
+      "name": "Westside Bayview Train Station",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "railway-station",
+      "district": "residential",
+      "x": -501,
+      "z": 261,
+      "w": 32,
+      "h": 11,
+      "d": 32,
+      "entrance": [
+        -501,
+        279
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 1024
+    },
+    {
+      "id": "fac-west-residential-tower",
+      "name": "Westside Vista Residential Tower",
+      "source": "facility",
+      "category": "residential",
+      "subType": "residential-tower",
+      "district": "residential",
+      "x": -459,
+      "z": 261,
+      "w": 32,
+      "h": 74,
+      "d": 32,
+      "entrance": [
+        -459,
+        279
+      ],
+      "tier": "residential",
+      "area": 1024
+    },
+    {
+      "id": "fac-west-bus-terminal",
+      "name": "Westside Intercity Bus Terminal",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "bus-terminal",
+      "district": "residential",
+      "x": -360,
+      "z": 219,
+      "w": 72,
+      "h": 10,
+      "d": 32,
+      "entrance": [
+        -360,
+        201
+      ],
+      "tier": "major",
+      "area": 2304
+    },
+    {
+      "id": "fac-west-auto-stand",
+      "name": "Westside Junction Auto Stand",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "auto-stand",
+      "district": "residential",
+      "x": -381,
+      "z": 261,
+      "w": 32,
+      "h": 6,
+      "d": 32,
+      "entrance": [
+        -381,
+        279
+      ],
+      "tier": "public-facility",
+      "area": 1024
+    },
+    {
+      "id": "fac-west-taxi-stand",
+      "name": "Westside Central Taxi Stand",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "taxi-stand",
+      "district": "residential",
+      "x": -339,
+      "z": 261,
+      "w": 32,
+      "h": 6,
+      "d": 32,
+      "entrance": [
+        -339,
+        279
+      ],
+      "tier": "public-facility",
+      "area": 1024
+    },
+    {
+      "id": "fac-gis-research-inst",
+      "name": "Institute of Urban GIS Research",
+      "source": "facility",
+      "category": "education",
+      "subType": "research-institution",
+      "district": "university",
+      "x": 459,
+      "z": 219,
+      "w": 32,
+      "h": 26,
+      "d": 32,
+      "entrance": [
+        459,
+        201
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-academic-apartments",
+      "name": "Academic Row Faculty Apartments",
+      "source": "facility",
+      "category": "residential",
+      "subType": "apartment",
+      "district": "university",
+      "x": 501,
+      "z": 219,
+      "w": 32,
+      "h": 26,
+      "d": 32,
+      "entrance": [
+        501,
+        201
+      ],
+      "tier": "residential",
+      "area": 1024
+    },
+    {
+      "id": "fac-scholars-hostel",
+      "name": "Scholars Block B Hostel",
+      "source": "facility",
+      "category": "accommodation",
+      "subType": "hostel",
+      "district": "university",
+      "x": 459,
+      "z": 261,
+      "w": 32,
+      "h": 22,
+      "d": 32,
+      "entrance": [
+        459,
+        279
+      ],
+      "tier": "residential",
+      "area": 1024
+    },
+    {
+      "id": "fac-campus-gym",
+      "name": "Campus Athletics & Gym Pavilion",
+      "source": "facility",
+      "category": "recreation",
+      "subType": "gym",
+      "district": "university",
+      "x": 501,
+      "z": 261,
+      "w": 32,
+      "h": 15,
+      "d": 32,
+      "entrance": [
+        501,
+        279
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-open-city-engineering",
+      "name": "FreeCity College of Engineering",
+      "source": "facility",
+      "category": "education",
+      "subType": "engineering-college",
+      "district": "university",
+      "x": 459,
+      "z": 339,
+      "w": 32,
+      "h": 28,
+      "d": 32,
+      "entrance": [
+        459,
+        321
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-campus-library",
+      "name": "Campus Press & Reference Library",
+      "source": "facility",
+      "category": "education",
+      "subType": "library",
+      "district": "university",
+      "x": 501,
+      "z": 339,
+      "w": 32,
+      "h": 20,
+      "d": 32,
+      "entrance": [
+        501,
+        321
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-academic-cafe",
+      "name": "Academic Row Cafe & Tea House",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "cafe",
+      "district": "university",
+      "x": 459,
+      "z": 381,
+      "w": 32,
+      "h": 10,
+      "d": 32,
+      "entrance": [
+        459,
+        399
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-campus-clinic",
+      "name": "Campus Medical & Dental Clinic",
+      "source": "facility",
+      "category": "healthcare",
+      "subType": "clinic",
+      "district": "university",
+      "x": 501,
+      "z": 381,
+      "w": 32,
+      "h": 12,
+      "d": 32,
+      "entrance": [
+        501,
+        399
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-neon-shopping-mall",
+      "name": "Neon Mile Shopping Mall",
+      "source": "facility",
+      "category": "commercial",
+      "subType": "shopping-mall",
+      "district": "entertainment",
+      "x": 99,
+      "z": 339,
+      "w": 32,
+      "h": 30,
+      "d": 32,
+      "entrance": [
+        99,
+        321
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-marquee-multiplex",
+      "name": "Marquee Multiplex Theatre",
+      "source": "facility",
+      "category": "entertainment",
+      "subType": "multiplex",
+      "district": "entertainment",
+      "x": 141,
+      "z": 339,
+      "w": 32,
+      "h": 24,
+      "d": 32,
+      "entrance": [
+        141,
+        321
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-studio-showroom",
+      "name": "Studio Row Flagship Showroom",
+      "source": "facility",
+      "category": "commercial",
+      "subType": "showroom",
+      "district": "entertainment",
+      "x": 99,
+      "z": 381,
+      "w": 32,
+      "h": 18,
+      "d": 32,
+      "entrance": [
+        99,
+        399
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-neon-arcade",
+      "name": "Neon Arcade Gaming Lounge",
+      "source": "facility",
+      "category": "entertainment",
+      "subType": "gaming-centre",
+      "district": "entertainment",
+      "x": 133,
+      "z": 381,
+      "w": 14,
+      "h": 16,
+      "d": 32,
+      "entrance": [
+        133,
+        399
+      ],
+      "tier": "small",
+      "area": 448
+    },
+    {
+      "id": "fac-skyline-nightclub",
+      "name": "Echelon Lounge & Night Club",
+      "source": "facility",
+      "category": "entertainment",
+      "subType": "club",
+      "district": "entertainment",
+      "x": 149,
+      "z": 381,
+      "w": 14,
+      "h": 16,
+      "d": 32,
+      "entrance": [
+        149,
+        399
+      ],
+      "tier": "small",
+      "area": 448
+    },
+    {
+      "id": "fac-oceanfront-metro",
+      "name": "Oceanfront Train Station",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "railway-station",
+      "district": "entertainment",
+      "x": -21,
+      "z": 339,
+      "w": 32,
+      "h": 11,
+      "d": 32,
+      "entrance": [
+        -21,
+        321
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 1024
+    },
+    {
+      "id": "fac-marquee-food-court",
+      "name": "Marquee Plaza Food Court",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "food-court",
+      "district": "entertainment",
+      "x": 21,
+      "z": 339,
+      "w": 32,
+      "h": 14,
+      "d": 32,
+      "entrance": [
+        21,
+        321
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-marquee-parking",
+      "name": "Marquee Public Parking Building",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "parking-building",
+      "district": "entertainment",
+      "x": -21,
+      "z": 381,
+      "w": 32,
+      "h": 18,
+      "d": 32,
+      "entrance": [
+        -21,
+        399
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 1024
+    },
+    {
+      "id": "fac-south-bank",
+      "name": "South Central Bank & FX",
+      "source": "facility",
+      "category": "business-industry",
+      "subType": "bank",
+      "district": "entertainment",
+      "x": 21,
+      "z": 381,
+      "w": 32,
+      "h": 16,
+      "d": 32,
+      "entrance": [
+        21,
+        399
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-marquee-pg",
+      "name": "Marquee Co-Living PG",
+      "source": "facility",
+      "category": "accommodation",
+      "subType": "pg-accommodation",
+      "district": "entertainment",
+      "x": -141,
+      "z": 339,
+      "w": 32,
+      "h": 20,
+      "d": 32,
+      "entrance": [
+        -141,
+        321
+      ],
+      "tier": "residential",
+      "area": 1024
+    },
+    {
+      "id": "fac-south-pharmacy",
+      "name": "South Plaza Pharmacy",
+      "source": "facility",
+      "category": "healthcare",
+      "subType": "pharmacy",
+      "district": "entertainment",
+      "x": -99,
+      "z": 339,
+      "w": 32,
+      "h": 10,
+      "d": 32,
+      "entrance": [
+        -99,
+        321
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-marquee-bakery",
+      "name": "Marquee Bakery & Gelato",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "bakery",
+      "district": "entertainment",
+      "x": -141,
+      "z": 381,
+      "w": 32,
+      "h": 10,
+      "d": 32,
+      "entrance": [
+        -141,
+        399
+      ],
+      "tier": "medium",
+      "area": 1024
+    },
+    {
+      "id": "fac-south-community-hall",
+      "name": "South Plaza Community Centre",
+      "source": "facility",
+      "category": "other-services",
+      "subType": "community-centre",
+      "district": "entertainment",
+      "x": -107,
+      "z": 381,
+      "w": 14,
+      "h": 14,
+      "d": 32,
+      "entrance": [
+        -107,
+        399
+      ],
+      "tier": "small",
+      "area": 448
+    },
+    {
+      "id": "fac-old-customs-heritage",
+      "name": "Old Harbor Customs Heritage Site",
+      "source": "facility",
+      "category": "tourism",
+      "subType": "heritage-site",
+      "district": "entertainment",
+      "x": -91,
+      "z": 381,
+      "w": 14,
+      "h": 15,
+      "d": 32,
+      "entrance": [
+        -91,
+        399
+      ],
+      "tier": "open-space",
+      "area": 448
+    },
+    {
+      "id": "fac-causeway-garden",
+      "name": "Causeway Botanical Garden",
+      "source": "facility",
+      "category": "recreation",
+      "subType": "garden",
+      "district": "entertainment",
+      "x": -240,
+      "z": 339,
+      "w": 74,
+      "h": 6,
+      "d": 32,
+      "entrance": [
+        -240,
+        321
+      ],
+      "tier": "open-space",
+      "area": 2368
+    },
+    {
+      "id": "fac-causeway-playground",
+      "name": "Causeway Family Playground",
+      "source": "facility",
+      "category": "recreation",
+      "subType": "playground",
+      "district": "entertainment",
+      "x": -259,
+      "z": 381,
+      "w": 34,
+      "h": 6,
+      "d": 32,
+      "entrance": [
+        -259,
+        399
+      ],
+      "tier": "public-facility",
+      "area": 1088
+    },
+    {
+      "id": "fac-bayview-amusement-park",
+      "name": "Bayview WonderLand Amusement Park",
+      "source": "facility",
+      "category": "entertainment",
+      "subType": "amusement-park",
+      "district": "entertainment",
+      "x": -221,
+      "z": 381,
+      "w": 36,
+      "h": 22,
+      "d": 32,
+      "entrance": [
+        -221,
+        399
+      ],
+      "tier": "medium",
+      "area": 1152
+    },
+    {
+      "id": "fac-cypress-villa-1",
+      "name": "Cypress Grove Villa 1",
+      "source": "facility",
+      "category": "residential",
+      "subType": "villa",
+      "district": "residential",
+      "x": -381,
+      "z": 339,
+      "w": 28,
+      "h": 11,
+      "d": 26,
+      "entrance": [
+        -381,
+        324
+      ],
+      "tier": "residential",
+      "area": 728
+    },
+    {
+      "id": "fac-cypress-villa-2",
+      "name": "Cypress Grove Villa 2",
+      "source": "facility",
+      "category": "residential",
+      "subType": "villa",
+      "district": "residential",
+      "x": -339,
+      "z": 339,
+      "w": 28,
+      "h": 11,
+      "d": 26,
+      "entrance": [
+        -339,
+        324
+      ],
+      "tier": "residential",
+      "area": 728
+    },
+    {
+      "id": "fac-cypress-house-1",
+      "name": "Cypress Street Residence 14",
+      "source": "facility",
+      "category": "residential",
+      "subType": "individual-house",
+      "district": "residential",
+      "x": -381,
+      "z": 381,
+      "w": 24,
+      "h": 9,
+      "d": 22,
+      "entrance": [
+        -381,
+        394
+      ],
+      "tier": "residential",
+      "area": 528
+    },
+    {
+      "id": "fac-cypress-house-2",
+      "name": "Cypress Street Residence 16",
+      "source": "facility",
+      "category": "residential",
+      "subType": "individual-house",
+      "district": "residential",
+      "x": -339,
+      "z": 381,
+      "w": 24,
+      "h": 9,
+      "d": 22,
+      "entrance": [
+        -339,
+        394
+      ],
+      "tier": "residential",
+      "area": 528
+    },
+    {
+      "id": "fac-water-treatment-plant",
+      "name": "South Coast Water Treatment Plant",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "water-treatment",
+      "district": "residential",
+      "x": -480,
+      "z": 339,
+      "w": 76,
+      "h": 10,
+      "d": 34,
+      "entrance": [
+        -480,
+        320
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 2584
+    },
+    {
+      "id": "fac-serenity-cemetery",
+      "name": "West Coast Serenity Cemetery",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "cemetery",
+      "district": "residential",
+      "x": -480,
+      "z": 381,
+      "w": 76,
+      "h": 8,
+      "d": 34,
+      "entrance": [
+        -480,
+        400
+      ],
+      "tier": "major",
+      "area": 2584
+    },
+    {
+      "id": "fac-ocean-drive-resort",
+      "name": "Ocean Drive Luxury Beach Resort",
+      "source": "facility",
+      "category": "accommodation",
+      "subType": "resort",
+      "district": "waterfront",
+      "x": -480,
+      "z": 472,
+      "w": 72,
+      "h": 22,
+      "d": 46,
+      "entrance": [
+        -480,
+        447
+      ],
+      "tier": "major",
+      "area": 3312
+    },
+    {
+      "id": "fac-oceanfront-ev",
+      "name": "Oceanfront EV & Fuel Plaza",
+      "source": "facility",
+      "category": "automotive",
+      "subType": "ev-charging",
+      "district": "waterfront",
+      "x": -381,
+      "z": 462,
+      "w": 32,
+      "h": 8,
+      "d": 20,
+      "entrance": [
+        -381,
+        450
+      ],
+      "tier": "public-facility",
+      "area": 640
+    },
+    {
+      "id": "fac-ocean-sunset-viewpoint",
+      "name": "Bayview Sunset Lookout Point",
+      "source": "facility",
+      "category": "tourism",
+      "subType": "viewpoint",
+      "district": "waterfront",
+      "x": -381,
+      "z": 484,
+      "w": 32,
+      "h": 7,
+      "d": 16,
+      "entrance": [
+        -381,
+        494
+      ],
+      "tier": "public-facility",
+      "area": 512
+    },
+    {
+      "id": "fac-causeway-taxi-stand",
+      "name": "Causeway Promenade Taxi Stand",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "taxi-stand",
+      "district": "waterfront",
+      "x": -339,
+      "z": 472,
+      "w": 32,
+      "h": 6,
+      "d": 42,
+      "entrance": [
+        -339,
+        449
+      ],
+      "tier": "public-facility",
+      "area": 1344
+    },
+    {
+      "id": "fac-boardwalk-grand-hotel",
+      "name": "Boardwalk Oceanfront Grand Hotel",
+      "source": "facility",
+      "category": "accommodation",
+      "subType": "hotel",
+      "district": "waterfront",
+      "x": 0,
+      "z": 472,
+      "w": 64,
+      "h": 46,
+      "d": 44,
+      "entrance": [
+        0,
+        448
+      ],
+      "tier": "major",
+      "area": 2816
+    },
+    {
+      "id": "fac-marina-convention",
+      "name": "Marina Convention & Expo Centre",
+      "source": "facility",
+      "category": "entertainment",
+      "subType": "convention-centre",
+      "district": "waterfront",
+      "x": 102,
+      "z": 472,
+      "w": 32,
+      "h": 22,
+      "d": 44,
+      "entrance": [
+        102,
+        448
+      ],
+      "tier": "medium",
+      "area": 1408
+    },
+    {
+      "id": "fac-harbor-event-venue",
+      "name": "Harborfront Gala Event Venue",
+      "source": "facility",
+      "category": "entertainment",
+      "subType": "event-venue",
+      "district": "waterfront",
+      "x": 138,
+      "z": 472,
+      "w": 32,
+      "h": 18,
+      "d": 44,
+      "entrance": [
+        138,
+        448
+      ],
+      "tier": "medium",
+      "area": 1408
+    },
+    {
+      "id": "fac-east-beach-resort",
+      "name": "East Beach Coastal Resort & Spa",
+      "source": "facility",
+      "category": "accommodation",
+      "subType": "resort",
+      "district": "waterfront",
+      "x": 360,
+      "z": 472,
+      "w": 68,
+      "h": 20,
+      "d": 46,
+      "entrance": [
+        360,
+        447
+      ],
+      "tier": "major",
+      "area": 3128
+    },
+    {
+      "id": "fac-east-pier-attraction",
+      "name": "Boardwalk Coastal Aquarium & Tower",
+      "source": "facility",
+      "category": "tourism",
+      "subType": "tourist-attraction",
+      "district": "waterfront",
+      "x": 469,
+      "z": 472,
+      "w": 20,
+      "h": 22,
+      "d": 34,
+      "entrance": [
+        469,
+        453
+      ],
+      "tier": "medium",
+      "area": 680
+    },
+    {
+      "id": "fac-east-pier-villa",
+      "name": "East Pier Oceanfront Villa",
+      "source": "facility",
+      "category": "residential",
+      "subType": "villa",
+      "district": "waterfront",
+      "x": 492,
+      "z": 472,
+      "w": 20,
+      "h": 12,
+      "d": 34,
+      "entrance": [
+        492,
+        453
+      ],
+      "tier": "residential",
+      "area": 680
+    },
+    {
+      "id": "fac-bayview-island-villa",
+      "name": "Bayview Key Emerald Villa",
+      "source": "facility",
+      "category": "residential",
+      "subType": "villa",
+      "district": "waterfront",
+      "x": -338,
+      "z": 814,
+      "w": 24,
+      "h": 11,
+      "d": 22,
+      "entrance": [
+        -324,
+        814
+      ],
+      "tier": "residential",
+      "area": 528
+    },
+    {
+      "id": "fac-bayview-island-resort",
+      "name": "Bayview Key Island Resort",
+      "source": "facility",
+      "category": "accommodation",
+      "subType": "resort",
+      "district": "waterfront",
+      "x": -260,
+      "z": 814,
+      "w": 28,
+      "h": 15,
+      "d": 26,
+      "entrance": [
+        -276,
+        814
+      ],
+      "tier": "medium",
+      "area": 728
+    },
+    {
+      "id": "fac-harbor-factory",
+      "name": "Harbor Heavy Manufacturing Factory",
+      "source": "facility",
+      "category": "business-industry",
+      "subType": "factory",
+      "district": "industrial",
+      "x": 360,
+      "z": -360,
+      "w": 72,
+      "h": 18,
+      "d": 64,
+      "entrance": [
+        360,
+        -326
+      ],
+      "tier": "major",
+      "area": 4608
+    },
+    {
+      "id": "fac-waste-management",
+      "name": "Sector 01 Waste Management & Recycling",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "waste-management",
+      "district": "industrial",
+      "x": 480,
+      "z": -360,
+      "w": 72,
+      "h": 14,
+      "d": 62,
+      "entrance": [
+        480,
+        -327
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 4464
+    },
+    {
+      "id": "fac-north-petrol-pump",
+      "name": "North Freight Highway Petrol Pump",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "petrol-pump",
+      "district": "industrial",
+      "x": -141,
+      "z": -360,
+      "w": 32,
+      "h": 8,
+      "d": 62,
+      "entrance": [
+        -159,
+        -360
+      ],
+      "tier": "public-facility",
+      "area": 1984
+    },
+    {
+      "id": "fac-north-car-service",
+      "name": "Foundry Fleet Car & Truck Service",
+      "source": "facility",
+      "category": "automotive",
+      "subType": "car-service",
+      "district": "industrial",
+      "x": -99,
+      "z": -360,
+      "w": 32,
+      "h": 12,
+      "d": 62,
+      "entrance": [
+        -81,
+        -360
+      ],
+      "tier": "major",
+      "area": 1984
+    },
+    {
+      "id": "fac-palmwood-housing-society",
+      "name": "Palmwood Green Housing Society",
+      "source": "facility",
+      "category": "residential",
+      "subType": "housing-society",
+      "district": "suburbs",
+      "x": -240,
+      "z": -360,
+      "w": 74,
+      "h": 18,
+      "d": 68,
+      "entrance": [
+        -240,
+        -324
+      ],
+      "tier": "residential",
+      "area": 5032
+    },
+    {
+      "id": "fac-palmwood-house-1",
+      "name": "Palmwood Villa Homestead A",
+      "source": "facility",
+      "category": "residential",
+      "subType": "individual-house",
+      "district": "suburbs",
+      "x": -501,
+      "z": -381,
+      "w": 22,
+      "h": 9,
+      "d": 20,
+      "entrance": [
+        -501,
+        -393
+      ],
+      "tier": "residential",
+      "area": 440
+    },
+    {
+      "id": "fac-palmwood-house-2",
+      "name": "Palmwood Villa Homestead B",
+      "source": "facility",
+      "category": "residential",
+      "subType": "individual-house",
+      "district": "suburbs",
+      "x": -459,
+      "z": -381,
+      "w": 22,
+      "h": 9,
+      "d": 20,
+      "entrance": [
+        -459,
+        -393
+      ],
+      "tier": "residential",
+      "area": 440
+    },
+    {
+      "id": "fac-palmwood-house-3",
+      "name": "Palmwood Villa Homestead C",
+      "source": "facility",
+      "category": "residential",
+      "subType": "individual-house",
+      "district": "suburbs",
+      "x": -501,
+      "z": -339,
+      "w": 22,
+      "h": 9,
+      "d": 20,
+      "entrance": [
+        -501,
+        -327
+      ],
+      "tier": "residential",
+      "area": 440
+    },
+    {
+      "id": "fac-palmwood-house-4",
+      "name": "Palmwood Villa Homestead D",
+      "source": "facility",
+      "category": "residential",
+      "subType": "individual-house",
+      "district": "suburbs",
+      "x": -459,
+      "z": -339,
+      "w": 22,
+      "h": 9,
+      "d": 20,
+      "entrance": [
+        -459,
+        -327
+      ],
+      "tier": "residential",
+      "area": 440
+    },
+    {
+      "id": "fac-central-plaza-park",
+      "name": "Central Plaza Fountain Park",
+      "source": "facility",
+      "category": "recreation",
+      "subType": "park",
+      "district": "downtown",
+      "x": -120,
+      "z": 120,
+      "w": 76,
+      "h": 6,
+      "d": 76,
+      "entrance": [
+        -80,
+        120
+      ],
+      "tier": "open-space",
+      "area": 5776
+    },
+    {
+      "id": "fac-midtown-botanical-garden",
+      "name": "Midtown Botanical Pond Garden",
+      "source": "facility",
+      "category": "recreation",
+      "subType": "garden",
+      "district": "residential",
+      "x": -360,
+      "z": 120,
+      "w": 76,
+      "h": 6,
+      "d": 76,
+      "entrance": [
+        -320,
+        120
+      ],
+      "tier": "open-space",
+      "area": 5776
+    },
+    {
+      "id": "fac-university-quad-park",
+      "name": "Academic Quad Green Park",
+      "source": "facility",
+      "category": "recreation",
+      "subType": "park",
+      "district": "university",
+      "x": 240,
+      "z": 360,
+      "w": 76,
+      "h": 6,
+      "d": 76,
+      "entrance": [
+        240,
+        320
+      ],
+      "tier": "open-space",
+      "area": 5776
+    },
+    {
+      "id": "fac-palmwood-pond-park",
+      "name": "Palmwood Lakeside Pond Park",
+      "source": "facility",
+      "category": "recreation",
+      "subType": "park",
+      "district": "suburbs",
+      "x": -360,
+      "z": -360,
+      "w": 76,
+      "h": 6,
+      "d": 76,
+      "entrance": [
+        -360,
+        -320
+      ],
+      "tier": "open-space",
+      "area": 5776
+    },
+    {
+      "id": "fac-university-stadium",
+      "name": "Open University Stadium",
+      "source": "facility",
+      "category": "recreation",
+      "subType": "stadium",
+      "district": "university",
+      "x": 360,
+      "z": 240,
+      "w": 76,
+      "h": 16,
+      "d": 76,
+      "entrance": [
+        320,
+        240
+      ],
+      "tier": "major",
+      "area": 5776
+    },
+    {
+      "id": "fac-harbor-warehouse",
+      "name": "Harbor Logistics Warehouse Terminal",
+      "source": "facility",
+      "category": "business-industry",
+      "subType": "warehouse",
+      "district": "industrial",
+      "x": 0,
+      "z": -360,
+      "w": 72,
+      "h": 14,
+      "d": 72,
+      "entrance": [
+        0,
+        -322
+      ],
+      "tier": "major",
+      "area": 5184
+    },
+    {
+      "id": "fac-east-industrial-estate",
+      "name": "East Harbor Industrial Estate",
+      "source": "facility",
+      "category": "business-industry",
+      "subType": "industrial-estate",
+      "district": "industrial",
+      "x": 240,
+      "z": -360,
+      "w": 72,
+      "h": 16,
+      "d": 72,
+      "entrance": [
+        240,
+        -322
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 5184
+    },
+    {
+      "id": "fac-grocery-atm",
+      "name": "City Grocery 24x7 ATM Kiosk",
+      "source": "facility",
+      "category": "business-industry",
+      "subType": "atm",
+      "district": "residential",
+      "x": -262,
+      "z": 151,
+      "w": 8,
+      "h": 4.5,
+      "d": 8,
+      "entrance": [
+        -262,
+        157
+      ],
+      "tier": "public-facility",
+      "area": 64
+    },
+    {
+      "id": "fac-grocery-tea-stall",
+      "name": "Midtown Corner Chai & Tea Stall",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "tea-stall",
+      "district": "residential",
+      "x": -218,
+      "z": 151,
+      "w": 10,
+      "h": 4.2,
+      "d": 8,
+      "entrance": [
+        -218,
+        157
+      ],
+      "tier": "public-facility",
+      "area": 80
+    },
+    {
+      "id": "fac-hospital-pharmacy-kiosk",
+      "name": "Northgate Medical Pharmacy",
+      "source": "facility",
+      "category": "healthcare",
+      "subType": "pharmacy",
+      "district": "suburbs",
+      "x": -502,
+      "z": -449,
+      "w": 18,
+      "h": 7,
+      "d": 14,
+      "entrance": [
+        -502,
+        -440
+      ],
+      "tier": "small",
+      "area": 252
+    },
+    {
+      "id": "fac-hospital-juice-shop",
+      "name": "FreshPress Citrus Juice Shop",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "juice-shop",
+      "district": "suburbs",
+      "x": -458,
+      "z": -449,
+      "w": 10,
+      "h": 4.2,
+      "d": 8,
+      "entrance": [
+        -458,
+        -443
+      ],
+      "tier": "public-facility",
+      "area": 80
+    },
+    {
+      "id": "fac-police-public-toilet",
+      "name": "North Civic Public Toilet",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "public-toilet",
+      "district": "suburbs",
+      "x": -382,
+      "z": -449,
+      "w": 12,
+      "h": 4.5,
+      "d": 8,
+      "entrance": [
+        -382,
+        -443
+      ],
+      "tier": "public-facility",
+      "area": 96
+    },
+    {
+      "id": "fac-police-street-shop",
+      "name": "Stationery & Street Shop",
+      "source": "facility",
+      "category": "commercial",
+      "subType": "street-shop",
+      "district": "suburbs",
+      "x": -338,
+      "z": -449,
+      "w": 10,
+      "h": 4.2,
+      "d": 8,
+      "entrance": [
+        -338,
+        -443
+      ],
+      "tier": "public-facility",
+      "area": 80
+    },
+    {
+      "id": "fac-fire-street-food",
+      "name": "Harbor Line Street-Food Plaza",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "street-food",
+      "district": "industrial",
+      "x": -142,
+      "z": -449,
+      "w": 14,
+      "h": 4.5,
+      "d": 10,
+      "entrance": [
+        -142,
+        -442
+      ],
+      "tier": "public-facility",
+      "area": 140
+    },
+    {
+      "id": "fac-cafe-juice-bar",
+      "name": "Foundry Tropical Juice Bar",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "juice-shop",
+      "district": "industrial",
+      "x": -22,
+      "z": -449,
+      "w": 10,
+      "h": 4.2,
+      "d": 8,
+      "entrance": [
+        -22,
+        -443
+      ],
+      "tier": "public-facility",
+      "area": 80
+    },
+    {
+      "id": "fac-cafe-tea-stall",
+      "name": "Harbor Line Tea Stall",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "tea-stall",
+      "district": "industrial",
+      "x": 22,
+      "z": -449,
+      "w": 10,
+      "h": 4.2,
+      "d": 8,
+      "entrance": [
+        22,
+        -443
+      ],
+      "tier": "public-facility",
+      "area": 80
+    },
+    {
+      "id": "fac-mall-atm",
+      "name": "Riverside Mall ATM Booth",
+      "source": "facility",
+      "category": "business-industry",
+      "subType": "atm",
+      "district": "industrial",
+      "x": 98,
+      "z": -449,
+      "w": 8,
+      "h": 4.5,
+      "d": 8,
+      "entrance": [
+        98,
+        -443
+      ],
+      "tier": "public-facility",
+      "area": 64
+    },
+    {
+      "id": "fac-mall-street-food",
+      "name": "Riverside Chaat & Grill Cart",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "street-food",
+      "district": "industrial",
+      "x": 142,
+      "z": -449,
+      "w": 12,
+      "h": 4.4,
+      "d": 9,
+      "entrance": [
+        142,
+        -442.5
+      ],
+      "tier": "public-facility",
+      "area": 108
+    },
+    {
+      "id": "fac-school-bus-stop",
+      "name": "Maple Street School Bus Stop",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "bus-stop",
+      "district": "industrial",
+      "x": 240,
+      "z": -449,
+      "w": 14,
+      "h": 4.2,
+      "d": 6,
+      "entrance": [
+        240,
+        -444
+      ],
+      "tier": "public-facility",
+      "area": 84
+    },
+    {
+      "id": "fac-bank-atm-hub",
+      "name": "First Civic 24x7 ATM Center",
+      "source": "facility",
+      "category": "business-industry",
+      "subType": "atm",
+      "district": "suburbs",
+      "x": -382,
+      "z": -209,
+      "w": 8,
+      "h": 4.5,
+      "d": 8,
+      "entrance": [
+        -382,
+        -203
+      ],
+      "tier": "public-facility",
+      "area": 64
+    },
+    {
+      "id": "fac-park-public-toilet",
+      "name": "Lakeside Park Public Toilet",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "public-toilet",
+      "district": "industrial",
+      "x": -142,
+      "z": -209,
+      "w": 12,
+      "h": 4.5,
+      "d": 8,
+      "entrance": [
+        -142,
+        -203
+      ],
+      "tier": "public-facility",
+      "area": 96
+    },
+    {
+      "id": "fac-park-tea-stall",
+      "name": "Lakeside Chai & Snacks Stall",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "tea-stall",
+      "district": "industrial",
+      "x": -98,
+      "z": -209,
+      "w": 10,
+      "h": 4.2,
+      "d": 8,
+      "entrance": [
+        -98,
+        -203
+      ],
+      "tier": "public-facility",
+      "area": 80
+    },
+    {
+      "id": "fac-bus-auto-stand",
+      "name": "Central Terminal Auto Stand",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "auto-stand",
+      "district": "industrial",
+      "x": -22,
+      "z": -209,
+      "w": 18,
+      "h": 5,
+      "d": 12,
+      "entrance": [
+        -22,
+        -201
+      ],
+      "tier": "public-facility",
+      "area": 216
+    },
+    {
+      "id": "fac-bus-taxi-stand",
+      "name": "Central Terminal Taxi Stand",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "taxi-stand",
+      "district": "industrial",
+      "x": 22,
+      "z": -209,
+      "w": 18,
+      "h": 5,
+      "d": 12,
+      "entrance": [
+        22,
+        -201
+      ],
+      "tier": "public-facility",
+      "area": 216
+    },
+    {
+      "id": "fac-rail-platform-yard",
+      "name": "Union Rail Station Platforms & Tracks",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "railway-station",
+      "district": "industrial",
+      "x": 120,
+      "z": -209,
+      "w": 66,
+      "h": 7.5,
+      "d": 16,
+      "entrance": [
+        120,
+        -199
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 1056
+    },
+    {
+      "id": "fac-eclipse-vip-plaza",
+      "name": "Eclipse VIP Lounge & Valet",
+      "source": "facility",
+      "category": "entertainment",
+      "subType": "club",
+      "district": "industrial",
+      "x": 240,
+      "z": -209,
+      "w": 58,
+      "h": 9,
+      "d": 16,
+      "entrance": [
+        240,
+        -199
+      ],
+      "tier": "medium",
+      "area": 928
+    },
+    {
+      "id": "fac-parking-street-shop",
+      "name": "Market Street Convenience Kiosk",
+      "source": "facility",
+      "category": "commercial",
+      "subType": "street-shop",
+      "district": "industrial",
+      "x": 360,
+      "z": -209,
+      "w": 12,
+      "h": 4.5,
+      "d": 8,
+      "entrance": [
+        360,
+        -203
+      ],
+      "tier": "public-facility",
+      "area": 96
+    },
+    {
+      "id": "fac-civic-disaster-centre",
+      "name": "Palmwood Disaster Management Centre",
+      "source": "facility",
+      "category": "emergency",
+      "subType": "disaster-management",
+      "district": "suburbs",
+      "x": -262,
+      "z": -449,
+      "w": 18,
+      "h": 9,
+      "d": 14,
+      "entrance": [
+        -262,
+        -440
+      ],
+      "tier": "small",
+      "area": 252
+    },
+    {
+      "id": "fac-meridian-blood-bank",
+      "name": "Northside Red Cross Blood Bank",
+      "source": "facility",
+      "category": "healthcare",
+      "subType": "blood-bank",
+      "district": "suburbs",
+      "x": -218,
+      "z": -449,
+      "w": 18,
+      "h": 8,
+      "d": 14,
+      "entrance": [
+        -218,
+        -440
+      ],
+      "tier": "small",
+      "area": 252
+    },
+    {
+      "id": "fac-north-courier-office",
+      "name": "BlueDart Express Courier Office",
+      "source": "facility",
+      "category": "other-services",
+      "subType": "courier-office",
+      "district": "industrial",
+      "x": -98,
+      "z": -449,
+      "w": 16,
+      "h": 7,
+      "d": 12,
+      "entrance": [
+        -98,
+        -441
+      ],
+      "tier": "small",
+      "area": 192
+    },
+    {
+      "id": "fac-maple-preschool",
+      "name": "Little Oaks Preschool & Montessori",
+      "source": "facility",
+      "category": "education",
+      "subType": "preschool",
+      "district": "industrial",
+      "x": 215,
+      "z": -449,
+      "w": 18,
+      "h": 7,
+      "d": 14,
+      "entrance": [
+        215,
+        -440
+      ],
+      "tier": "small",
+      "area": 252
+    },
+    {
+      "id": "fac-maple-pet-shop",
+      "name": "Paws & Claws Pet Shop",
+      "source": "facility",
+      "category": "other-services",
+      "subType": "pet-shop",
+      "district": "industrial",
+      "x": 265,
+      "z": -449,
+      "w": 16,
+      "h": 6,
+      "d": 12,
+      "entrance": [
+        265,
+        -441
+      ],
+      "tier": "small",
+      "area": 192
+    },
+    {
+      "id": "fac-oakwood-laundry",
+      "name": "Sparkle Dryclean & Laundry",
+      "source": "facility",
+      "category": "other-services",
+      "subType": "laundry",
+      "district": "industrial",
+      "x": 338,
+      "z": -449,
+      "w": 16,
+      "h": 6,
+      "d": 12,
+      "entrance": [
+        338,
+        -441
+      ],
+      "tier": "small",
+      "area": 192
+    },
+    {
+      "id": "fac-oakwood-salon",
+      "name": "Studio Luxe Hair & Beauty Salon",
+      "source": "facility",
+      "category": "other-services",
+      "subType": "salon",
+      "district": "industrial",
+      "x": 382,
+      "z": -449,
+      "w": 16,
+      "h": 6.5,
+      "d": 12,
+      "entrance": [
+        382,
+        -441
+      ],
+      "tier": "small",
+      "area": 192
+    },
+    {
+      "id": "fac-coastview-spa",
+      "name": "Serenity Wellness & Ayurveda Spa",
+      "source": "facility",
+      "category": "other-services",
+      "subType": "spa",
+      "district": "industrial",
+      "x": 458,
+      "z": -449,
+      "w": 18,
+      "h": 7,
+      "d": 12,
+      "entrance": [
+        458,
+        -441
+      ],
+      "tier": "small",
+      "area": 216
+    },
+    {
+      "id": "fac-harbor-lodge",
+      "name": "Harbor Breeze Travellers Lodge",
+      "source": "facility",
+      "category": "accommodation",
+      "subType": "lodge",
+      "district": "industrial",
+      "x": 502,
+      "z": -449,
+      "w": 18,
+      "h": 11,
+      "d": 14,
+      "entrance": [
+        502,
+        -440
+      ],
+      "tier": "small",
+      "area": 252
+    },
+    {
+      "id": "fac-palmwood-guest-house",
+      "name": "Palmwood Maple Guest House",
+      "source": "facility",
+      "category": "accommodation",
+      "subType": "guest-house",
+      "district": "suburbs",
+      "x": -502,
+      "z": -209,
+      "w": 18,
+      "h": 9,
+      "d": 14,
+      "entrance": [
+        -502,
+        -200
+      ],
+      "tier": "small",
+      "area": 252
+    },
+    {
+      "id": "fac-founders-monument",
+      "name": "City Founders Heritage Monument",
+      "source": "facility",
+      "category": "tourism",
+      "subType": "monument",
+      "district": "suburbs",
+      "x": -458,
+      "z": -209,
+      "w": 16,
+      "h": 16,
+      "d": 14,
+      "entrance": [
+        -458,
+        -200
+      ],
+      "tier": "public-facility",
+      "area": 224
+    },
+    {
+      "id": "fac-palmwood-garage",
+      "name": "Westside Wrench Auto Garage",
+      "source": "facility",
+      "category": "automotive",
+      "subType": "garage",
+      "district": "suburbs",
+      "x": -338,
+      "z": -209,
+      "w": 16,
+      "h": 7,
+      "d": 12,
+      "entrance": [
+        -338,
+        -201
+      ],
+      "tier": "small",
+      "area": 192
+    },
+    {
+      "id": "fac-hwy1-car-wash",
+      "name": "HydroJet Automatic Car Wash",
+      "source": "facility",
+      "category": "automotive",
+      "subType": "car-wash",
+      "district": "suburbs",
+      "x": -262,
+      "z": -209,
+      "w": 18,
+      "h": 6.5,
+      "d": 14,
+      "entrance": [
+        -262,
+        -200
+      ],
+      "tier": "small",
+      "area": 252
+    },
+    {
+      "id": "fac-hwy1-bike-showroom",
+      "name": "Apex Moto & Superbike Showroom",
+      "source": "facility",
+      "category": "automotive",
+      "subType": "bike-showroom",
+      "district": "suburbs",
+      "x": -218,
+      "z": -209,
+      "w": 18,
+      "h": 8.5,
+      "d": 14,
+      "entrance": [
+        -218,
+        -200
+      ],
+      "tier": "small",
+      "area": 252
+    },
+    {
+      "id": "fac-harbor-car-showroom",
+      "name": "Meridian Motors Car Showroom",
+      "source": "facility",
+      "category": "automotive",
+      "subType": "car-showroom",
+      "district": "industrial",
+      "x": 334,
+      "z": -209,
+      "w": 22,
+      "h": 9.5,
+      "d": 14,
+      "entrance": [
+        334,
+        -200
+      ],
+      "tier": "small",
+      "area": 308
+    },
+    {
+      "id": "fac-royal-palm-hotel-dining",
+      "name": "Royal Palm Hotel & Kitchen",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "restaurant",
+      "district": "industrial",
+      "x": 386,
+      "z": -209,
+      "w": 18,
+      "h": 7.5,
+      "d": 12,
+      "entrance": [
+        386,
+        -201
+      ],
+      "tier": "small",
+      "area": 216
+    },
+    {
+      "id": "fac-palmwood-street",
+      "name": "Palmwood Crest Residential Street",
+      "source": "facility",
+      "category": "residential",
+      "subType": "residential-street",
+      "district": "suburbs",
+      "x": -480,
+      "z": -360,
+      "w": 6,
+      "h": 4,
+      "d": 6,
+      "entrance": [
+        -480,
+        -355
+      ],
+      "tier": "small",
+      "area": 36
+    },
+    {
+      "id": "fac-freecity-drift-circuit",
+      "name": "FreeCity Drift Raceway",
+      "source": "facility",
+      "category": "recreation",
+      "subType": "race-track",
+      "district": "technology",
+      "x": 695,
+      "z": 30,
+      "w": 140,
+      "h": 12,
+      "d": 280,
+      "entrance": [
+        623,
+        30
+      ],
+      "tier": "major",
+      "area": 39200
+    },
+    {
+      "id": "fac-freecity-intl-airport",
+      "name": "FreeCity International Mega-Airport",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "airport",
+      "district": "residential",
+      "x": -955,
+      "z": -60,
+      "w": 390,
+      "h": 64,
+      "d": 760,
+      "entrance": [
+        -674,
+        -60
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 296400
+    },
+    {
+      "id": "fac-grand-meridian-dining",
+      "name": "The Grand Meridian Fine Dining",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "restaurant",
+      "district": "downtown",
+      "x": -160,
+      "z": -135,
+      "w": 20,
+      "h": 10,
+      "d": 14,
+      "entrance": [
+        -160,
+        -126
+      ],
+      "tier": "small",
+      "area": 280
+    },
+    {
+      "id": "fac-royal-spice-palace",
+      "name": "Royal Spice Palace",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "restaurant",
+      "district": "downtown",
+      "x": -160,
+      "z": -95,
+      "w": 20,
+      "h": 9,
+      "d": 14,
+      "entrance": [
+        -160,
+        -86
+      ],
+      "tier": "small",
+      "area": 280
+    },
+    {
+      "id": "fac-seoul-korean-bbq",
+      "name": "Seoul Street Korean BBQ",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "restaurant",
+      "district": "downtown",
+      "x": -125,
+      "z": -80,
+      "w": 20,
+      "h": 9,
+      "d": 14,
+      "entrance": [
+        -125,
+        -71
+      ],
+      "tier": "small",
+      "area": 280
+    },
+    {
+      "id": "fac-imperial-buffet-house",
+      "name": "The Imperial Buffet House",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "restaurant",
+      "district": "downtown",
+      "x": -85,
+      "z": -80,
+      "w": 20,
+      "h": 10,
+      "d": 14,
+      "entrance": [
+        -85,
+        -71
+      ],
+      "tier": "small",
+      "area": 280
+    },
+    {
+      "id": "fac-sakura-japanese",
+      "name": "Sakura Japanese Kitchen",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "restaurant",
+      "district": "waterfront",
+      "x": -240,
+      "z": 440,
+      "w": 20,
+      "h": 8,
+      "d": 14,
+      "entrance": [
+        -240,
+        449
+      ],
+      "tier": "small",
+      "area": 280
+    },
+    {
+      "id": "fac-bella-italia",
+      "name": "Bella Italia Trattoria",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "restaurant",
+      "district": "waterfront",
+      "x": -160,
+      "z": 440,
+      "w": 18,
+      "h": 8,
+      "d": 14,
+      "entrance": [
+        -160,
+        449
+      ],
+      "tier": "small",
+      "area": 252
+    },
+    {
+      "id": "fac-skyline-rooftop",
+      "name": "Skyline Rooftop Restaurant",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "restaurant",
+      "district": "waterfront",
+      "x": 200,
+      "z": 440,
+      "w": 20,
+      "h": 22,
+      "d": 14,
+      "entrance": [
+        200,
+        449
+      ],
+      "tier": "small",
+      "area": 280
+    },
+    {
+      "id": "fac-ocean-pearl-seafood",
+      "name": "Ocean Pearl Seafood House",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "restaurant",
+      "district": "waterfront",
+      "x": 240,
+      "z": 440,
+      "w": 18,
+      "h": 8,
+      "d": 14,
+      "entrance": [
+        240,
+        449
+      ],
+      "tier": "small",
+      "area": 252
+    },
+    {
+      "id": "fac-harbor-floating-restaurant",
+      "name": "Harbor Floating Restaurant",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "restaurant",
+      "district": "waterfront",
+      "x": -280,
+      "z": 480,
+      "w": 20,
+      "h": 7,
+      "d": 14,
+      "entrance": [
+        -280,
+        489
+      ],
+      "tier": "small",
+      "area": 280
+    },
+    {
+      "id": "fac-route-66-diner",
+      "name": "Route 66 American Diner",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "restaurant",
+      "district": "entertainment",
+      "x": 80,
+      "z": 200,
+      "w": 18,
+      "h": 7,
+      "d": 13,
+      "entrance": [
+        80,
+        208.5
+      ],
+      "tier": "small",
+      "area": 234
+    },
+    {
+      "id": "fac-madras-heritage-meals",
+      "name": "Madras Heritage Meals",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "restaurant",
+      "district": "residential",
+      "x": -240,
+      "z": 155,
+      "w": 18,
+      "h": 7,
+      "d": 13,
+      "entrance": [
+        -240,
+        163.5
+      ],
+      "tier": "small",
+      "area": 234
+    },
+    {
+      "id": "fac-sugarcraft-atelier",
+      "name": "SugarCraft Dessert Atelier",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "bakery",
+      "district": "downtown",
+      "x": -80,
+      "z": -105,
+      "w": 16,
+      "h": 7,
+      "d": 12,
+      "entrance": [
+        -80,
+        -97
+      ],
+      "tier": "small",
+      "area": 192
+    },
+    {
+      "id": "fac-greenfork-vegetarian",
+      "name": "GreenFork Vegetarian Kitchen",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "restaurant",
+      "district": "suburbs",
+      "x": -360,
+      "z": -440,
+      "w": 18,
+      "h": 7,
+      "d": 13,
+      "entrance": [
+        -360,
+        -431.5
+      ],
+      "tier": "small",
+      "area": 234
+    },
+    {
+      "id": "fac-neon-street-food-market",
+      "name": "Neon Street Food Market",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "food-court",
+      "district": "waterfront",
+      "x": -200,
+      "z": 440,
+      "w": 22,
+      "h": 8,
+      "d": 16,
+      "entrance": [
+        -200,
+        450
+      ],
+      "tier": "small",
+      "area": 352
+    },
+    {
+      "id": "fac-blackstone-roastery",
+      "name": "Blackstone Coffee Roastery",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "cafe",
+      "district": "waterfront",
+      "x": -280,
+      "z": 440,
+      "w": 16,
+      "h": 7,
+      "d": 12,
+      "entrance": [
+        -280,
+        448
+      ],
+      "tier": "small",
+      "area": 192
+    },
+    {
+      "id": "fac-waffle-pancake-corner",
+      "name": "Waffle & Pancake Corner",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "cafe",
+      "district": "technology",
+      "x": 560,
+      "z": 155,
+      "w": 12,
+      "h": 6,
+      "d": 10,
+      "entrance": [
+        560,
+        162
+      ],
+      "tier": "small",
+      "area": 120
+    },
+    {
+      "id": "fac-mumbai-street-food",
+      "name": "Mumbai Street Food Junction",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "street-food",
+      "district": "entertainment",
+      "x": 80,
+      "z": 280,
+      "w": 12,
+      "h": 6,
+      "d": 10,
+      "entrance": [
+        80,
+        287
+      ],
+      "tier": "public-facility",
+      "area": 120
+    },
+    {
+      "id": "fac-taco-street-kitchen",
+      "name": "Taco Bell Street Kitchen",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "fast-food",
+      "district": "technology",
+      "x": 560,
+      "z": -80,
+      "w": 12,
+      "h": 6,
+      "d": 10,
+      "entrance": [
+        560,
+        -73
+      ],
+      "tier": "small",
+      "area": 120
+    },
+    {
+      "id": "fac-dumpling-house",
+      "name": "The Dumpling House",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "restaurant",
+      "district": "entertainment",
+      "x": -200,
+      "z": 200,
+      "w": 13,
+      "h": 6.5,
+      "d": 10,
+      "entrance": [
+        -200,
+        207
+      ],
+      "tier": "small",
+      "area": 130
+    },
+    {
+      "id": "fac-fresh-farm-salad",
+      "name": "Fresh Farm Salad Bar",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "juice-shop",
+      "district": "university",
+      "x": 560,
+      "z": 200,
+      "w": 11,
+      "h": 5.5,
+      "d": 10,
+      "entrance": [
+        560,
+        207
+      ],
+      "tier": "public-facility",
+      "area": 110
+    },
+    {
+      "id": "fac-coastal-coconut-kitchen",
+      "name": "Coastal Coconut Kitchen",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "restaurant",
+      "district": "waterfront",
+      "x": -120,
+      "z": 440,
+      "w": 14,
+      "h": 6.5,
+      "d": 10,
+      "entrance": [
+        -120,
+        447
+      ],
+      "tier": "small",
+      "area": 140
+    },
+    {
+      "id": "fac-midnight-biryani",
+      "name": "Midnight Biryani Express",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "fast-food",
+      "district": "technology",
+      "x": 560,
+      "z": 0,
+      "w": 12,
+      "h": 6,
+      "d": 10,
+      "entrance": [
+        560,
+        7
+      ],
+      "tier": "small",
+      "area": 120
+    },
+    {
+      "id": "fac-old-town-sweet-shop",
+      "name": "Old Town Sweet Shop",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "bakery",
+      "district": "industrial",
+      "x": 0,
+      "z": -440,
+      "w": 12,
+      "h": 6,
+      "d": 10,
+      "entrance": [
+        0,
+        -433
+      ],
+      "tier": "small",
+      "area": 120
+    },
+    {
+      "id": "fac-creambell-ice-cream",
+      "name": "CreamBell Ice Cream Parlour",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "cafe",
+      "district": "industrial",
+      "x": 120,
+      "z": -440,
+      "w": 12,
+      "h": 6,
+      "d": 10,
+      "entrance": [
+        120,
+        -433
+      ],
+      "tier": "small",
+      "area": 120
+    },
+    {
+      "id": "fac-breakfast-club",
+      "name": "The Breakfast Club",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "cafe",
+      "district": "residential",
+      "x": -560,
+      "z": 80,
+      "w": 12,
+      "h": 6,
+      "d": 10,
+      "entrance": [
+        -560,
+        87
+      ],
+      "tier": "small",
+      "area": 120
+    },
+    {
+      "id": "fac-lakeside-barbecue",
+      "name": "Lakeside Barbecue Garden",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "restaurant",
+      "district": "downtown",
+      "x": -80,
+      "z": -150,
+      "w": 16,
+      "h": 6.5,
+      "d": 12,
+      "entrance": [
+        -80,
+        -142
+      ],
+      "tier": "small",
+      "area": 192
+    },
+    {
+      "id": "fac-express-sandwich-wraps",
+      "name": "Express Sandwich & Wraps",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "fast-food",
+      "district": "technology",
+      "x": 560,
+      "z": 80,
+      "w": 11,
+      "h": 5.5,
+      "d": 10,
+      "entrance": [
+        560,
+        87
+      ],
+      "tier": "small",
+      "area": 110
+    },
+    {
+      "id": "fac-juice-factory",
+      "name": "The Juice Factory",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "juice-shop",
+      "district": "university",
+      "x": 560,
+      "z": 250,
+      "w": 11,
+      "h": 5.5,
+      "d": 10,
+      "entrance": [
+        560,
+        257
+      ],
+      "tier": "public-facility",
+      "area": 110
+    },
+    {
+      "id": "fac-harbor-fish-chips",
+      "name": "Harbor Fish & Chips",
+      "source": "facility",
+      "category": "food-hospitality",
+      "subType": "fast-food",
+      "district": "waterfront",
+      "x": -80,
+      "z": 440,
+      "w": 11,
+      "h": 5.5,
+      "d": 10,
+      "entrance": [
+        -80,
+        447
+      ],
+      "tier": "small",
+      "area": 110
+    },
+    {
+      "id": "fac-central-market-meat",
+      "name": "Central Market Meat & Seafood Shop",
+      "source": "facility",
+      "category": "commercial",
+      "subType": "grocery-shop",
+      "district": "industrial",
+      "x": 197,
+      "z": -337,
+      "w": 13,
+      "h": 6,
+      "d": 10,
+      "entrance": [
+        197,
+        -330
+      ],
+      "tier": "small",
+      "area": 130
+    },
+    {
+      "id": "fac-airport-terminal-2",
+      "name": "FreeCity International Airport Terminal 2",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "airport",
+      "district": "residential",
+      "x": -714,
+      "z": 326,
+      "w": 66,
+      "h": 20,
+      "d": 64,
+      "entrance": [
+        -679,
+        326
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 4224
+    },
+    {
+      "id": "fac-meridian-rail-junction",
+      "name": "Meridian Central Railway Junction",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "railway-station",
+      "district": "industrial",
+      "x": 150,
+      "z": -320,
+      "w": 30,
+      "h": 12,
+      "d": 18,
+      "entrance": [
+        150,
+        -309
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 540
+    },
+    {
+      "id": "fac-metro-interchange",
+      "name": "FreeCity Train Interchange",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "railway-station",
+      "district": "downtown",
+      "x": -153,
+      "z": -156,
+      "w": 24,
+      "h": 9,
+      "d": 18,
+      "entrance": [
+        -153,
+        -145
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 432
+    },
+    {
+      "id": "fac-intl-ferry-terminal",
+      "name": "FreeCity International Ferry Terminal",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "ferry-terminal",
+      "district": "waterfront",
+      "x": -210,
+      "z": 470,
+      "w": 40,
+      "h": 10,
+      "d": 24,
+      "entrance": [
+        -210,
+        484
+      ],
+      "tier": "medium",
+      "area": 960
+    },
+    {
+      "id": "fac-vehicle-rental-centre",
+      "name": "FreeCity Vehicle Rental Center",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "vehicle-rental",
+      "district": "industrial",
+      "x": 96,
+      "z": -320,
+      "w": 26,
+      "h": 8,
+      "d": 20,
+      "entrance": [
+        96,
+        -308
+      ],
+      "tier": "medium",
+      "area": 520
+    },
+    {
+      "id": "fac-atc-tower",
+      "name": "Airport Air Traffic Control Tower",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "air-traffic-control",
+      "district": "suburbs",
+      "x": -692,
+      "z": -222,
+      "w": 22,
+      "h": 66,
+      "d": 22,
+      "entrance": [
+        -679,
+        -222
+      ],
+      "tier": "major",
+      "area": 484
+    },
+    {
+      "id": "fac-aviation-hangar",
+      "name": "Aviation Maintenance Hangar",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "aircraft-hangar",
+      "district": "suburbs",
+      "x": -725,
+      "z": -482,
+      "w": 66,
+      "h": 22,
+      "d": 44,
+      "entrance": [
+        -690,
+        -482
+      ],
+      "tier": "major",
+      "area": 2904
+    },
+    {
+      "id": "fac-air-cargo-terminal",
+      "name": "Airport Cargo Terminal",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "air-cargo-terminal",
+      "district": "residential",
+      "x": -720,
+      "z": 120,
+      "w": 60,
+      "h": 16,
+      "d": 42,
+      "entrance": [
+        -688,
+        120
+      ],
+      "tier": "major",
+      "area": 2520
+    },
+    {
+      "id": "fac-interstate-bus-complex",
+      "name": "Meridian Interstate Bus Complex",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "interstate-bus-terminal",
+      "district": "entertainment",
+      "x": -269,
+      "z": 281,
+      "w": 30,
+      "h": 9,
+      "d": 20,
+      "entrance": [
+        -269,
+        293
+      ],
+      "tier": "medium",
+      "area": 600
+    },
+    {
+      "id": "fac-luxury-car-rental",
+      "name": "Meridian Luxury Car Rental",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "car-rental",
+      "district": "downtown",
+      "x": -90,
+      "z": 44,
+      "w": 18,
+      "h": 7,
+      "d": 14,
+      "entrance": [
+        -90,
+        53
+      ],
+      "tier": "small",
+      "area": 252
+    },
+    {
+      "id": "fac-motorcycle-rental",
+      "name": "Central Motorcycle Rental Hub",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "motorcycle-rental",
+      "district": "downtown",
+      "x": 34,
+      "z": -45,
+      "w": 16,
+      "h": 6.5,
+      "d": 12,
+      "entrance": [
+        34,
+        -37
+      ],
+      "tier": "small",
+      "area": 192
+    },
+    {
+      "id": "fac-highway-rest-plaza",
+      "name": "Highway Rest & Travel Plaza",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "rest-plaza",
+      "district": "industrial",
+      "x": -153,
+      "z": -401,
+      "w": 30,
+      "h": 8,
+      "d": 20,
+      "entrance": [
+        -136,
+        -401
+      ],
+      "tier": "medium",
+      "area": 600
+    },
+    {
+      "id": "fac-east-harbor-truck-terminal",
+      "name": "East Harbor Truck Terminal",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "truck-terminal",
+      "district": "industrial",
+      "x": 575,
+      "z": -270,
+      "w": 46,
+      "h": 9,
+      "d": 30,
+      "entrance": [
+        550,
+        -270
+      ],
+      "tier": "medium",
+      "area": 1380
+    },
+    {
+      "id": "fac-driving-test-centre",
+      "name": "FreeCity Driving Test Centre",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "driving-test-centre",
+      "district": "industrial",
+      "x": 270,
+      "z": -567,
+      "w": 40,
+      "h": 7,
+      "d": 28,
+      "entrance": [
+        270,
+        -551
+      ],
+      "tier": "medium",
+      "area": 1120
+    },
+    {
+      "id": "fac-inspection-centre",
+      "name": "Central Vehicle Inspection Centre",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "vehicle-inspection",
+      "district": "industrial",
+      "x": 150,
+      "z": -400,
+      "w": 30,
+      "h": 8,
+      "d": 22,
+      "entrance": [
+        150,
+        -387
+      ],
+      "tier": "medium",
+      "area": 660
+    },
+    {
+      "id": "fac-yacht-marina",
+      "name": "Meridian Yacht Marina",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "marina",
+      "district": "waterfront",
+      "x": 270,
+      "z": 470,
+      "w": 34,
+      "h": 8,
+      "d": 20,
+      "entrance": [
+        270,
+        482
+      ],
+      "tier": "medium",
+      "area": 680
+    },
+    {
+      "id": "fac-water-taxi-station",
+      "name": "Harbor Water Taxi Station",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "water-taxi",
+      "district": "waterfront",
+      "x": 80,
+      "z": 505,
+      "w": 22,
+      "h": 6.5,
+      "d": 16,
+      "entrance": [
+        80,
+        515
+      ],
+      "tier": "small",
+      "area": 352
+    },
+    {
+      "id": "fac-metro-ops-depot",
+      "name": "Central Train Operations Depot",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "maintenance-depot",
+      "district": "entertainment",
+      "x": 269,
+      "z": 202,
+      "w": 34,
+      "h": 11,
+      "d": 24,
+      "entrance": [
+        269,
+        216
+      ],
+      "tier": "medium",
+      "area": 816
+    },
+    {
+      "id": "fac-bus-maintenance-depot",
+      "name": "Westside Bus Maintenance Depot",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "bus-depot",
+      "district": "residential",
+      "x": -575,
+      "z": 332,
+      "w": 40,
+      "h": 9,
+      "d": 26,
+      "entrance": [
+        -553,
+        332
+      ],
+      "tier": "medium",
+      "area": 1040
+    },
+    {
+      "id": "fac-expressway-toll-plaza",
+      "name": "FreeCity Expressway Toll Plaza",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "toll-plaza",
+      "district": "suburbs",
+      "x": -480,
+      "z": -200,
+      "w": 24,
+      "h": 6,
+      "d": 16,
+      "entrance": [
+        -466,
+        -200
+      ],
+      "tier": "small",
+      "area": 384
+    },
+    {
+      "id": "fac-airport-ground-ops",
+      "name": "Airport Ground Operations Center",
+      "source": "facility",
+      "category": "transportation",
+      "subType": "airport-ground-ops",
+      "district": "residential",
+      "x": -720,
+      "z": 230,
+      "w": 54,
+      "h": 11,
+      "d": 34,
+      "entrance": [
+        -691,
+        230
+      ],
+      "tier": "major",
+      "area": 1836
+    },
+    {
+      "id": "fac-thermal-power-station",
+      "name": "FreeCity Thermal Power Station",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "power-station",
+      "district": "suburbs",
+      "x": -250,
+      "z": -580,
+      "w": 70,
+      "h": 30,
+      "d": 50,
+      "entrance": [
+        -250,
+        -553
+      ],
+      "tier": "major",
+      "area": 3500
+    },
+    {
+      "id": "fac-meridian-solar-farm",
+      "name": "Meridian Solar Energy Farm",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "solar-farm",
+      "district": "industrial",
+      "x": 366,
+      "z": -581,
+      "w": 80,
+      "h": 6,
+      "d": 60,
+      "entrance": [
+        366,
+        -549
+      ],
+      "tier": "major",
+      "area": 4800
+    },
+    {
+      "id": "fac-city-reservoir-dam",
+      "name": "FreeCity Reservoir & Dam",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "reservoir-dam",
+      "district": "suburbs",
+      "x": -475,
+      "z": -576,
+      "w": 90,
+      "h": 34,
+      "d": 40,
+      "entrance": [
+        -475,
+        -554
+      ],
+      "tier": "major",
+      "area": 3600
+    },
+    {
+      "id": "fac-central-sewage-treatment",
+      "name": "Central Sewage Treatment Facility",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "sewage-plant",
+      "district": "technology",
+      "x": 586,
+      "z": -133,
+      "w": 60,
+      "h": 14,
+      "d": 44,
+      "entrance": [
+        554,
+        -133
+      ],
+      "tier": "major",
+      "area": 2640
+    },
+    {
+      "id": "fac-waste-to-energy",
+      "name": "FreeCity Waste-to-Energy Plant",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "waste-to-energy",
+      "district": "university",
+      "x": 640,
+      "z": 200,
+      "w": 56,
+      "h": 26,
+      "d": 40,
+      "entrance": [
+        610,
+        200
+      ],
+      "tier": "major",
+      "area": 2240
+    },
+    {
+      "id": "fac-municipal-data-center",
+      "name": "Central Municipal Data & Network Center",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "data-center",
+      "district": "technology",
+      "x": 576,
+      "z": 100,
+      "w": 40,
+      "h": 34,
+      "d": 30,
+      "entrance": [
+        554,
+        100
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 1200
+    },
+    {
+      "id": "fac-grid-control-center",
+      "name": "Northside Electricity Grid Control Center",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "electricity-substation",
+      "district": "suburbs",
+      "x": -569,
+      "z": -322,
+      "w": 34,
+      "h": 12,
+      "d": 24,
+      "entrance": [
+        -550,
+        -322
+      ],
+      "tier": "public-facility",
+      "area": 816
+    },
+    {
+      "id": "fac-desalination-plant",
+      "name": "East Harbor Desalination Plant",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "desalination-plant",
+      "district": "waterfront",
+      "x": 383,
+      "z": 510,
+      "w": 50,
+      "h": 16,
+      "d": 26,
+      "entrance": [
+        383,
+        525
+      ],
+      "tier": "medium",
+      "area": 1300
+    },
+    {
+      "id": "fac-water-pumping-station",
+      "name": "Central Water Pumping Station",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "water-treatment",
+      "district": "waterfront",
+      "x": -88,
+      "z": 463,
+      "w": 34,
+      "h": 10,
+      "d": 24,
+      "entrance": [
+        -88,
+        477
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 816
+    },
+    {
+      "id": "fac-solar-charging-park",
+      "name": "Westside Solar Charging Park",
+      "source": "facility",
+      "category": "automotive",
+      "subType": "ev-charging",
+      "district": "industrial",
+      "x": 11,
+      "z": -568,
+      "w": 40,
+      "h": 5,
+      "d": 30,
+      "entrance": [
+        11,
+        -551
+      ],
+      "tier": "public-facility",
+      "area": 1200
+    },
+    {
+      "id": "fac-gas-distribution-depot",
+      "name": "FreeCity Gas Distribution Depot",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "gas-depot",
+      "district": "residential",
+      "x": -573,
+      "z": -101,
+      "w": 40,
+      "h": 10,
+      "d": 28,
+      "entrance": [
+        -551,
+        -101
+      ],
+      "tier": "medium",
+      "area": 1120
+    },
+    {
+      "id": "fac-drainage-pump-house",
+      "name": "Central District Drainage Pump House",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "water-treatment",
+      "district": "entertainment",
+      "x": -272,
+      "z": 201,
+      "w": 30,
+      "h": 8,
+      "d": 22,
+      "entrance": [
+        -272,
+        214
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 660
+    },
+    {
+      "id": "fac-flood-control-station",
+      "name": "Eastside Flood Control Station",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "water-treatment",
+      "district": "university",
+      "x": 572,
+      "z": 350,
+      "w": 40,
+      "h": 10,
+      "d": 26,
+      "entrance": [
+        550,
+        350
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 1040
+    },
+    {
+      "id": "fac-telecom-exchange",
+      "name": "FreeCity Telecommunications Exchange",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "data-center",
+      "district": "entertainment",
+      "x": 142,
+      "z": 202,
+      "w": 30,
+      "h": 18,
+      "d": 24,
+      "entrance": [
+        142,
+        216
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 720
+    },
+    {
+      "id": "fac-civic-maintenance-depot",
+      "name": "North Civic Maintenance Depot",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "maintenance-depot",
+      "district": "residential",
+      "x": -576,
+      "z": 30,
+      "w": 40,
+      "h": 10,
+      "d": 28,
+      "entrance": [
+        -554,
+        30
+      ],
+      "tier": "medium",
+      "area": 1120
+    },
+    {
+      "id": "fac-streetlight-control",
+      "name": "Central Streetlight Control Center",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "electricity-substation",
+      "district": "technology",
+      "x": 344,
+      "z": 41,
+      "w": 26,
+      "h": 9,
+      "d": 20,
+      "entrance": [
+        344,
+        53
+      ],
+      "tier": "public-facility",
+      "area": 520
+    },
+    {
+      "id": "fac-public-toilet-complex",
+      "name": "FreeCity Public Toilet Complex",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "public-toilet",
+      "district": "entertainment",
+      "x": -234,
+      "z": 201,
+      "w": 26,
+      "h": 5,
+      "d": 18,
+      "entrance": [
+        -234,
+        212
+      ],
+      "tier": "public-facility",
+      "area": 468
+    },
+    {
+      "id": "fac-riverside-sanitation",
+      "name": "Riverside Public Sanitation Center",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "public-toilet",
+      "district": "residential",
+      "x": -640,
+      "z": 400,
+      "w": 30,
+      "h": 7,
+      "d": 22,
+      "entrance": [
+        -623,
+        400
+      ],
+      "tier": "public-facility",
+      "area": 660
+    },
+    {
+      "id": "fac-recycling-depot",
+      "name": "Westside Recycling Collection Depot",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "waste-management",
+      "district": "industrial",
+      "x": 448,
+      "z": -204,
+      "w": 36,
+      "h": 9,
+      "d": 26,
+      "entrance": [
+        428,
+        -204
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 936
+    },
+    {
+      "id": "fac-composting-facility",
+      "name": "Central District Composting Facility",
+      "source": "facility",
+      "category": "public-utilities",
+      "subType": "waste-management",
+      "district": "industrial",
+      "x": 640,
+      "z": -450,
+      "w": 40,
+      "h": 10,
+      "d": 30,
+      "entrance": [
+        618,
+        -450
+      ],
+      "tier": "transport-or-industrial-infrastructure",
+      "area": 1200
+    },
+    {
+      "id": "fac-heritage-quarter",
+      "name": "Old Meridian Heritage Quarter",
+      "source": "facility",
+      "category": "tourism",
+      "subType": "heritage-quarter",
+      "district": "waterfront",
+      "x": -115,
+      "z": 497,
+      "w": 50,
+      "h": 12,
+      "d": 36,
+      "entrance": [
+        -115,
+        517
+      ],
+      "tier": "major",
+      "area": 1800
+    },
+    {
+      "id": "fac-royal-botanical-gardens",
+      "name": "FreeCity Royal Botanical Gardens",
+      "source": "facility",
+      "category": "tourism",
+      "subType": "botanical-garden",
+      "district": "waterfront",
+      "x": 250,
+      "z": 503,
+      "w": 80,
+      "h": 9,
+      "d": 40,
+      "entrance": [
+        250,
+        525
+      ],
+      "tier": "major",
+      "area": 3200
+    },
+    {
+      "id": "fac-royal-palace-museum",
+      "name": "Meridian Royal Palace Museum",
+      "source": "facility",
+      "category": "tourism",
+      "subType": "museum",
+      "district": "residential",
+      "x": -579,
+      "z": 127,
+      "w": 60,
+      "h": 22,
+      "d": 40,
+      "entrance": [
+        -547,
+        127
+      ],
+      "tier": "major",
+      "area": 2400
+    },
+    {
+      "id": "fac-golden-bay-promenade",
+      "name": "Golden Bay Coastal Promenade",
+      "source": "facility",
+      "category": "tourism",
+      "subType": "promenade",
+      "district": "waterfront",
+      "x": 134,
+      "z": 511,
+      "w": 70,
+      "h": 6,
+      "d": 24,
+      "entrance": [
+        134,
+        525
+      ],
+      "tier": "major",
+      "area": 1680
+    },
+    {
+      "id": "fac-old-meridian-lighthouse",
+      "name": "Old Meridian Lighthouse",
+      "source": "facility",
+      "category": "tourism",
+      "subType": "lighthouse",
+      "district": "waterfront",
+      "x": -384,
+      "z": 508,
+      "w": 26,
+      "h": 46,
+      "d": 26,
+      "entrance": [
+        -384,
+        523
+      ],
+      "tier": "medium",
+      "area": 676
+    },
+    {
+      "id": "fac-international-art-gallery",
+      "name": "FreeCity International Art Gallery",
+      "source": "facility",
+      "category": "tourism",
+      "subType": "art-gallery",
+      "district": "residential",
+      "x": -574,
+      "z": -24,
+      "w": 40,
+      "h": 14,
+      "d": 28,
+      "entrance": [
+        -552,
+        -24
+      ],
+      "tier": "medium",
+      "area": 1120
+    },
+    {
+      "id": "fac-maritime-history-museum",
+      "name": "FreeCity Maritime History Museum",
+      "source": "facility",
+      "category": "tourism",
+      "subType": "museum",
+      "district": "residential",
+      "x": -576,
+      "z": 382,
+      "w": 40,
+      "h": 16,
+      "d": 30,
+      "entrance": [
+        -554,
+        382
+      ],
+      "tier": "medium",
+      "area": 1200
+    },
+    {
+      "id": "fac-railway-heritage-museum",
+      "name": "Meridian Railway Heritage Museum",
+      "source": "facility",
+      "category": "tourism",
+      "subType": "museum",
+      "district": "industrial",
+      "x": 122,
+      "z": -564,
+      "w": 40,
+      "h": 16,
+      "d": 30,
+      "entrance": [
+        122,
+        -547
+      ],
+      "tier": "medium",
+      "area": 1200
+    },
+    {
+      "id": "fac-aviation-heritage-gallery",
+      "name": "City Aviation Heritage Gallery",
+      "source": "facility",
+      "category": "tourism",
+      "subType": "museum",
+      "district": "residential",
+      "x": -598,
+      "z": 220,
+      "w": 50,
+      "h": 18,
+      "d": 34,
+      "entrance": [
+        -571,
+        220
+      ],
+      "tier": "major",
+      "area": 1700
+    },
+    {
+      "id": "fac-bayview-festival-grounds",
+      "name": "Bayview Beachfront Festival Grounds",
+      "source": "facility",
+      "category": "tourism",
+      "subType": "festival-grounds",
+      "district": "waterfront",
+      "x": 464,
+      "z": 507,
+      "w": 70,
+      "h": 8,
+      "d": 32,
+      "entrance": [
+        464,
+        525
+      ],
+      "tier": "major",
+      "area": 2240
+    },
+    {
+      "id": "fac-cultural-heritage-village",
+      "name": "FreeCity Cultural Heritage Village",
+      "source": "facility",
+      "category": "tourism",
+      "subType": "heritage-site",
+      "district": "residential",
+      "x": -600,
+      "z": 90,
+      "w": 50,
+      "h": 10,
+      "d": 34,
+      "entrance": [
+        -573,
+        90
+      ],
+      "tier": "open-space",
+      "area": 1700
+    },
+    {
+      "id": "fac-old-harbor-fishing-village",
+      "name": "Old Harbor Fishing Village",
+      "source": "facility",
+      "category": "tourism",
+      "subType": "heritage-site",
+      "district": "waterfront",
+      "x": -573,
+      "z": 450,
+      "w": 44,
+      "h": 9,
+      "d": 30,
+      "entrance": [
+        -549,
+        450
+      ],
+      "tier": "open-space",
+      "area": 1320
+    },
+    {
+      "id": "fac-meridian-clock-tower",
+      "name": "Meridian Historical Clock Tower",
+      "source": "facility",
+      "category": "tourism",
+      "subType": "monument",
+      "district": "entertainment",
+      "x": 28,
+      "z": 201,
+      "w": 20,
+      "h": 38,
+      "d": 20,
+      "entrance": [
+        28,
+        213
+      ],
+      "tier": "public-facility",
+      "area": 400
+    },
+    {
+      "id": "fac-memorial-reflection-garden",
+      "name": "FreeCity Memorial & Reflection Garden",
+      "source": "facility",
+      "category": "recreation",
+      "subType": "garden",
+      "district": "waterfront",
+      "x": 219,
+      "z": 465,
+      "w": 44,
+      "h": 6,
+      "d": 30,
+      "entrance": [
+        219,
+        482
+      ],
+      "tier": "open-space",
+      "area": 1320
+    },
+    {
+      "id": "fac-bayview-nature-reserve",
+      "name": "Bayview Island Nature Reserve",
+      "source": "facility",
+      "category": "recreation",
+      "subType": "park",
+      "district": "waterfront",
+      "x": 582,
+      "z": 484,
+      "w": 60,
+      "h": 6,
+      "d": 40,
+      "entrance": [
+        582,
+        506
+      ],
+      "tier": "open-space",
+      "area": 2400
+    },
+    {
+      "id": "fac-marine-observatory",
+      "name": "Oceanfront Marine Research Observatory",
+      "source": "facility",
+      "category": "tourism",
+      "subType": "viewpoint",
+      "district": "waterfront",
+      "x": 568,
+      "z": 451,
+      "w": 36,
+      "h": 12,
+      "d": 26,
+      "entrance": [
+        568,
+        466
+      ],
+      "tier": "public-facility",
+      "area": 936
+    },
+    {
+      "id": "fac-grand-sculpture-park",
+      "name": "FreeCity Grand Sculpture Park",
+      "source": "facility",
+      "category": "recreation",
+      "subType": "park",
+      "district": "waterfront",
+      "x": -250,
+      "z": 508,
+      "w": 56,
+      "h": 5,
+      "d": 36,
+      "entrance": [
+        -250,
+        528
+      ],
+      "tier": "open-space",
+      "area": 2016
+    },
+    {
+      "id": "fac-archaeology-center",
+      "name": "Old Town Archaeological Discovery Center",
+      "source": "facility",
+      "category": "tourism",
+      "subType": "museum",
+      "district": "residential",
+      "x": -625,
+      "z": 52,
+      "w": 36,
+      "h": 14,
+      "d": 26,
+      "entrance": [
+        -605,
+        52
+      ],
+      "tier": "medium",
+      "area": 936
+    },
+    {
+      "id": "fac-riverfront-heritage-walk",
+      "name": "Meridian Riverfront Heritage Walk",
+      "source": "facility",
+      "category": "tourism",
+      "subType": "heritage-quarter",
+      "district": "waterfront",
+      "x": -132,
+      "z": 457,
+      "w": 50,
+      "h": 5,
+      "d": 20,
+      "entrance": [
+        -132,
+        469
+      ],
+      "tier": "medium",
+      "area": 1000
+    },
+    {
+      "id": "fac-cultural-pavilion",
+      "name": "FreeCity International Cultural Pavilion",
+      "source": "facility",
+      "category": "tourism",
+      "subType": "tourist-attraction",
+      "district": "waterfront",
+      "x": 0,
+      "z": 516,
+      "w": 44,
+      "h": 12,
+      "d": 30,
+      "entrance": [
+        0,
+        533
+      ],
+      "tier": "medium",
+      "area": 1320
+    }
+  ],
+  "destinations": [
+    {
+      "id": "personal-hq",
+      "name": "Developer Dream House",
+      "pos": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "youtube-studio",
+      "name": "YouTube Studio",
+      "pos": [
+        -120,
+        0,
+        240
+      ]
+    },
+    {
+      "id": "ai-research-center",
+      "name": "AI Research Center",
+      "pos": [
+        360,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "project-lab",
+      "name": "Project Lab",
+      "pos": [
+        360,
+        0,
+        -120
+      ]
+    },
+    {
+      "id": "tech-campus",
+      "name": "Tech Innovation Campus",
+      "pos": [
+        480,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "gaming-center",
+      "name": "Gaming Center",
+      "pos": [
+        120,
+        0,
+        240
+      ]
+    },
+    {
+      "id": "grand-cinema",
+      "name": "Grand Cinema",
+      "pos": [
+        0,
+        0,
+        240
+      ]
+    },
+    {
+      "id": "social-hub",
+      "name": "Social Media Hub",
+      "pos": [
+        -240,
+        0,
+        240
+      ]
+    },
+    {
+      "id": "soundstage",
+      "name": "Audio Soundstage",
+      "pos": [
+        240,
+        0,
+        240
+      ]
+    },
+    {
+      "id": "open-university",
+      "name": "Open University",
+      "pos": [
+        360,
+        0,
+        360
+      ]
+    },
+    {
+      "id": "harbor-commerce",
+      "name": "Harbor Commerce Center",
+      "pos": [
+        120,
+        0,
+        -360
+      ]
+    }
+  ],
+  "transitHubs": [
+    {
+      "id": "fac-meridian-rail-junction",
+      "name": "Meridian Central Railway Junction",
+      "mode": "rail",
+      "arrival": [
+        150,
+        0.25,
+        -305
+      ]
+    },
+    {
+      "id": "fac-interstate-bus-complex",
+      "name": "Meridian Interstate Bus Complex",
+      "mode": "bus",
+      "arrival": [
+        -269,
+        0.25,
+        298
+      ]
+    },
+    {
+      "id": "fac-metro-interchange",
+      "name": "FreeCity Train Interchange",
+      "mode": "train",
+      "arrival": [
+        -153,
+        0.25,
+        -138
+      ]
+    },
+    {
+      "id": "fac-intl-ferry-terminal",
+      "name": "FreeCity International Ferry Terminal",
+      "mode": "ferry",
+      "arrival": [
+        -210,
+        0.25,
+        487
+      ]
+    },
+    {
+      "id": "fac-water-taxi-station",
+      "name": "Harbor Water Taxi Station",
+      "mode": "water-taxi",
+      "arrival": [
+        80,
+        0.25,
+        522
+      ]
+    },
+    {
+      "id": "fac-airport-terminal-2",
+      "name": "FreeCity International Airport Terminal 2",
+      "mode": "air",
+      "arrival": [
+        -678,
+        0.25,
+        326
+      ]
+    }
+  ],
+  "civicLots": [
+    {
+      "id": "city-grocery",
+      "kind": "supermarket"
+    },
+    {
+      "id": "hospital--480--480",
+      "kind": "hospital"
+    },
+    {
+      "id": "police-station--360--480",
+      "kind": "police-station"
+    },
+    {
+      "id": "fire-station--240--480",
+      "kind": "fire-station"
+    },
+    {
+      "id": "restaurant--120--480",
+      "kind": "restaurant"
+    },
+    {
+      "id": "cafe-0--480",
+      "kind": "cafe"
+    },
+    {
+      "id": "shopping-mall-120--480",
+      "kind": "shopping-mall"
+    },
+    {
+      "id": "school-240--480",
+      "kind": "school"
+    },
+    {
+      "id": "apartments-360--480",
+      "kind": "apartments"
+    },
+    {
+      "id": "hotel-480--480",
+      "kind": "hotel"
+    },
+    {
+      "id": "office--480--240",
+      "kind": "office"
+    },
+    {
+      "id": "bank--360--240",
+      "kind": "bank"
+    },
+    {
+      "id": "petrol-station--240--240",
+      "kind": "petrol-station"
+    },
+    {
+      "id": "park--120--240",
+      "kind": "park"
+    },
+    {
+      "id": "bus-stop-0--240",
+      "kind": "bus-stop"
+    },
+    {
+      "id": "railway-station-120--240",
+      "kind": "railway-station"
+    },
+    {
+      "id": "nightclub-240--240",
+      "kind": "nightclub"
+    },
+    {
+      "id": "parking-garage-360--240",
+      "kind": "parking-garage"
+    },
+    {
+      "id": "industrial-480--240",
+      "kind": "industrial"
+    }
+  ],
+  "meta": {
+    "frozenFrom": "open-city-3d-expansion-plan.zip + round17 patch (applied)",
+    "placeCount": 300,
+    "extents": {
+      "xMin": -955,
+      "xMax": 695,
+      "zMin": -581,
+      "zMax": 814
+    }
+  }
+}

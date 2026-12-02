@@ -1,0 +1,24 @@
+{
+ "Z1 Northwest Reach": {
+  "eastWestRoads": 8,
+  "northSouthRoads": 13,
+  "centrelineM": 22830,
+  "junctions": 104
+ },
+ "Z2 North Shore": {
+  "eastWestRoads": 7,
+  "northSouthRoads": 13,
+  "centrelineM": 20480,
+  "junctions": 91
+ },
+ "Z3 West Reach": {
+  "eastWestRoads": 9,
+  "northSouthRoads": 7,
+  "centrelineM": 14400,
+  "junctions": 63
+ },
+ "total": {
+  "centrelineKm": 57.7,
+  "junctions": 258
+ }
+}

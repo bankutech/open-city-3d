@@ -1,0 +1,31 @@
+{
+ "zones": [
+  {
+   "name": "Z1 Northwest Reach",
+   "areaKm2": 1.253,
+   "landCellsInside": 0,
+   "waterCellsInside": 286,
+   "placesInside": 0,
+   "airportOverlap": false,
+   "moduleBlocks": 66
+  },
+  {
+   "name": "Z2 North Shore",
+   "areaKm2": 1.152,
+   "landCellsInside": 0,
+   "waterCellsInside": 456,
+   "placesInside": 0,
+   "airportOverlap": false,
+   "moduleBlocks": 66
+  },
+  {
+   "name": "Z3 West Reach",
+   "areaKm2": 0.821,
+   "landCellsInside": 0,
+   "waterCellsInside": 0,
+   "placesInside": 0,
+   "airportOverlap": false,
+   "moduleBlocks": 40
+  }
+ ]
+}

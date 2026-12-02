@@ -1,0 +1,65 @@
+{
+ "rail": {
+  "totalM": 2258,
+  "segments": [
+   {
+    "mode": "UG",
+    "lengthM": 418,
+    "clearance": {
+     "min": 0,
+     "worst": "Union Rail Station Platforms & Tracks"
+    },
+    "roadJunctions": [
+     "road z=-540 at x=60",
+     "road z=-420 at x=60",
+     "road z=-300 at x=60"
+    ]
+   },
+   {
+    "mode": "EL",
+    "lengthM": 1840,
+    "clearance": {
+     "min": 33.6,
+     "worst": "Westside Solar Charging Park"
+    },
+    "roadJunctions": []
+   }
+  ],
+  "undergroundM": 418,
+  "elevatedM": 1840
+ },
+ "metro": {
+  "totalM": 1940,
+  "segments": [
+   {
+    "mode": "UG",
+    "lengthM": 1094,
+    "clearance": {
+     "min": 0,
+     "worst": "Central Plaza Metro Station"
+    },
+    "roadJunctions": [
+     "road z=-420 at x=-60",
+     "road z=-300 at x=-60",
+     "road z=-180 at x=-60",
+     "road z=-60 at x=-60",
+     "road x=-540 at z=-540",
+     "road x=-420 at z=-540",
+     "road x=-300 at z=-540",
+     "road x=-180 at z=-540"
+    ]
+   },
+   {
+    "mode": "EL",
+    "lengthM": 846,
+    "clearance": {
+     "min": 34,
+     "worst": "FreeCity Reservoir & Dam"
+    },
+    "roadJunctions": []
+   }
+  ],
+  "undergroundM": 1094,
+  "elevatedM": 846
+ }
+}

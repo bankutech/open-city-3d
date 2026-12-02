@@ -4,11 +4,13 @@
   "installCommand": "npm install",
   "framework": null,
   "rewrites": [
-    { "source": "/api/health",           "destination": "/api/health" },
-    { "source": "/api/inquiries",        "destination": "/api/inquiries" },
-    { "source": "/api/profile",          "destination": "/api/profile" },
-    { "source": "/api/stats/landmarks",  "destination": "/api/stats/landmarks" },
-    { "source": "/((?!api/).*)",         "destination": "/index.html" }
+    { "source": "/api/health",                         "destination": "/api/health" },
+    { "source": "/api/inquiries/:id",                  "destination": "/api/inquiries/[id]" },
+    { "source": "/api/inquiries",                      "destination": "/api/inquiries" },
+    { "source": "/api/profile",                        "destination": "/api/profile" },
+    { "source": "/api/stats/landmarks/:id/visit",      "destination": "/api/stats/landmarks/[id]/visit" },
+    { "source": "/api/stats/landmarks",                "destination": "/api/stats/landmarks" },
+    { "source": "/((?!api/).*)",                       "destination": "/index.html" }
   ],
   "headers": [
     {
