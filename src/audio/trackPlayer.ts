@@ -1,6 +1,14 @@
 import { TRACKS, type TrackId, type TrackLevel, TRACK_LEVEL_GAIN } from './trackCatalog';
 const FADE_MS = 1200;
 const STEP_MS = 60;
+const UNLOCK_EVENTS: readonly (keyof WindowEventMap)[] = ['pointerdown', 'click', 'touchend', 'keydown'];
+let activePlayerRef: TrackPlayer | null = null;
+export function registerActiveTrackPlayer(player: TrackPlayer | null): void {
+    activePlayerRef = player;
+}
+export function unlockActiveTrackPlayer(): void {
+    activePlayerRef?.unlockNow();
+}
 export class TrackPlayer {
     private elements: [
         HTMLAudioElement,
@@ -10,6 +18,14 @@ export class TrackPlayer {
     private current: TrackId | null = null;
     private timers = new Map<HTMLAudioElement, ReturnType<typeof setInterval>>();
     private unlock: (() => void) | null = null;
+    private desiredPlaying = false;
+    private onPlaybackError?: () => void;
+    constructor(onPlaybackError?: () => void) {
+        this.onPlaybackError = onPlaybackError;
+    }
+    setOnPlaybackError(handler: (() => void) | undefined): void {
+        this.onPlaybackError = handler;
+    }
     private ensure(): [
         HTMLAudioElement,
         HTMLAudioElement
@@ -19,21 +35,31 @@ export class TrackPlayer {
         if (!this.elements) {
             const a = new Audio();
             const b = new Audio();
-            a.loop = true;
-            b.loop = true;
-            a.preload = 'none';
-            b.preload = 'none';
-            a.volume = 0;
-            b.volume = 0;
+            for (const el of [a, b]) {
+                el.loop = true;
+                el.preload = 'metadata';
+                el.volume = 0;
+                el.addEventListener('error', () => {
+                    if (this.elements?.[this.active] === el && this.desiredPlaying && el.getAttribute('src')) {
+                        this.onPlaybackError?.();
+                    }
+                });
+            }
             this.elements = [a, b];
         }
         return this.elements;
     }
-    play(id: TrackId, level: TrackLevel): void {
+    play(id: TrackId, level: TrackLevel, volumeMultiplier = 1): void {
         const els = this.ensure();
         if (!els)
             return;
-        const target = TRACK_LEVEL_GAIN[level];
+        const mul = Number.isFinite(volumeMultiplier) ? Math.max(0, Math.min(1, volumeMultiplier)) : 1;
+        const target = Math.min(1, TRACK_LEVEL_GAIN[level] * mul);
+        this.desiredPlaying = target > 0;
+        if (!this.desiredPlaying) {
+            this.stop();
+            return;
+        }
         if (this.current === id) {
             const el = els[this.active];
             if (el.paused)
@@ -54,7 +80,21 @@ export class TrackPlayer {
         this.fadeTo(next, target);
         this.fadeTo(prev, 0, () => prev.pause());
     }
+    unlockNow(): void {
+        const els = this.elements;
+        if (!els || !this.current || !this.desiredPlaying)
+            return;
+        const el = els[this.active];
+        if (!el.getAttribute('src'))
+            return;
+        if (!el.paused) {
+            this.detachUnlock();
+            return;
+        }
+        this.startPlayback(el);
+    }
     stop(): void {
+        this.desiredPlaying = false;
         const els = this.elements;
         if (!els)
             return;
@@ -65,6 +105,7 @@ export class TrackPlayer {
         this.detachUnlock();
     }
     dispose(): void {
+        this.desiredPlaying = false;
         for (const t of this.timers.values())
             clearInterval(t);
         this.timers.clear();
@@ -77,36 +118,51 @@ export class TrackPlayer {
         this.elements = null;
         this.current = null;
         this.detachUnlock();
+        if (activePlayerRef === this)
+            activePlayerRef = null;
     }
     private startPlayback(el: HTMLAudioElement): void {
         const attempt = el.play();
-        if (attempt && typeof attempt.catch === 'function') {
-            attempt.catch(() => this.waitForGesture());
+        if (attempt && typeof attempt.then === 'function') {
+            attempt.then(() => {
+                if (this.elements?.[this.active] === el && this.desiredPlaying) {
+                    this.detachUnlock();
+                }
+            }).catch((err: unknown) => {
+                const name = err && typeof err === 'object' && 'name' in err ? String((err as {
+                    name: unknown;
+                }).name) : '';
+                if (name === 'AbortError')
+                    return;
+                if (this.desiredPlaying)
+                    this.waitForGesture();
+            });
         }
     }
     private waitForGesture(): void {
         if (typeof window === 'undefined' || this.unlock)
             return;
         this.unlock = () => {
-            this.detachUnlock();
             const els = this.elements;
-            if (!els || !this.current)
+            if (!els || !this.current || !this.desiredPlaying) {
+                this.detachUnlock();
                 return;
+            }
             const el = els[this.active];
-            if (!el.src)
+            if (!el.getAttribute('src'))
                 return;
-            const attempt = el.play();
-            if (attempt && typeof attempt.catch === 'function')
-                attempt.catch(() => { });
+            this.startPlayback(el);
         };
-        window.addEventListener('pointerdown', this.unlock, { once: true });
-        window.addEventListener('keydown', this.unlock, { once: true });
+        for (const evt of UNLOCK_EVENTS) {
+            window.addEventListener(evt, this.unlock, { capture: true, passive: true });
+        }
     }
     private detachUnlock(): void {
         if (!this.unlock || typeof window === 'undefined')
             return;
-        window.removeEventListener('pointerdown', this.unlock);
-        window.removeEventListener('keydown', this.unlock);
+        for (const evt of UNLOCK_EVENTS) {
+            window.removeEventListener(evt, this.unlock, { capture: true });
+        }
         this.unlock = null;
     }
     private fadeTo(el: HTMLAudioElement, target: number, done?: () => void): void {

@@ -78,7 +78,9 @@ export function TopStatusBar({
     const cameraPerspective = useGameStore((s) => s.cameraPerspective);
     const setCameraPerspective = useGameStore((s) => s.setCameraPerspective);
     const musicStation = useGameStore((s) => s.musicStation);
+    const trackMusicLevel = useGameStore((s) => s.trackMusicLevel);
     const muted = useGameStore((s) => s.muted);
+    const setMusicStation = useGameStore((s) => s.setMusicStation);
     const togglePhotoMode = useGameStore((s) => s.togglePhotoMode);
     const collectedTokens = useGameStore((s) => s.collectedTokens);
     const visitedLandmarks = useGameStore((s) => s.visitedLandmarks);
@@ -107,7 +109,8 @@ export function TopStatusBar({
     const stationMeta = getStationMeta(musicStation);
     const videoSilenced = isCityAudioMutedForVideo({ activeInteriorId, websiteOverlay });
     const effectiveMuted = muted || videoSilenced;
-    const musicActive = musicStation !== 'off' && !effectiveMuted;
+    const isOstActive = trackMusicLevel !== 'off';
+    const musicActive = !effectiveMuted && (isOstActive || musicStation !== 'off');
 
     const cycleCamera = () => {
         const order: CameraPerspective[] = ['third-person', 'first-person', 'aerial', 'cinematic'];
@@ -291,24 +294,39 @@ export function TopStatusBar({
                     onClick={() => {
                         audioEngine.resume();
                         audioEngine.playUiConfirm();
-                        cycleMusicStation();
-                        updateSettings({ trackMusicLevel: 'off' });
+                        if (muted) {
+                            updateSettings({ muted: false, trackMusicLevel: 'off' });
+                            if (musicStation === 'off')
+                                setMusicStation('skyline-lofi');
+                        }
+                        else if (isOstActive) {
+                            updateSettings({ trackMusicLevel: 'off' });
+                            if (musicStation === 'off')
+                                setMusicStation('skyline-lofi');
+                            else
+                                cycleMusicStation();
+                        }
+                        else {
+                            cycleMusicStation();
+                        }
                     }}
                     title={
                         videoSilenced
                             ? 'City Audio OFF during video playback'
-                            : `Radio: ${stationMeta.name} (Press R to switch)`
+                            : isOstActive
+                              ? `Background Soundtrack (${trackMusicLevel.toUpperCase()}) · Click or press R for Radio`
+                              : `Radio: ${stationMeta.name} (Press R to switch)`
                     }
-                    aria-label={`Switch music station (current: ${effectiveMuted ? 'Muted' : stationMeta.name})`}
+                    aria-label={`Switch music station (current: ${effectiveMuted ? 'Muted' : isOstActive ? `Soundtrack ${trackMusicLevel}` : stationMeta.name})`}
                     className="font-mono-hud game-btn !px-2.5 text-xs font-medium uppercase sm:!px-3"
                 >
                     <Radio
                         className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5"
-                        style={{ color: musicActive ? stationMeta.accent : '#94a3b8' }}
+                        style={{ color: musicActive ? (isOstActive ? '#ffc23a' : stationMeta.accent) : '#94a3b8' }}
                         aria-hidden="true"
                     />
                     <span className="hidden lg:inline">
-                        {videoSilenced ? 'Audio Off' : muted ? 'Muted' : stationMeta.shortName}
+                        {videoSilenced ? 'Audio Off' : muted ? 'Muted' : isOstActive ? `OST · ${trackMusicLevel.toUpperCase()}` : stationMeta.shortName}
                     </span>
                 </button>
 

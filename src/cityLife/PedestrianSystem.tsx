@@ -421,8 +421,9 @@ export function PedestrianSystem() {
             out.multiplyMatrices(baseM, local);
             mesh.setMatrixAt(slot, out);
         };
-        const drawDist = Math.max(180, Math.min(isIntro ? 340 : 250, renderDistance));
-        const recycleDist = Math.max(drawDist + 30, 290);
+        const drawDist = Math.max(145, Math.min(isIntro ? 240 : 185, renderDistance));
+        const recycleDist = Math.max(drawDist + 30, 235);
+        const sirens = isIntro ? [] : mergedEmergencySirens();
         let colorsDirty = false;
         const prevSlots = prevSlotsRef.current;
         if (!isIntro) {
@@ -639,32 +640,34 @@ export function PedestrianSystem() {
             if (talking)
                 p.yaw = livePedestrians.faceYaw[i];
             if (!isIntro && knockT <= 0 && !talking && i > 0) {
-                const activeVehSpeed = liveActiveVehicle.activeId ? liveActiveVehicle.speed : 0;
-                let nearestSiren = Infinity;
-                const sirens = mergedEmergencySirens();
-                for (let sIdx = 0; sIdx < sirens.length; sIdx++) {
-                    const s = sirens[sIdx];
-                    nearestSiren = Math.min(nearestSiren, Math.hypot(p.x - s.x, p.z - s.z));
-                }
-                const hazard = liveActiveVehicle.activeId
-                    ? computePedestrianHazardOffset(p.x, p.z, liveActiveVehicle.position.x, liveActiveVehicle.position.z, activeVehSpeed, store.policePursuitActive, nearestSiren)
-                    : sirens.length > 0
-                        ? computePedestrianHazardOffset(p.x, p.z, sirens[0].x, sirens[0].z, 14, true, nearestSiren)
-                        : null;
-                if (hazard) {
-                    livePedestrians.offsetX[i] = Math.max(-2.6, Math.min(2.6, livePedestrians.offsetX[i] + hazard.dodgeVx * dt));
-                    livePedestrians.offsetZ[i] = Math.max(-2.6, Math.min(2.6, livePedestrians.offsetZ[i] + hazard.dodgeVz * dt));
-                    p.phase += dt * 5.0;
-                }
-                else if (!store.activeNpcDialogue && !controlled && (p.mode === 'sidewalk' || p.mode === 'park' || p.mode === 'boardwalk')) {
-                    const steer = computeNpcApproachPlayer(i, p.x, p.z, livePlayer.position.x, livePlayer.position.z, playerSpeed, playerInVehOrInt, currentDistrict, store.timeOfDay, store.weather);
-                    if (steer.shouldApproach) {
-                        livePedestrians.offsetX[i] = Math.max(-1.4, Math.min(1.4, livePedestrians.offsetX[i] + steer.vx * dt * 0.55));
-                        livePedestrians.offsetZ[i] = Math.max(-1.4, Math.min(1.4, livePedestrians.offsetZ[i] + steer.vz * dt * 0.55));
-                        p.yaw = steer.yaw;
-                        if (steer.curiosityQuestion) {
-                            markNpcApproached(i, 32);
-                            speakToPlayer(i, steer.curiosityQuestion, 6.2);
+                const roughDistSq = (p.x - refX) * (p.x - refX) + (p.z - refZ) * (p.z - refZ);
+                if (roughDistSq < 5625) {
+                    const activeVehSpeed = liveActiveVehicle.activeId ? liveActiveVehicle.speed : 0;
+                    let nearestSiren = Infinity;
+                    for (let sIdx = 0; sIdx < sirens.length; sIdx++) {
+                        const s = sirens[sIdx];
+                        nearestSiren = Math.min(nearestSiren, Math.hypot(p.x - s.x, p.z - s.z));
+                    }
+                    const hazard = liveActiveVehicle.activeId
+                        ? computePedestrianHazardOffset(p.x, p.z, liveActiveVehicle.position.x, liveActiveVehicle.position.z, activeVehSpeed, store.policePursuitActive, nearestSiren)
+                        : sirens.length > 0
+                            ? computePedestrianHazardOffset(p.x, p.z, sirens[0].x, sirens[0].z, 14, true, nearestSiren)
+                            : null;
+                    if (hazard) {
+                        livePedestrians.offsetX[i] = Math.max(-2.6, Math.min(2.6, livePedestrians.offsetX[i] + hazard.dodgeVx * dt));
+                        livePedestrians.offsetZ[i] = Math.max(-2.6, Math.min(2.6, livePedestrians.offsetZ[i] + hazard.dodgeVz * dt));
+                        p.phase += dt * 5.0;
+                    }
+                    else if (!store.activeNpcDialogue && !controlled && (p.mode === 'sidewalk' || p.mode === 'park' || p.mode === 'boardwalk')) {
+                        const steer = computeNpcApproachPlayer(i, p.x, p.z, livePlayer.position.x, livePlayer.position.z, playerSpeed, playerInVehOrInt, currentDistrict, store.timeOfDay, store.weather);
+                        if (steer.shouldApproach) {
+                            livePedestrians.offsetX[i] = Math.max(-1.4, Math.min(1.4, livePedestrians.offsetX[i] + steer.vx * dt * 0.55));
+                            livePedestrians.offsetZ[i] = Math.max(-1.4, Math.min(1.4, livePedestrians.offsetZ[i] + steer.vz * dt * 0.55));
+                            p.yaw = steer.yaw;
+                            if (steer.curiosityQuestion) {
+                                markNpcApproached(i, 32);
+                                speakToPlayer(i, steer.curiosityQuestion, 6.2);
+                            }
                         }
                     }
                 }

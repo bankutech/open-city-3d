@@ -56,8 +56,9 @@ export function TrafficSystem() {
     const quality = useGameStore((s) => s.quality);
     const trafficHeadlightsOn = useGameStore((s) => isTrafficHeadlightsActive(s.timeOfDay, s.weather));
     const groupRefs = useRef<(THREE.Group | null)[]>([]);
-    const baseCount = quality === 'LOW' ? 18 : quality === 'MEDIUM' ? 28 : 36;
-    const activeCount = introPlaying ? Math.min(baseCount, 18) : baseCount;
+    const isSoftGl = useMemo(() => detectSoftwareGl(), []);
+    const baseCount = quality === 'LOW' ? 16 : quality === 'MEDIUM' ? 22 : 28;
+    const activeCount = introPlaying ? Math.min(baseCount, 16) : baseCount;
     const { agents, animRefs } = useMemo(() => {
         const rnd = createRng(7711);
         const roadChoices = ROAD_COORDS.filter((r) => r <= 420 && r >= -420);
@@ -246,12 +247,14 @@ export function TrafficSystem() {
                     }
                 }
             }
-            if (!mustStop && a.y < 1.5) {
+            if (!mustStop && a.y < 1.5 && Math.abs(a.x - refX) < 135 && Math.abs(a.z - refZ) < 135) {
                 for (let p = 0; p < livePedestrians.count; p++) {
                     if (livePedestrians.knockTimer[p] > 0 || livePedestrians.hidden[p] === 1)
                         continue;
                     const dx = livePedestrians.x[p] - a.x;
                     const dz = livePedestrians.z[p] - a.z;
+                    if (Math.abs(dx) > 12 || Math.abs(dz) > 12)
+                        continue;
                     const fwd = dx * fwdX + dz * fwdZ;
                     const lat = Math.abs(dx * fwdZ - dz * fwdX);
                     if (fwd > 1.2 && fwd < 11.5 && lat < 2.6) {
@@ -352,10 +355,13 @@ export function TrafficSystem() {
             }
             const grp = groupRefs.current[i];
             if (grp) {
-                const distToView = Math.hypot(a.x - refX, a.z - refZ);
-                const maxDrawDist = detectSoftwareGl() ? 95 : 180;
-                grp.visible = distToView < Math.min(store.introPlaying ? maxDrawDist + 60 : maxDrawDist, store.renderDistance);
-                if (grp.visible) {
+                const dx = a.x - refX;
+                const dz = a.z - refZ;
+                const maxDrawDist = isSoftGl ? 85 : 135;
+                const cullLimit = Math.min(store.introPlaying ? maxDrawDist + 45 : maxDrawDist, store.renderDistance);
+                const isVisible = dx * dx + dz * dz < cullLimit * cullLimit;
+                grp.visible = isVisible;
+                if (isVisible) {
                     grp.position.set(a.x, a.y, a.z);
                     grp.rotation.y = a.yaw;
                 }

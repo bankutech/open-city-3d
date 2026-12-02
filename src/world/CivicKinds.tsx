@@ -149,8 +149,8 @@ function FittedCivicShell({ lot, modelKey, h, signText, signBg, signFg, signW, s
     signW: number;
     signH: number;
 }) {
-    const fitW = lot.width - 1.4;
-    const fitD = lot.depth - 1.4;
+    const fitW = lot.width - 0.5;
+    const fitD = lot.depth - 0.5;
     const metrics = getFittedBuildingMetrics(modelKey, fitW, h, fitD);
     return (<>
       <FittedBuildingGltfModel modelKey={modelKey} targetW={fitW} targetH={h} targetD={fitD} position={[lot.blockX, 0.02, lot.blockZ]} rotationY={Math.PI}/>
@@ -166,12 +166,14 @@ function ShellFor({ lot }: {
     const frontZ = z - lot.depth / 2;
     const kind: CivicKind = lot.kind;
     switch (kind) {
-        case 'hospital':
+        case 'hospital': {
+            const hospMetrics = getFittedBuildingMetrics('medical-hospital', lot.width - 0.5, 15, lot.depth - 0.5);
             return (<group>
           <Apron lot={lot}/>
           <FittedCivicShell lot={lot} modelKey="medical-hospital" h={15} signText="HOSPITAL" signBg="#ffffff" signFg="#c62828" signW={16} signH={2.2}/>
-          <Sign x={x + 16} y={5.1} z={frontZ - 2.2} w={5.4} h={1.2} text="EMERGENCY" bg="#c62828" fg="#ffffff"/>
+          <Sign x={x + 15} y={5.1} z={z - hospMetrics.signZ - 0.05} w={5.4} h={1.2} text="EMERGENCY" bg="#c62828" fg="#ffffff"/>
         </group>);
+        }
         case 'police-station':
             return (<group>
           <Apron lot={lot}/>
@@ -396,7 +398,7 @@ function ShellFor({ lot }: {
                     { x: x + lot.width / 2 - 2.8, y: 8.5, z: z - lot.depth / 2 + 2.8, w: 1.4, h: 17, d: 1.4, m: TRIM },
                     { x: x - lot.width / 2 + 2.8, y: 8.5, z: z + lot.depth / 2 - 2.8, w: 1.4, h: 17, d: 1.4, m: TRIM },
                     { x: x + lot.width / 2 - 2.8, y: 8.5, z: z + lot.depth / 2 - 2.8, w: 1.4, h: 17, d: 1.4, m: TRIM },
-                    { x: x - lot.width * 0.26, y: 9.2, z, w: 6.2, h: 18.4, d: 6.2, m: CONCRETE },
+                    { x: x - lot.width * 0.26, y: 9.2, z: frontZ + 5.6, w: 6.2, h: 18.4, d: 6.2, m: CONCRETE },
                     { x: x + 6.5, y: 1.6, z: z - 2, w: 4.8, h: 0.35, d: 12, rx: 0.26, m: CONCRETE },
                     { x: x + 6.5, y: 4.8, z: z - 2, w: 4.8, h: 0.35, d: 12, rx: 0.26, m: CONCRETE },
                     { x: x + 6.5, y: 8.0, z: z - 2, w: 4.8, h: 0.35, d: 12, rx: 0.26, m: CONCRETE },
@@ -404,8 +406,8 @@ function ShellFor({ lot }: {
                     { x: x + 4.5, y: 1.1, z: frontZ - 4.2, w: 4.2, h: 0.14, d: 0.14, m: mat('#dc2626', 0.45) },
                     { x: x + 1.8, y: 1.35, z: frontZ - 4.2, w: 1.4, h: 2.7, d: 1.4, m: SLATE_MAT },
                 ]}/>
-          <IlluminatedDoorway width={3.4} height={3.0} x={x - lot.width * 0.26} z={z - 3.16} accent="#38bdf8" rotationY={Math.PI}/>
-          <Sign x={x} y={16.5} z={frontZ + 2.1} w={26} h={2.4} text="MARKET STREET PARKING" bg="#1d4ed8" fg="#ffffff"/>
+          <IlluminatedDoorway width={3.6} height={3.2} x={x - lot.width * 0.26} z={frontZ + 2.44} accent="#38bdf8" rotationY={Math.PI}/>
+          <Sign x={x} y={16.5} z={frontZ + 2.22} w={26} h={2.4} text="MARKET STREET PARKING" bg="#1d4ed8" fg="#ffffff"/>
           <Sign x={x + 4.5} y={2.5} z={frontZ - 2.76} w={6.2} h={0.6} text="MAX CLEARANCE 2.1M" bg="#111827" fg="#facc15"/>
         </group>);
         }

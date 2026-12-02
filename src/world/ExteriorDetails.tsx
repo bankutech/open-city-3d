@@ -184,10 +184,11 @@ export function LakesideParkLandscape({ x, z, w, d }: {
     );
 }
 
-export function WaterTankTowerStructure({ name, localW, localD, wallMat, accentMat }: {
+export function WaterTankTowerStructure({ name, localW, localD, h = 28, wallMat, accentMat }: {
     name: string;
     localW: number;
     localD: number;
+    h?: number;
     wallMat: THREE.Material;
     accentMat: THREE.Material;
 }) {
@@ -195,145 +196,166 @@ export function WaterTankTowerStructure({ name, localW, localD, wallMat, accentM
     const pipe = mat('#0284c7', 0.35, 0.7);
     const safety = mat('#f59e0b', 0.45, 0.2);
     const fence = mat('#64748b', 0.55, 0.6);
-    const halfW = localW * 0.46;
-    const halfD = localD * 0.46;
+    const halfW = localW * 0.48;
+    const halfD = localD * 0.48;
+    const yScale = Math.min(1, (h - 0.1) / 28.6);
+    const gateHalf = Math.min(3.2, Math.max(2.6, localW * 0.14));
+    const houseW = Math.min(6.4, localW * 0.24);
+    const houseD = 4.6;
+    const houseZ = halfD - 2.3 - houseD * 0.5;
 
     return (
         <group>
             <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={STONE}>
-                <planeGeometry args={[localW - 1.5, localD - 1.5]} />
+                <planeGeometry args={[localW - 0.6, localD - 0.6]} />
             </mesh>
             <CompoundWallRun x0={-halfW} z0={-halfD} x1={halfW} z1={-halfD} height={1.8} thickness={0.14} color="#64748b" capColor="#f59e0b" />
-            <CompoundWallRun x0={-halfW} z0={halfD} x1={halfW} z1={halfD} height={1.8} thickness={0.14} color="#64748b" capColor="#f59e0b" />
             <CompoundWallRun x0={-halfW} z0={-halfD} x1={-halfW} z1={halfD} height={1.8} thickness={0.14} color="#64748b" capColor="#f59e0b" />
             <CompoundWallRun x0={halfW} z0={-halfD} x1={halfW} z1={halfD} height={1.8} thickness={0.14} color="#64748b" capColor="#f59e0b" />
+            <CompoundWallRun x0={-halfW} z0={halfD} x1={-gateHalf} z1={halfD} height={1.8} thickness={0.14} color="#64748b" capColor="#f59e0b" />
+            <CompoundWallRun x0={gateHalf} z0={halfD} x1={halfW} z1={halfD} height={1.8} thickness={0.14} color="#64748b" capColor="#f59e0b" />
 
-            {Array.from({ length: 6 }, (_, i) => {
-                const ang = (i / 6) * Math.PI * 2;
-                return (
-                    <mesh key={`leg-${i}`} position={[Math.cos(ang) * 5.6, 9.5, Math.sin(ang) * 5.6]} material={concrete} castShadow>
-                        <cylinderGeometry args={[0.48, 0.64, 19, 12]} />
+            <group scale={[1, yScale, 1]}>
+                {Array.from({ length: 6 }, (_, i) => {
+                    const ang = (i / 6) * Math.PI * 2;
+                    return (
+                        <mesh key={`leg-${i}`} position={[Math.cos(ang) * 5.6, 9.5, Math.sin(ang) * 5.6]} material={concrete} castShadow>
+                            <cylinderGeometry args={[0.48, 0.64, 19, 12]} />
+                        </mesh>
+                    );
+                })}
+                {[6.2, 12.6, 18.2].map((ry) => (
+                    <mesh key={`ring-${ry}`} position={[0, ry, 0]} rotation={[Math.PI / 2, 0, 0]} material={concrete} castShadow>
+                        <torusGeometry args={[5.6, 0.34, 8, 24]} />
                     </mesh>
-                );
-            })}
-            {[6.2, 12.6, 18.2].map((ry) => (
-                <mesh key={`ring-${ry}`} position={[0, ry, 0]} rotation={[Math.PI / 2, 0, 0]} material={concrete} castShadow>
-                    <torusGeometry args={[5.6, 0.34, 8, 24]} />
+                ))}
+
+                <mesh position={[0, 9.8, 0]} material={pipe} castShadow>
+                    <cylinderGeometry args={[0.62, 0.68, 19.6, 14]} />
                 </mesh>
-            ))}
+                <mesh position={[1.4, 9.6, 0]} material={fence} castShadow>
+                    <cylinderGeometry args={[0.28, 0.28, 19.2, 10]} />
+                </mesh>
+                <mesh position={[2.8, 9.8, -3.6]} material={safety} castShadow>
+                    <boxGeometry args={[0.65, 19.6, 0.65]} />
+                </mesh>
 
-            <mesh position={[0, 9.8, 0]} material={pipe} castShadow>
-                <cylinderGeometry args={[0.62, 0.68, 19.6, 14]} />
-            </mesh>
-            <mesh position={[1.4, 9.6, 0]} material={fence} castShadow>
-                <cylinderGeometry args={[0.28, 0.28, 19.2, 10]} />
-            </mesh>
-            <mesh position={[2.8, 9.8, 3.6]} material={safety} castShadow>
-                <boxGeometry args={[0.65, 19.6, 0.65]} />
-            </mesh>
+                <mesh position={[0, 18.5, 0]} material={concrete} castShadow>
+                    <cylinderGeometry args={[8.2, 5.8, 2.2, 24]} />
+                </mesh>
+                <mesh position={[0, 22.8, 0]} material={wallMat} castShadow receiveShadow>
+                    <cylinderGeometry args={[8.7, 8.2, 7.6, 24]} />
+                </mesh>
+                <mesh position={[0, 19.2, 0]} rotation={[Math.PI / 2, 0, 0]} material={safety}>
+                    <torusGeometry args={[9.1, 0.16, 8, 28]} />
+                </mesh>
+                <mesh position={[0, 27.4, 0]} material={accentMat} castShadow>
+                    <coneGeometry args={[9.0, 2.4, 24]} />
+                </mesh>
+                <mesh position={[0, 22.8, 8.85]} material={mat('#0f172a', 0.4, 0.3)}>
+                    <planeGeometry args={[11, 1.8]} />
+                </mesh>
+                <SubstationWarningPlaque text={name} x={0} y={22.8} z={8.88} bg="#0f172a" fg="#38bdf8" w={10.8} h={1.7} />
+            </group>
 
-            <mesh position={[0, 18.5, 0]} material={concrete} castShadow>
-                <cylinderGeometry args={[8.2, 5.8, 2.2, 24]} />
+            <mesh position={[0, 2.0, houseZ]} material={concrete} castShadow receiveShadow>
+                <boxGeometry args={[houseW, 4.0, houseD]} />
             </mesh>
-            <mesh position={[0, 22.8, 0]} material={wallMat} castShadow receiveShadow>
-                <cylinderGeometry args={[8.7, 8.2, 7.6, 24]} />
+            <mesh position={[0, 4.1, houseZ]} material={fence} castShadow>
+                <boxGeometry args={[houseW + 0.3, 0.25, houseD + 0.3]} />
             </mesh>
-            <mesh position={[0, 19.2, 0]} rotation={[Math.PI / 2, 0, 0]} material={safety}>
-                <torusGeometry args={[9.1, 0.16, 8, 28]} />
+            <mesh position={[0, 1.65, houseZ + houseD * 0.5 + 0.04]} material={SLATE}>
+                <boxGeometry args={[2.8, 3.3, 0.1]} />
             </mesh>
-            <mesh position={[0, 27.4, 0]} material={accentMat} castShadow>
-                <coneGeometry args={[9.0, 2.4, 24]} />
+            <mesh position={[-houseW * 0.5 - 1.2, 1.2, houseZ]} rotation={[0, 0, Math.PI / 2]} material={pipe}>
+                <cylinderGeometry args={[0.22, 0.22, 2.4, 10]} />
             </mesh>
-
-            <mesh position={[-7.5, 1.5, 5.5]} material={concrete} castShadow receiveShadow>
-                <boxGeometry args={[5.2, 3.0, 4.2]} />
-            </mesh>
-            <mesh position={[-7.5, 1.15, 7.64]} material={SLATE}>
-                <boxGeometry args={[1.3, 2.2, 0.08]} />
-            </mesh>
-            <mesh position={[-4.2, 1.2, 5.5]} rotation={[0, 0, Math.PI / 2]} material={pipe}>
-                <cylinderGeometry args={[0.22, 0.22, 2.8, 10]} />
-            </mesh>
-            <mesh position={[0, 22.8, 8.85]} material={mat('#0f172a', 0.4, 0.3)}>
-                <planeGeometry args={[11, 1.8]} />
-            </mesh>
-            <SubstationWarningPlaque text={name} x={0} y={22.8} z={8.88} bg="#0f172a" fg="#38bdf8" w={10.8} h={1.7} />
         </group>
     );
 }
 
-export function SubstationCompoundStructure({ name, localW, localD, accentMat }: {
+export function SubstationCompoundStructure({ name, localW, localD, h = 12, accentMat }: {
     name: string;
     localW: number;
     localD: number;
+    h?: number;
     accentMat: THREE.Material;
 }) {
     const gravel = mat('#4f5660', 0.96, 0);
     const hvCeramic = mat('#e2e8f0', 0.25, 0.15);
     const hazard = mat('#eab308', 0.4, 0.2, '#facc15', 0.25);
     const controlBrick = mat('#9ca3af', 0.85, 0.05);
-    const halfW = localW * 0.47;
-    const halfD = localD * 0.47;
+    const halfW = localW * 0.48;
+    const halfD = localD * 0.48;
+    const gateHalf = Math.min(3.6, Math.max(2.6, localW * 0.14));
+    const txSpan = Math.min(7.8, Math.max(4.6, (localW - 7) * 0.31));
+    const txW = Math.min(4.4, (localW - 7) * 0.19);
+    const txZ = -halfD * 0.42;
+    const gantryY = Math.min(9.6, h - 0.6);
+    const gantrySpan = Math.min(9.5, halfW - 1.6);
+    const ctrlW = Math.min(11, localW - 6);
+    const ctrlD = Math.min(5.0, Math.max(3.6, localD * 0.22));
+    const ctrlZ = halfD - 2.3 - ctrlD * 0.5;
 
     return (
         <group>
             <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} material={gravel} receiveShadow>
-                <planeGeometry args={[localW - 1.4, localD - 1.4]} />
+                <planeGeometry args={[localW - 0.6, localD - 0.6]} />
             </mesh>
             <CompoundWallRun x0={-halfW} z0={-halfD} x1={halfW} z1={-halfD} height={2.4} thickness={0.14} color="#475569" capColor="#eab308" />
             <CompoundWallRun x0={-halfW} z0={-halfD} x1={-halfW} z1={halfD} height={2.4} thickness={0.14} color="#475569" capColor="#eab308" />
             <CompoundWallRun x0={halfW} z0={-halfD} x1={halfW} z1={halfD} height={2.4} thickness={0.14} color="#475569" capColor="#eab308" />
-            <CompoundWallRun x0={-halfW} z0={halfD} x1={-3.0} z1={halfD} height={2.4} thickness={0.14} color="#475569" capColor="#eab308" />
-            <CompoundWallRun x0={3.0} z0={halfD} x1={halfW} z1={halfD} height={2.4} thickness={0.14} color="#475569" capColor="#eab308" />
+            <CompoundWallRun x0={-halfW} z0={halfD} x1={-gateHalf} z1={halfD} height={2.4} thickness={0.14} color="#475569" capColor="#eab308" />
+            <CompoundWallRun x0={gateHalf} z0={halfD} x1={halfW} z1={halfD} height={2.4} thickness={0.14} color="#475569" capColor="#eab308" />
 
-            {[-7.8, 0, 7.8].map((tx) => (
-                <group key={tx} position={[tx, 0, -4.5]}>
+            {[-txSpan, 0, txSpan].map((tx) => (
+                <group key={tx} position={[tx, 0, txZ]}>
                     <mesh position={[0, 0.18, 0]} material={STONE} receiveShadow>
-                        <boxGeometry args={[5.8, 0.36, 6.8]} />
+                        <boxGeometry args={[txW + 1.2, 0.36, 5.4]} />
                     </mesh>
-                    <mesh position={[0, 2.2, 0]} material={SLATE} castShadow>
-                        <boxGeometry args={[4.4, 3.8, 4.8]} />
+                    <mesh position={[0, 2.0, 0]} material={SLATE} castShadow>
+                        <boxGeometry args={[txW, 3.6, 4.2]} />
                     </mesh>
-                    {[-2.35, 2.35].map((fx) => (
-                        <mesh key={fx} position={[fx, 2.0, 0]} material={TRIM} castShadow>
-                            <boxGeometry args={[0.35, 2.8, 3.8]} />
+                    {[-txW * 0.52, txW * 0.52].map((fx) => (
+                        <mesh key={fx} position={[fx, 1.9, 0]} material={TRIM} castShadow>
+                            <boxGeometry args={[0.3, 2.6, 3.4]} />
                         </mesh>
                     ))}
-                    {[-1.2, 0, 1.2].map((bx) => (
-                        <mesh key={bx} position={[bx, 4.85, 0]} material={hvCeramic} castShadow>
-                            <cylinderGeometry args={[0.2, 0.3, 1.6, 10]} />
+                    {[-txW * 0.25, 0, txW * 0.25].map((bx) => (
+                        <mesh key={bx} position={[bx, 4.5, 0]} material={hvCeramic} castShadow>
+                            <cylinderGeometry args={[0.18, 0.26, 1.4, 10]} />
                         </mesh>
                     ))}
                 </group>
             ))}
 
-            {[-9.5, 9.5].map((gx) => (
-                <mesh key={gx} position={[gx, 5.2, -10.5]} material={TRIM} castShadow>
-                    <boxGeometry args={[0.55, 10.4, 0.55]} />
+            {[-gantrySpan, gantrySpan].map((gx) => (
+                <mesh key={gx} position={[gx, gantryY * 0.5, -halfD + 1.6]} material={TRIM} castShadow>
+                    <boxGeometry args={[0.5, gantryY, 0.5]} />
                 </mesh>
             ))}
-            <mesh position={[0, 9.6, -10.5]} material={TRIM} castShadow>
-                <boxGeometry args={[20.5, 0.55, 0.55]} />
+            <mesh position={[0, gantryY - 0.4, -halfD + 1.6]} material={TRIM} castShadow>
+                <boxGeometry args={[gantrySpan * 2 + 1.2, 0.5, 0.5]} />
             </mesh>
-            {[-7.8, 0, 7.8].map((lx) => (
-                <mesh key={lx} position={[lx, 7.8, -7.5]} material={accentMat}>
-                    <boxGeometry args={[0.12, 0.12, 6.2]} />
+            {[-txSpan, 0, txSpan].map((lx) => (
+                <mesh key={lx} position={[lx, gantryY - 1.5, -halfD * 0.62]} material={accentMat}>
+                    <boxGeometry args={[0.12, 0.12, Math.max(2.4, halfD * 0.35)]} />
                 </mesh>
             ))}
 
-            <mesh position={[0, 2.2, 6.5]} material={controlBrick} castShadow receiveShadow>
-                <boxGeometry args={[11, 4.4, 5.4]} />
+            <mesh position={[0, 2.2, ctrlZ]} material={controlBrick} castShadow receiveShadow>
+                <boxGeometry args={[ctrlW, 4.4, ctrlD]} />
             </mesh>
-            <mesh position={[0, 4.5, 6.5]} material={TRIM} castShadow>
-                <boxGeometry args={[11.4, 0.35, 5.8]} />
+            <mesh position={[0, 4.5, ctrlZ]} material={TRIM} castShadow>
+                <boxGeometry args={[ctrlW + 0.4, 0.35, ctrlD + 0.4]} />
             </mesh>
-            <mesh position={[-3.4, 1.2, 9.25]} material={SLATE}>
-                <boxGeometry args={[1.5, 2.4, 0.1]} />
+            <mesh position={[0, 1.65, ctrlZ + ctrlD * 0.5 + 0.05]} material={SLATE}>
+                <boxGeometry args={[2.8, 3.3, 0.1]} />
             </mesh>
-            <mesh position={[2.2, 2.4, 9.26]} material={hazard}>
-                <boxGeometry args={[4.2, 0.85, 0.08]} />
+            <mesh position={[ctrlW * 0.28, 2.2, ctrlZ + ctrlD * 0.5 + 0.06]} material={hazard}>
+                <boxGeometry args={[Math.min(3.2, ctrlW * 0.25), 0.75, 0.08]} />
             </mesh>
-            <SubstationWarningPlaque text={`DANGER HIGH VOLTAGE · ${name}`} x={0} y={3.8} z={9.3} bg="#422006" fg="#facc15" w={10.4} h={1.25} />
+            <SubstationWarningPlaque text={`DANGER HIGH VOLTAGE · ${name}`} x={0} y={3.85} z={ctrlZ + ctrlD * 0.5 + 0.12} bg="#422006" fg="#facc15" w={Math.min(10.4, ctrlW - 0.8)} h={1.0} />
         </group>
     );
 }

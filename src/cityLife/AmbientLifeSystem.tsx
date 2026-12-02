@@ -266,8 +266,8 @@ export function AmbientLifeSystem() {
       
       <group ref={blimpRef} position={[350, 148, 20]}>
         
-        <mesh scale={[2.75, 1.0, 1.0]} castShadow>
-          <sphereGeometry args={[11.6, 28, 20]}/>
+        <mesh scale={[2.75, 1.0, 1.0]}>
+          <sphereGeometry args={[11.6, 24, 16]}/>
           <meshStandardMaterial color="#f8fafc" roughness={0.34} metalness={0.18}/>
         </mesh>
         
@@ -288,22 +288,22 @@ export function AmbientLifeSystem() {
           </mesh>))}
 
         
-        <mesh position={[-25.5, 9.2, 0]} rotation={[0, 0, 0.28]} castShadow>
+        <mesh position={[-25.5, 9.2, 0]} rotation={[0, 0, 0.28]}>
           <boxGeometry args={[11.0, 8.2, 0.65]}/>
           <meshStandardMaterial color="#0f2d52" roughness={0.42}/>
         </mesh>
-        <mesh position={[-25.5, -8.5, 0]} rotation={[0, 0, -0.28]} castShadow>
+        <mesh position={[-25.5, -8.5, 0]} rotation={[0, 0, -0.28]}>
           <boxGeometry args={[10.5, 7.0, 0.65]}/>
           <meshStandardMaterial color="#0f2d52" roughness={0.42}/>
         </mesh>
-        <mesh position={[-25.5, 0, 0]} castShadow>
+        <mesh position={[-25.5, 0, 0]}>
           <boxGeometry args={[10.5, 0.65, 22.0]}/>
           <meshStandardMaterial color="#dc2626" roughness={0.4}/>
         </mesh>
 
         
         <group position={[2, -12.6, 0]}>
-          <mesh castShadow>
+          <mesh>
             <boxGeometry args={[17.5, 3.2, 4.4]}/>
             <meshStandardMaterial color="#0f172a" roughness={0.45} metalness={0.3}/>
           </mesh>

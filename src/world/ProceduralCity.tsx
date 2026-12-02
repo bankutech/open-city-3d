@@ -621,67 +621,69 @@ export function ProceduralCity() {
             sigZGreen.color.set(pz === 'green' ? '#22c55e' : '#14291b');
         }
     });
-    const getStyleMaterialProps = (style: BuildingFacadeStyle) => {
-        switch (style) {
-            case 'glass-tower':
-            case 'tech-modern':
-                return {
-                    map: textures.glassTowerMap,
-                    normalMap: textures.glassTowerNormalMap,
-                    normalScale: new THREE.Vector2(0.45, 0.45),
-                    emissiveMap: textures.glassTowerEmissive,
-                    roughnessMap: textures.glassTowerRoughness,
-                    emissive: new THREE.Color('#ffe4b8'),
-                    roughness: 0.18,
-                    metalness: 0.55,
-                    envMapIntensity: 1.35,
-                    vertexColors: true,
-                };
-            case 'travertine-office':
-            case 'university-hall':
-                return {
-                    map: textures.travertineMap,
-                    normalMap: textures.travertineNormalMap,
-                    normalScale: new THREE.Vector2(0.75, 0.75),
-                    emissiveMap: textures.travertineEmissive,
-                    emissive: new THREE.Color('#ffd9a0'),
-                    roughness: 0.6,
-                    metalness: 0.1,
-                    envMapIntensity: 0.65,
-                    vertexColors: true,
-                };
-            case 'art-deco-pastel':
-            case 'waterfront-hotel':
-                return {
-                    map: textures.artDecoMap,
-                    emissiveMap: textures.artDecoEmissive,
-                    emissive: new THREE.Color('#ffe0b8'),
-                    roughness: 0.48,
-                    metalness: 0.12,
-                    vertexColors: true,
-                };
-            case 'industrial-warehouse':
-                return {
-                    map: textures.industrialMap,
-                    normalMap: textures.industrialNormalMap,
-                    normalScale: new THREE.Vector2(0.7, 0.7),
-                    roughness: 0.72,
-                    metalness: 0.38,
-                    vertexColors: true,
-                };
-            default:
-                return {
-                    map: textures.brickMap,
-                    normalMap: textures.brickNormalMap,
-                    normalScale: new THREE.Vector2(0.9, 0.9),
-                    emissiveMap: textures.brickEmissive,
-                    emissive: new THREE.Color('#ffd196'),
-                    roughness: 0.74,
-                    metalness: 0.06,
-                    vertexColors: true,
-                };
-        }
-    };
+    const stylePropsMap = useMemo(() => {
+        const glassProps = {
+            map: textures.glassTowerMap,
+            normalMap: textures.glassTowerNormalMap,
+            normalScale: new THREE.Vector2(0.45, 0.45),
+            emissiveMap: textures.glassTowerEmissive,
+            roughnessMap: textures.glassTowerRoughness,
+            emissive: new THREE.Color('#ffe4b8'),
+            roughness: 0.18,
+            metalness: 0.55,
+            envMapIntensity: 1.35,
+            vertexColors: true,
+        };
+        const travertineProps = {
+            map: textures.travertineMap,
+            normalMap: textures.travertineNormalMap,
+            normalScale: new THREE.Vector2(0.75, 0.75),
+            emissiveMap: textures.travertineEmissive,
+            emissive: new THREE.Color('#ffd9a0'),
+            roughness: 0.6,
+            metalness: 0.1,
+            envMapIntensity: 0.65,
+            vertexColors: true,
+        };
+        const artDecoProps = {
+            map: textures.artDecoMap,
+            emissiveMap: textures.artDecoEmissive,
+            emissive: new THREE.Color('#ffe0b8'),
+            roughness: 0.48,
+            metalness: 0.12,
+            vertexColors: true,
+        };
+        const industrialProps = {
+            map: textures.industrialMap,
+            normalMap: textures.industrialNormalMap,
+            normalScale: new THREE.Vector2(0.7, 0.7),
+            roughness: 0.72,
+            metalness: 0.38,
+            vertexColors: true,
+        };
+        const brickProps = {
+            map: textures.brickMap,
+            normalMap: textures.brickNormalMap,
+            normalScale: new THREE.Vector2(0.9, 0.9),
+            emissiveMap: textures.brickEmissive,
+            emissive: new THREE.Color('#ffd196'),
+            roughness: 0.74,
+            metalness: 0.06,
+            vertexColors: true,
+        };
+        return {
+            'glass-tower': glassProps,
+            'tech-modern': glassProps,
+            'travertine-office': travertineProps,
+            'university-hall': travertineProps,
+            'art-deco-pastel': artDecoProps,
+            'waterfront-hotel': artDecoProps,
+            'industrial-warehouse': industrialProps,
+            'brick-residential': brickProps,
+            'suburban-home': brickProps,
+        } satisfies Record<BuildingFacadeStyle, object>;
+    }, [textures]);
+    const getStyleMaterialProps = (style: BuildingFacadeStyle) => stylePropsMap[style];
     const sigXRedRef = useRef<THREE.InstancedMesh>(null);
     const sigXAmberRef = useRef<THREE.InstancedMesh>(null);
     const sigXGreenRef = useRef<THREE.InstancedMesh>(null);
@@ -1042,7 +1044,7 @@ export function ProceduralCity() {
             return null;
         })}
       {blueprint.buildings
-            .filter((b) => !b.id.startsWith('fac-') && b.h <= 55)
-            .map((b) => (<FittedBuildingGltfModel key={b.id} modelKey={b.id === 'bayview-lighthouse-villa' ? 'waterfront-observatory' : 'suburban-villa'} targetW={b.w - 1.2} targetH={b.h} targetD={b.d - 1.2} position={[b.x, SIDEWALK_HEIGHT, b.z]} rotationY={0}/>))}
+            .filter((b) => !b.id.startsWith('fac-') && !b.id.startsWith('suburban-house--480--360-') && b.h <= 55)
+            .map((b) => (<FittedBuildingGltfModel key={b.id} modelKey={b.id === 'bayview-lighthouse-villa' ? 'waterfront-observatory' : 'suburban-villa'} targetW={b.w - 0.5} targetH={b.h} targetD={b.d - 0.5} position={[b.x, SIDEWALK_HEIGHT, b.z]} rotationY={0}/>))}
     </group>);
 }

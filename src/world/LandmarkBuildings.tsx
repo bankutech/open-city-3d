@@ -248,7 +248,7 @@ function LandmarkModel({ dest, introPlaying }: {
     return (<group position={[dest.position[0], SIDEWALK_HEIGHT, dest.position[2]]}>
 
       <mesh position={[0, 0.06, 0]} receiveShadow>
-        <boxGeometry args={[w + 18, 0.12, d + 18]}/>
+        <boxGeometry args={[w - 0.2, 0.12, d - 0.2]}/>
         <meshStandardMaterial color="#424a56" roughness={0.62}/>
       </mesh>
 
@@ -257,7 +257,7 @@ function LandmarkModel({ dest, introPlaying }: {
       </mesh>
 
       <mesh position={[0, podiumH + 0.35, 0]} castShadow>
-        <boxGeometry args={[w + 1.2, 0.7, d + 1.2]}/>
+        <boxGeometry args={[w - 0.1, 0.7, d - 0.1]}/>
         <meshStandardMaterial color="#1f2937" metalness={0.65} roughness={0.3}/>
       </mesh>
 

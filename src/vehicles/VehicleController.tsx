@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { useShallow } from 'zustand/react/shallow';
 import { isTrafficHeadlightsActive } from '../cityLife/trafficRules';
 import { getSurfaceHeight } from '../config/cityLayout';
 import { resolveWorldMovement } from '../physics/cityCollision';
-import { useGameStore, type VehicleRuntimeState } from '../store/useGameStore';
+import { useGameStore } from '../store/useGameStore';
 import { audioEngine } from '../audio/AudioEngine';
 import { clampDelta } from '../utils/frameDelta';
 import { launchPedestriansHitBy, liveActiveVehicle, liveTrafficPoses } from './liveMotion';
@@ -14,10 +15,15 @@ import { dirtBrakeFactor, dirtGripFactor, stepLongitudinalSpeed, VEHICLE_STATS }
 import { conditionSpeedFactor } from '../economy/services';
 import { endStuntRun, tickStunt } from '../game/stuntLive';
 import { useServicesStore } from '../store/useServicesStore';
-function DrivableVehicleEntity({ spec, simplified }: {
-    spec: VehicleRuntimeState;
+const DrivableVehicleEntity = memo(function DrivableVehicleEntity({ vehicleId, simplified }: {
+    vehicleId: string;
     simplified: boolean;
 }) {
+    const initialSpec = useMemo(() => useGameStore.getState().vehicles[vehicleId], [vehicleId]);
+    const occupied = useGameStore((s) => Boolean(s.vehicles[vehicleId]?.occupied));
+    const headlights = useGameStore((s) => Boolean(s.vehicles[vehicleId]?.headlights));
+    const vehicleClass = useGameStore((s) => s.vehicles[vehicleId]?.vehicleClass ?? 'sedan');
+    const color = useGameStore((s) => s.vehicles[vehicleId]?.color ?? '#94a3b8');
     const groupRef = useRef<THREE.Group>(null);
     const animRef = useRef<VehicleLiveAnim>({
         steerAngle: 0,
@@ -29,14 +35,14 @@ function DrivableVehicleEntity({ spec, simplified }: {
     const keysRef = useRef<Set<string>>(new Set());
     const syncTimerRef = useRef(0);
     const wearAccumRef = useRef(0);
-    const dirtLevel = useServicesStore((s) => Math.round((s.dirt[spec.id] ?? 0) / 10) * 10);
+    const dirtLevel = useServicesStore((s) => Math.round((s.dirt[vehicleId] ?? 0) / 10) * 10);
     const wearFlushRef = useRef(0);
-    const posRef = useRef(new THREE.Vector3(...spec.position));
-    const yawRef = useRef(spec.yaw);
-    const velYawRef = useRef(spec.yaw);
-    const speedRef = useRef(spec.speed);
+    const posRef = useRef(new THREE.Vector3(...(initialSpec?.position ?? [0, 0.25, 0])));
+    const yawRef = useRef(initialSpec?.yaw ?? 0);
+    const velYawRef = useRef(initialSpec?.yaw ?? 0);
+    const speedRef = useRef(initialSpec?.speed ?? 0);
     const steerSmoothRef = useRef(0);
-    const suspYRef = useRef(spec.position[1]);
+    const suspYRef = useRef(initialSpec?.position[1] ?? 0.25);
     const suspVelRef = useRef(0);
     const crashCooldownRef = useRef(0);
     const smokeGroupRef = useRef<THREE.Group>(null);
@@ -52,10 +58,10 @@ function DrivableVehicleEntity({ spec, simplified }: {
     useEffect(() => {
         const becameNight = isNightOrWet && !prevNightRef.current;
         prevNightRef.current = isNightOrWet;
-        if (becameNight && spec.occupied && !spec.headlights) {
+        if (becameNight && occupied && !headlights) {
             useGameStore.getState().toggleHeadlights();
         }
-    }, [isNightOrWet, spec.occupied, spec.headlights]);
+    }, [isNightOrWet, occupied, headlights]);
     useLayoutEffect(() => {
         if (groupRef.current) {
             groupRef.current.position.copy(posRef.current);
@@ -63,19 +69,22 @@ function DrivableVehicleEntity({ spec, simplified }: {
         }
     }, []);
     useEffect(() => {
-        if (spec.occupied) {
-            posRef.current.set(...spec.position);
-            yawRef.current = spec.yaw;
-            velYawRef.current = spec.yaw;
-            speedRef.current = spec.speed;
-            liveActiveVehicle.activeId = spec.id;
-            liveActiveVehicle.position.set(...spec.position);
-            liveActiveVehicle.yaw = spec.yaw;
-            liveActiveVehicle.speed = spec.speed;
+        const latest = useGameStore.getState().vehicles[vehicleId];
+        if (!latest)
+            return;
+        if (occupied) {
+            posRef.current.set(...latest.position);
+            yawRef.current = latest.yaw;
+            velYawRef.current = latest.yaw;
+            speedRef.current = latest.speed;
+            liveActiveVehicle.activeId = vehicleId;
+            liveActiveVehicle.position.set(...latest.position);
+            liveActiveVehicle.yaw = latest.yaw;
+            liveActiveVehicle.speed = latest.speed;
             liveActiveVehicle.steerAngle = 0;
             liveActiveVehicle.drifting = false;
         }
-        else if (liveActiveVehicle.activeId === spec.id) {
+        else if (liveActiveVehicle.activeId === vehicleId) {
             posRef.current.copy(liveActiveVehicle.position);
             yawRef.current = liveActiveVehicle.yaw;
             velYawRef.current = liveActiveVehicle.yaw;
@@ -84,24 +93,24 @@ function DrivableVehicleEntity({ spec, simplified }: {
         steerSmoothRef.current = 0;
         suspYRef.current = posRef.current.y;
         suspVelRef.current = 0;
-        speedRef.current = spec.occupied ? spec.speed : 0;
-    }, [spec.occupied, spec.id]);
+        speedRef.current = occupied ? latest.speed : 0;
+    }, [occupied, vehicleId]);
     useEffect(() => {
         const onDown = (e: KeyboardEvent) => {
             const tag = (e.target as HTMLElement)?.tagName;
             if (tag === 'INPUT' || tag === 'TEXTAREA')
                 return;
             keysRef.current.add(e.code);
-            if (e.code === 'KeyH' && useGameStore.getState().activeVehicleId === spec.id) {
+            if (e.code === 'KeyH' && useGameStore.getState().activeVehicleId === vehicleId) {
                 audioEngine.playHorn();
             }
-            if (e.code === 'KeyL' && useGameStore.getState().activeVehicleId === spec.id) {
+            if (e.code === 'KeyL' && useGameStore.getState().activeVehicleId === vehicleId) {
                 useGameStore.getState().toggleHeadlights();
-                if (spec.vehicleClass === 'police' || spec.vehicleClass === 'ambulance') {
+                if (vehicleClass === 'police' || vehicleClass === 'ambulance') {
                     audioEngine.playSirenPulse();
                 }
             }
-            if (!e.repeat && useGameStore.getState().activeVehicleId === spec.id) {
+            if (!e.repeat && useGameStore.getState().activeVehicleId === vehicleId) {
                 if (e.code === 'KeyZ') {
                     steerPeakRef.current = 0;
                     useGameStore.getState().toggleTurnSignal('left');
@@ -128,13 +137,32 @@ function DrivableVehicleEntity({ spec, simplified }: {
             window.removeEventListener('keyup', onUp);
             window.removeEventListener('blur', onBlur);
         };
-    }, [spec.id]);
-    useFrame((_, rawDelta) => {
+    }, [vehicleId, vehicleClass]);
+    useFrame((state, rawDelta) => {
         const store = useGameStore.getState();
+        const spec = store.vehicles[vehicleId];
+        if (!spec)
+            return;
+        const isActive = store.activeVehicleId === vehicleId;
+        if (!isActive && !spec.occupied && !spec.headlights) {
+            const dx = posRef.current.x - state.camera.position.x;
+            const dz = posRef.current.z - state.camera.position.z;
+            const cullDist = store.introPlaying ? 200 : 155;
+            const withinView = dx * dx + dz * dz <= cullDist * cullDist;
+            if (groupRef.current) {
+                groupRef.current.position.copy(posRef.current);
+                groupRef.current.rotation.y = yawRef.current;
+                groupRef.current.visible = withinView;
+            }
+            if (!withinView)
+                return;
+        }
+        else if (groupRef.current) {
+            groupRef.current.visible = true;
+        }
         if (store.introPlaying)
             return;
         const dt = clampDelta(rawDelta);
-        const isActive = store.activeVehicleId === spec.id;
         crashCooldownRef.current = Math.max(0, crashCooldownRef.current - dt);
         if (isActive && !store.isPaused && !store.isMapOpen && !store.introPlaying && !store.activeInteriorId) {
             const stats = VEHICLE_STATS[spec.vehicleClass];
@@ -367,13 +395,15 @@ function DrivableVehicleEntity({ spec, simplified }: {
             groupRef.current.rotation.y = yawRef.current;
         }
     });
-    const headlightsActive = spec.occupied && spec.headlights;
+    const headlightsActive = occupied && headlights;
     useEffect(() => {
         if (spotRef.current)
             spotRef.current.target = spotTarget;
     }, [spotTarget, headlightsActive]);
+    if (!initialSpec)
+        return null;
     return (<group ref={groupRef}>
-      <VehicleBodyMesh vehicleClass={spec.vehicleClass} color={spec.color} vehicleId={spec.id} dirt={dirtLevel} headlightsOn={headlightsActive} simplified={simplified} animRef={animRef}/>
+      <VehicleBodyMesh vehicleClass={vehicleClass} color={color} vehicleId={vehicleId} dirt={dirtLevel} headlightsOn={headlightsActive} simplified={simplified} animRef={animRef}/>
       <group ref={smokeGroupRef} visible={false} position={[0, 0.28, -1.75]}>
         {[-0.82, 0.82].map((sx, idx) => (<mesh key={idx} position={[sx, 0, -0.35]}>
             <sphereGeometry args={[0.42, 8, 8]}/>
@@ -383,12 +413,12 @@ function DrivableVehicleEntity({ spec, simplified }: {
       <primitive object={spotTarget}/>
       {headlightsActive && (<spotLight ref={spotRef} position={[0, 1.15, 2.2]} angle={0.62} penumbra={0.58} distance={62} decay={1.2} intensity={52} color="#fff5dc"/>)}
     </group>);
-}
+});
 export function VehicleController() {
-    const vehicles = useGameStore((s) => s.vehicles);
+    const vehicleIds = useGameStore(useShallow((s) => Object.keys(s.vehicles)));
     const introPlaying = useGameStore((s) => s.introPlaying);
     const activeVehicleId = useGameStore((s) => s.activeVehicleId);
     return (<group>
-      {Object.values(vehicles).map((v) => (<DrivableVehicleEntity key={v.id} spec={v} simplified={introPlaying || activeVehicleId !== v.id}/>))}
+      {vehicleIds.map((id) => (<DrivableVehicleEntity key={id} vehicleId={id} simplified={introPlaying || activeVehicleId !== id}/>))}
     </group>);
 }

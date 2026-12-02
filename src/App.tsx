@@ -193,7 +193,7 @@ function ViewportSync({ isSoftGl }: {
             const w = Math.max(1, window.innerWidth);
             const h = Math.max(1, window.innerHeight);
             const effectiveScale = Math.max(1, renderScale);
-            const dprCap = effectiveScale > 1 ? 1.75 : 1.5;
+            const dprCap = effectiveScale > 1 ? 1.5 : 1.25;
             const dpr = isSoftGl ? 1 : Math.min(window.devicePixelRatio || 1, dprCap) * effectiveScale;
             gl.setPixelRatio(Math.max(1, dpr));
             gl.setSize(w, h, false);
@@ -208,6 +208,22 @@ function ViewportSync({ isSoftGl }: {
     }, [gl, camera, renderScale, isSoftGl]);
     return null;
 }
+function ShaderWarmup() {
+    const { gl, scene, camera } = useThree();
+    const warmedRef = useRef(false);
+    useEffect(() => {
+        if (warmedRef.current)
+            return;
+        warmedRef.current = true;
+        const raf = requestAnimationFrame(() => {
+            if (typeof gl.compileAsync === 'function') {
+                void gl.compileAsync(scene, camera).catch(() => {});
+            }
+        });
+        return () => cancelAnimationFrame(raf);
+    }, [gl, scene, camera]);
+    return null;
+}
 function CityWorldScene({ isSoftGl }: {
     isSoftGl: boolean;
 }) {
@@ -216,6 +232,7 @@ function CityWorldScene({ isSoftGl }: {
       <ViewportSync isSoftGl={isSoftGl}/>
       <HighQualityGuard />
       <FramePacer isSoftGl={isSoftGl}/>
+      <ShaderWarmup />
       <IntroCameraRig />
       {!activeInteriorId ? (<>
           <AtmosphereSystem />
@@ -267,7 +284,7 @@ export function App() {
     const glCleanupRef = useRef<(() => void) | null>(null);
     const isSoftGl = detectSoftwareGl();
     const effectiveScale = Math.max(1, renderScale);
-    const dprCap = effectiveScale > 1 ? 1.75 : 1.5;
+    const dprCap = effectiveScale > 1 ? 1.5 : 1.25;
     const pixelRatio = isSoftGl || typeof window === 'undefined'
         ? 1
         : Math.max(1, Math.min(window.devicePixelRatio || 1, dprCap) * effectiveScale);

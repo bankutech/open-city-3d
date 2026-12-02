@@ -119,12 +119,35 @@ export function resolveCarModelUrl(
 const gltfLoader = new GLTFLoader();
 const templateCache = new Map<string, Promise<THREE.Group | null>>();
 const resolvedTemplates = new Map<string, THREE.Group | null>();
+const MAX_CONCURRENT_GLB_LOADS = 2;
+let activeGlbLoads = 0;
+const loadWaitQueue: Array<() => void> = [];
+
+function acquireGlbLoadSlot(): Promise<void> {
+    if (activeGlbLoads < MAX_CONCURRENT_GLB_LOADS) {
+        activeGlbLoads += 1;
+        return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+        loadWaitQueue.push(() => {
+            activeGlbLoads += 1;
+            resolve();
+        });
+    });
+}
+
+function releaseGlbLoadSlot(): void {
+    activeGlbLoads = Math.max(0, activeGlbLoads - 1);
+    const next = loadWaitQueue.shift();
+    if (next)
+        setTimeout(next, 16);
+}
 
 export function loadCarTemplate(url: string): Promise<THREE.Group | null> {
     let pending = templateCache.get(url);
     if (!pending) {
-        pending = gltfLoader
-            .loadAsync(url)
+        pending = acquireGlbLoadSlot()
+            .then(() => gltfLoader.loadAsync(url))
             .then((gltf) => {
             const scene = gltf.scene as THREE.Group;
             resolvedTemplates.set(url, scene);
@@ -134,6 +157,9 @@ export function loadCarTemplate(url: string): Promise<THREE.Group | null> {
             console.warn(`[carModels] Could not load ${url}; using procedural body.`, err);
             resolvedTemplates.set(url, null);
             return null;
+        })
+            .finally(() => {
+            releaseGlbLoadSlot();
         });
         templateCache.set(url, pending);
     }
@@ -241,7 +267,7 @@ export function instantiateCarModel(
                     std.roughness = 0.16 + dirtFrac * 0.66;
                     if ('clearcoat' in std) {
                         const physical = std as THREE.MeshPhysicalMaterial;
-                        physical.clearcoat = Math.max(0, 1 - dirtFrac * 0.9);
+                        physical.clearcoat = castShadow ? Math.max(0, 1 - dirtFrac * 0.9) : 0;
                         physical.clearcoatRoughness = 0.05 + dirtFrac * 0.6;
                     }
                 }

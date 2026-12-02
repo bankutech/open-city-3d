@@ -53,8 +53,8 @@ export type TrackLevel = 'off' | 'low' | 'high';
 export const TRACK_LEVELS: readonly TrackLevel[] = ['off', 'low', 'high'];
 export const TRACK_LEVEL_GAIN: Record<TrackLevel, number> = {
     off: 0,
-    low: 0.22,
-    high: 0.8,
+    low: 0.34,
+    high: 0.85,
 };
 export function isTrackLevel(value: unknown): value is TrackLevel {
     return value === 'off' || value === 'low' || value === 'high';

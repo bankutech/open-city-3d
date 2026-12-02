@@ -285,7 +285,7 @@ export function createOakCanopyGeometry(): THREE.BufferGeometry {
     ];
     const parts: THREE.BufferGeometry[] = [];
     for (const [cx, cy, cz, r, col, sx, sy] of clusters) {
-        const g = new THREE.IcosahedronGeometry(r, 1);
+        const g = new THREE.IcosahedronGeometry(r, 0);
         g.scale(sx, sy, (sx + 1) * 0.5);
         parts.push(paintAndTransformGeometry(g, cx, cy, cz, col));
         g.dispose();

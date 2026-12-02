@@ -1,9 +1,9 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Camera, Plane, Sparkles, Volume2 } from 'lucide-react';
 import { getCityPlaceById } from '../config/cityPlaces';
 import { BUILDING_DESTINATIONS } from '../config/destinations';
 import { subscribeConversations, getConversationHistory } from '../social/conversationDirector';
-import { useGameStore } from '../store/useGameStore';
+import { useGameStore, type VehicleRuntimeState } from '../store/useGameStore';
 import { ClockDrawer } from './hud/ClockDrawer';
 import { CommsDrawer } from './hud/CommsDrawer';
 import { ControlHintsBar } from './hud/ControlHintsBar';
@@ -39,7 +39,7 @@ export function HUD() {
     const cameraPerspective = useGameStore((s) => s.cameraPerspective);
     const activePrompt = useGameStore((s) => s.activePrompt);
     const activeVehicleId = useGameStore((s) => s.activeVehicleId);
-    const vehicles = useGameStore((s) => s.vehicles);
+    const activeVehicleName = useGameStore((s) => (s.activeVehicleId ? s.vehicles[s.activeVehicleId]?.name ?? null : null));
     const vehicleSpeedKmh = useGameStore((s) => s.vehicleSpeedKmh);
     const vehicleGear = useGameStore((s) => s.vehicleGear);
     const headlightsOn = useGameStore((s) => s.headlightsOn);
@@ -119,7 +119,10 @@ export function HUD() {
     const { clockWithSec, label: timeLabel } = formatClock24h(timeOfDay);
     const activeDest = BUILDING_DESTINATIONS.find((d) => d.id === activeInteriorId);
     const activeFacilityPlace = !activeDest && activeInteriorId ? getCityPlaceById(activeInteriorId) : undefined;
-    const activeVehicle = activeVehicleId ? vehicles[activeVehicleId] : null;
+    const activeVehicle = useMemo(
+        () => (activeVehicleName ? ({ name: activeVehicleName } as VehicleRuntimeState) : null),
+        [activeVehicleName],
+    );
 
     const handleToggleClock = () => {
         setClockOpen((prev) => {

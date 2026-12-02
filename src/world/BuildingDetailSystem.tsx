@@ -126,7 +126,7 @@ function authorForecourt(asset: BuildingAsset, bucket: Bucket): void {
     const gy = getSurfaceHeight(plan.ex, plan.ez);
     const at = (lx: number, lz: number): [number, number] => forecourtPoint(plan, lx, lz);
 
-    const stone = shade(accent, -0.74);
+    const stone = shade(accent, -0.52);
     const paleStone = '#cfd6de';
     const metalHex = '#2b3340';
     const leaf = '#3f6b3f';
@@ -136,7 +136,7 @@ function authorForecourt(asset: BuildingAsset, bucket: Bucket): void {
     box(bucket.fine.structure, span, 0.06, apronDepth, ax, gy + 0.05, az, stone);
     if (apronDepth > 2.4) {
         const [bx, bz] = at(0, apronOuter - 0.3);
-        box(bucket.fine.structure, span * 0.86, 0.055, 1.2, bx, gy + 0.045, bz, shade(accent, -0.84));
+        box(bucket.fine.structure, span * 0.86, 0.055, 1.2, bx, gy + 0.045, bz, shade(accent, -0.68));
     }
 
     // Kerb strip framing the apron.
@@ -145,11 +145,9 @@ function authorForecourt(asset: BuildingAsset, bucket: Bucket): void {
         box(bucket.fine.structure, 0.32, 0.13, apronDepth, kx, gy + 0.08, kz, paleStone);
     }
 
-    // Planters, count derived from the building's identity so neighbours differ.
-    const planterCount = 2 + (variant % 2);
-    for (let i = 0; i < planterCount; i++) {
-        const t = planterCount === 1 ? 0 : (i / (planterCount - 1)) * 2 - 1;
-        const px = t * (span * 0.36);
+    // Side-flanking planters & bollards, always keeping the central 4.4 m entry axis clear.
+    const planterOffsets = span >= 12 ? [-span * 0.38, -span * 0.24, span * 0.24, span * 0.38] : [-span * 0.34, span * 0.34];
+    for (const px of planterOffsets) {
         const planterZ = Math.max(1.5, Math.min(3.5, plan.reach - 0.9));
         const [lx, lz] = at(px, planterZ);
         box(bucket.fine.structure, 1.75, 0.62, 0.95, lx, gy + 0.37, lz, '#b9bfc7');
@@ -160,11 +158,12 @@ function authorForecourt(asset: BuildingAsset, bucket: Bucket): void {
         }
     }
 
-    // Illuminated bollards line the walk-in approach.
-    const bollards = 5 + (variant % 2) * 2;
-    for (let i = 0; i < bollards; i++) {
-        const t = bollards === 1 ? 0 : (i / (bollards - 1)) * 2 - 1;
-        const [bxp, bzp] = at(t * (span * 0.42), Math.max(1.4, Math.min(5.6, plan.reach)));
+    const bollardCount = 4 + (variant % 2) * 2;
+    for (let i = 0; i < bollardCount; i++) {
+        const side = i < bollardCount / 2 ? -1 : 1;
+        const idx = i < bollardCount / 2 ? i : i - bollardCount / 2;
+        const px = side * (2.6 + idx * ((span * 0.42 - 2.6) / Math.max(1, bollardCount / 2 - 1)));
+        const [bxp, bzp] = at(px, Math.max(1.4, Math.min(5.6, plan.reach)));
         box(bucket.fine.metal, 0.14, 0.86, 0.14, bxp, gy + 0.44, bzp, metalHex);
         box(bucket.fine.glow, 0.17, 0.1, 0.17, bxp, gy + 0.9, bzp, accent);
     }

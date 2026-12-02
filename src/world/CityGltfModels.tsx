@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { FacilityArchKind, PlaceSubType } from '../config/cityCatalog';
 import { liveAtmosphere } from './AtmosphereSystem';
@@ -261,7 +261,7 @@ export interface FittedBuildingMetrics {
 export function getFittedBuildingMetrics(modelKey: BuildingGlbKey, targetW: number, targetH: number, targetD: number): FittedBuildingMetrics {
     const spec = BUILDING_GLB_SPECS[modelKey];
     const sx = Math.max(0.25, targetW / spec.size[0]);
-    const sy = Math.max(0.25, targetH / spec.coreH);
+    const sy = Math.max(0.25, targetH / spec.size[1]);
     const sz = Math.max(0.25, targetD / spec.size[2]);
     const offsetZ = -((spec.minZ + spec.maxZ) * 0.5) * sz;
     const canopyTopY = spec.canopyY * sy;
@@ -288,12 +288,30 @@ interface CachedTemplate {
 const loader = new GLTFLoader();
 const templatePromises = new Map<string, Promise<CachedTemplate>>();
 const templateResolved = new Map<string, CachedTemplate>();
-const lastUrlSyncTime = new Map<string, number>();
+let lastGlobalTemplateSync = -1;
 
 function nameMatchesStructure(name: string): boolean {
     if (!name)
         return true;
     return !name.includes('Glass') && !name.includes('LED') && !name.includes('Cable');
+}
+
+function normalizeGeoForMerge(src: THREE.BufferGeometry, worldMatrix: THREE.Matrix4, wantUv: boolean): THREE.BufferGeometry {
+    let g = src.index ? src.toNonIndexed() : src.clone();
+    g.applyMatrix4(worldMatrix);
+    if (!g.attributes.normal) {
+        g.computeVertexNormals();
+    }
+    if (wantUv && !g.attributes.uv) {
+        const count = g.attributes.position.count;
+        g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+    }
+    for (const attr of Object.keys(g.attributes)) {
+        if (attr !== 'position' && attr !== 'normal' && !(wantUv && attr === 'uv')) {
+            g.deleteAttribute(attr);
+        }
+    }
+    return g;
 }
 
 function configureTemplateMaterials(root: THREE.Group): CachedTemplate {
@@ -302,6 +320,16 @@ function configureTemplateMaterials(root: THREE.Group): CachedTemplate {
     const cyanEmissives: THREE.MeshStandardMaterial[] = [];
     const beaconEmissives: THREE.MeshStandardMaterial[] = [];
     const curtainGlass: THREE.MeshStandardMaterial[] = [];
+
+    root.updateMatrixWorld(true);
+    const mergeBuckets = new Map<string, {
+        mat: THREE.Material;
+        cast: boolean;
+        recv: boolean;
+        wantUv: boolean;
+        entries: { geo: THREE.BufferGeometry; matWorld: THREE.Matrix4 }[];
+    }>();
+    const unmergedNodes: THREE.Mesh[] = [];
 
     root.traverse((obj) => {
         if (!(obj instanceof THREE.Mesh))
@@ -337,9 +365,61 @@ function configureTemplateMaterials(root: THREE.Group): CachedTemplate {
                 m.map.anisotropy = 2;
             }
         }
-        obj.receiveShadow = !isGlassOrEmissive;
-        obj.castShadow = !isGlassOrEmissive && nameMatchesStructure(obj.name);
+        const geo = obj.geometry;
+        if (geo && !geo.boundingBox)
+            geo.computeBoundingBox();
+        const bb = geo?.boundingBox;
+        const maxExtent = bb ? Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z) : 4;
+        const recv = !isGlassOrEmissive;
+        const cast = !isGlassOrEmissive && nameMatchesStructure(obj.name) && maxExtent >= 1.4;
+        obj.receiveShadow = recv;
+        obj.castShadow = cast;
+        if (!Array.isArray(obj.material) && obj.material && geo?.attributes?.position) {
+            const mat = obj.material;
+            const wantUv = Boolean((mat as THREE.MeshStandardMaterial).map || (mat as THREE.MeshStandardMaterial).normalMap || (mat as THREE.MeshStandardMaterial).roughnessMap || (mat as THREE.MeshStandardMaterial).emissiveMap) && Boolean(geo.attributes.uv);
+            const key = `${mat.uuid}|${cast ? 1 : 0}|${recv ? 1 : 0}|${wantUv ? 1 : 0}`;
+            let b = mergeBuckets.get(key);
+            if (!b) {
+                b = { mat, cast, recv, wantUv, entries: [] };
+                mergeBuckets.set(key, b);
+            }
+            b.entries.push({ geo, matWorld: obj.matrixWorld.clone() });
+        }
+        else {
+            unmergedNodes.push(obj);
+        }
     });
+
+    if (mergeBuckets.size > 0 && unmergedNodes.length === 0) {
+        const mergedGroup = new THREE.Group();
+        mergedGroup.name = root.name;
+        for (const bucket of mergeBuckets.values()) {
+            const normGeos = bucket.entries.map((e) => normalizeGeoForMerge(e.geo, e.matWorld, bucket.wantUv));
+            const merged = normGeos.length === 1 ? normGeos[0] : mergeGeometries(normGeos, false);
+            if (normGeos.length > 1) {
+                normGeos.forEach((g) => g.dispose());
+            }
+            if (merged) {
+                const m = new THREE.Mesh(merged, bucket.mat);
+                m.castShadow = bucket.cast;
+                m.receiveShadow = bucket.recv;
+                mergedGroup.add(m);
+            }
+        }
+        for (const bucket of mergeBuckets.values()) {
+            for (const e of bucket.entries)
+                e.geo.dispose();
+        }
+        const baseBeaconIntensity = beaconEmissives[0]?.emissiveIntensity ?? 1.8;
+        return {
+            scene: mergedGroup,
+            warmEmissives,
+            cyanEmissives,
+            beaconEmissives,
+            curtainGlass,
+            baseBeaconIntensity,
+        };
+    }
 
     const baseBeaconIntensity = beaconEmissives[0]?.emissiveIntensity ?? 1.8;
     return {
@@ -421,6 +501,15 @@ function syncTemplateAtmosphere(tpl: CachedTemplate, elapsed: number) {
     }
 }
 
+export function syncAllBuildingGltfAtmosphere(elapsed: number): void {
+    if (elapsed - lastGlobalTemplateSync < 0.25)
+        return;
+    lastGlobalTemplateSync = elapsed;
+    for (const tpl of templateResolved.values()) {
+        syncTemplateAtmosphere(tpl, elapsed);
+    }
+}
+
 interface CityGltfInstanceProps {
     url: string;
     position?: [number, number, number];
@@ -429,18 +518,7 @@ interface CityGltfInstanceProps {
 }
 
 function CityGltfAsset({ url, position = [0, 0, 0], rotation = [0, 0, 0], scale = 1 }: CityGltfInstanceProps) {
-    const { instance, template } = useGltfTemplateInstance(url);
-
-    useFrame((state) => {
-        if (!template)
-            return;
-        const t = state.clock.elapsedTime;
-        const prev = lastUrlSyncTime.get(url) ?? -1;
-        if (t - prev < 0.25)
-            return;
-        lastUrlSyncTime.set(url, t);
-        syncTemplateAtmosphere(template, t);
-    });
+    const { instance } = useGltfTemplateInstance(url);
 
     if (!instance)
         return null;
@@ -495,4 +573,16 @@ export function EvChargingKioskModel({ position = [0, 0, 0], rotation = [0, 0, 0
     scale?: number;
 }) {
     return (<CityGltfAsset url="/models/ev_charging_kiosk.glb" position={position} rotation={rotation} scale={scale}/>);
+}
+export function AirCargoTerminalModel({ targetW, targetH, targetD }: {
+    targetW: number;
+    targetH: number;
+    targetD: number;
+}) {
+    const sx = Math.max(0.25, targetW / 42);
+    const sy = Math.max(0.25, targetH / 16);
+    const sz = Math.max(0.25, targetD / 60);
+    return (<group scale={[sx, sy, sz]}>
+      <CityGltfAsset url="/models/buildings/air_cargo_terminal.glb" position={[0, 0, 0]} scale={1}/>
+    </group>);
 }

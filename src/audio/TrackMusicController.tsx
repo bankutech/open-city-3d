@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ALL_CITY_PLACES } from '../config/cityPlaces';
 import { isCityAudioMutedForVideo, useGameStore } from '../store/useGameStore';
 import { audioEngine } from './AudioEngine';
-import { TrackPlayer } from './trackPlayer';
+import { registerActiveTrackPlayer, TrackPlayer } from './trackPlayer';
 import { resolveTrackPlaylist, timeBucket, type TimeBucket } from './trackCatalog';
 
 const CLUB_ROTATE_MS = 150_000;
@@ -13,13 +13,16 @@ export function TrackMusicController() {
     const bucket = useGameStore((s) => timeBucket(s.timeOfDay));
     const level = useGameStore((s) => s.trackMusicLevel);
     const muted = useGameStore((s) => s.muted);
+    const masterVolume = useGameStore((s) => s.masterVolume);
+    const musicVolume = useGameStore((s) => s.musicVolume);
     const musicStation = useGameStore((s) => s.musicStation);
     const videoSilenced = useGameStore((s) => isCityAudioMutedForVideo({ activeInteriorId: s.activeInteriorId, websiteOverlay: s.websiteOverlay }));
     const place = useMemo(() => (activeInteriorId ? ALL_CITY_PLACES.find((p) => p.id === activeInteriorId) ?? null : null), [activeInteriorId]);
     const playerRef = useRef<TrackPlayer | null>(null);
     const [rotation, setRotation] = useState(0);
+    const [trackFailed, setTrackFailed] = useState(false);
     if (playerRef.current === null)
-        playerRef.current = new TrackPlayer();
+        playerRef.current = new TrackPlayer(() => setTrackFailed(true));
     const playlist = resolveTrackPlaylist({
         introPlaying,
         inCar,
@@ -33,26 +36,36 @@ export function TrackMusicController() {
         setRotation(0);
     }, [place?.id]);
     useEffect(() => {
+        setTrackFailed(false);
+    }, [trackId, level]);
+    useEffect(() => {
         if (playlist.length < 2)
             return;
         const timer = setInterval(() => setRotation((r) => r + 1), CLUB_ROTATE_MS);
         return () => clearInterval(timer);
     }, [playlist.length, place?.id]);
-    const effectiveLevel = muted || videoSilenced ? 'off' : level;
+    const volumeMultiplier = Math.min(1, Math.max(0, masterVolume * musicVolume * 2.2));
+    const effectiveLevel = muted || videoSilenced || volumeMultiplier <= 0.005 ? 'off' : level;
+    const playTrackFile = effectiveLevel !== 'off' && !trackFailed;
     useEffect(() => {
-        const player = playerRef.current ?? (playerRef.current = new TrackPlayer());
-        if (effectiveLevel === 'off') {
+        const player = playerRef.current ?? (playerRef.current = new TrackPlayer(() => setTrackFailed(true)));
+        player.setOnPlaybackError(() => setTrackFailed(true));
+        registerActiveTrackPlayer(player);
+        if (!playTrackFile) {
             player.stop();
         }
         else {
-            player.play(trackId, effectiveLevel);
+            player.play(trackId, effectiveLevel, volumeMultiplier);
         }
-    }, [trackId, effectiveLevel]);
+    }, [trackId, effectiveLevel, volumeMultiplier, playTrackFile]);
     useEffect(() => {
         audioEngine.setMusicStation(musicStation);
-        audioEngine.setProceduralMusicEnabled(effectiveLevel === 'off');
-    }, [effectiveLevel, musicStation]);
+        audioEngine.setProceduralMusicEnabled(!playTrackFile);
+    }, [playTrackFile, musicStation]);
     useEffect(() => {
+        const player = playerRef.current;
+        if (player)
+            registerActiveTrackPlayer(player);
         return () => playerRef.current?.dispose();
     }, []);
     return null;

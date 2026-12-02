@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Music, Volume2, VolumeX } from 'lucide-react';
 import { useGameStore } from '../store/useGameStore';
 import { audioEngine } from '../audio/AudioEngine';
+import { unlockActiveTrackPlayer } from '../audio/trackPlayer';
 import { MUSIC_STATIONS, getStationMeta } from '../audio/MusicComposer';
 import { clampDelta } from '../utils/frameDelta';
 import { buildIntroPath, getIntroShotCue, INTRO_SHOT_CUES, type IntroShotCue } from './introPath';
@@ -83,6 +84,7 @@ export function IntroCinematicOverlay() {
     const timeOfDay = useGameStore((s) => s.timeOfDay);
     const weather = useGameStore((s) => s.weather);
     const muted = useGameStore((s) => s.muted);
+    const trackMusicLevel = useGameStore((s) => s.trackMusicLevel);
     const musicStation = useGameStore((s) => s.musicStation);
     const setMusicStation = useGameStore((s) => s.setMusicStation);
     const updateSettings = useGameStore((s) => s.updateSettings);
@@ -94,12 +96,14 @@ export function IntroCinematicOverlay() {
             return;
         const unlockOnGesture = () => {
             audioEngine.resume();
+            unlockActiveTrackPlayer();
         };
         window.addEventListener('pointerdown', unlockOnGesture, { passive: true });
         window.addEventListener('touchstart', unlockOnGesture, { passive: true });
         window.addEventListener('wheel', unlockOnGesture, { passive: true });
         const onKey = (e: KeyboardEvent) => {
             audioEngine.resume();
+            unlockActiveTrackPlayer();
             const target = e.target instanceof Element ? (e.target as HTMLElement) : null;
             const onInteractiveControl = Boolean(target?.closest('button')) && target?.id !== 'enter-world-btn';
             if ((e.key === ' ' || e.key === 'Enter') && onInteractiveControl)
@@ -121,9 +125,10 @@ export function IntroCinematicOverlay() {
     if (!introPlaying)
         return null;
     const activeStation = getStationMeta(musicStation === 'off' ? 'skyline-lofi' : musicStation);
-    const isAudioPlaying = audioStatus === 'running' && !muted && musicStation !== 'off';
+    const isAudioPlaying = audioStatus === 'running' && !muted && (trackMusicLevel !== 'off' || musicStation !== 'off');
     const enterCity = () => {
         audioEngine.resume();
+        unlockActiveTrackPlayer();
         audioEngine.playUiConfirm();
         finishIntro();
     };
@@ -131,28 +136,33 @@ export function IntroCinematicOverlay() {
         if (audioStatus !== 'running') {
             if (muted)
                 updateSettings({ muted: false });
-            const targetStation = musicStation === 'off' ? 'skyline-lofi' : musicStation;
-            if (musicStation === 'off')
-                setMusicStation(targetStation);
-            audioEngine.setMusicStation(targetStation);
+            if (trackMusicLevel === 'off' && musicStation === 'off') {
+                setMusicStation('skyline-lofi');
+                audioEngine.setMusicStation('skyline-lofi');
+            }
+            else if (musicStation !== 'off') {
+                audioEngine.setMusicStation(musicStation);
+            }
             audioEngine.resume();
+            unlockActiveTrackPlayer();
             return;
         }
         const nextMuted = !muted;
         updateSettings({ muted: nextMuted });
-        if (!nextMuted && musicStation === 'off') {
+        if (!nextMuted && trackMusicLevel === 'off' && musicStation === 'off') {
             setMusicStation('skyline-lofi');
+            audioEngine.setMusicStation('skyline-lofi');
         }
         if (!nextMuted) {
             audioEngine.resume();
+            unlockActiveTrackPlayer();
             audioEngine.playUiConfirm();
         }
     };
     const cycleLandingStation = () => {
         const idx = LANDING_STATIONS.findIndex((s) => s.id === musicStation);
         const next = LANDING_STATIONS[(idx + 1) % LANDING_STATIONS.length];
-        if (muted)
-            updateSettings({ muted: false });
+        updateSettings({ muted: false, trackMusicLevel: 'off' });
         setMusicStation(next.id);
         audioEngine.setMusicStation(next.id);
         audioEngine.resume();

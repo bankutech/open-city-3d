@@ -52,8 +52,8 @@ function GroceryStoreShell({ lot }: {
     const paintMat = useMemo(() => new THREE.MeshStandardMaterial({ color: PAINT, roughness: 0.9 }), []);
     const signMat = useMemo(() => new THREE.MeshStandardMaterial({ map: signTex, emissive: '#f6c343', emissiveMap: signTex, emissiveIntensity: 0.35 }), [signTex]);
     const frontZ = z - d / 2;
-    const fitW = w - 1.2;
-    const fitD = d - 1.2;
+    const fitW = w - 0.5;
+    const fitD = d - 0.5;
     const fitH = 9.2;
     const metrics = useMemo(() => getFittedBuildingMetrics('supermarket-pavilion', fitW, fitH, fitD), [fitW, fitD]);
     const stalls = [];
@@ -68,8 +68,8 @@ function GroceryStoreShell({ lot }: {
           <planeGeometry args={[0.14, 20]}/>
         </mesh>))}
       <FittedBuildingGltfModel modelKey="supermarket-pavilion" targetW={fitW} targetH={fitH} targetD={fitD} position={[x, 0.02, z]} rotationY={Math.PI}/>
-      <mesh position={[x, 7.65, z - metrics.signZ - 0.08]} rotation={[0, Math.PI, 0]} material={signMat}>
-        <planeGeometry args={[15, 2.4]}/>
+      <mesh position={[x, metrics.signY, z - metrics.signZ - 0.08]} rotation={[0, Math.PI, 0]} material={signMat}>
+        <planeGeometry args={[15, 2.2]}/>
       </mesh>
       <mesh position={[x + 12.5, 0.65, frontZ - 3.6]} material={trimMat} castShadow>
         <boxGeometry args={[3.2, 1.3, 4.2]}/>

@@ -790,12 +790,15 @@ export function TimesSquareDistrict() {
             crowdGeo.hair.dispose();
         };
     }, [ads, cornerWraps, towerGeo, glassTrimGeo, interiorBandGeo, crowdGeo]);
+    const crowdFrameRef = useRef(0);
+    const lastAdNightRef = useRef(-1);
     useFrame((state, rawDelta) => {
         const dt = clampDelta(rawDelta);
         const night = liveAtmosphere.nightFactor;
         const distSq = (livePlayer.position.x - 45) ** 2 + (livePlayer.position.z - 165) ** 2;
         const nearDistrict = distSq < 260 * 260;
-        if (nearDistrict) {
+        if (nearDistrict && Math.abs(night - lastAdNightRef.current) > 0.015) {
+            lastAdNightRef.current = night;
             const screenEmissive = 0.65 + night * 0.95;
             for (const m of adMatRefs.current) {
                 if (m)
@@ -811,7 +814,7 @@ export function TimesSquareDistrict() {
         const hair = crowdHairRef.current;
         if (legL && legR && armL && armR && torso && head && hair) {
             const viewDist = Math.hypot(state.camera.position.x - 45, state.camera.position.z - 165);
-            const showCrowd = viewDist < 180;
+            const showCrowd = viewDist < 165;
             legL.visible = showCrowd;
             legR.visible = showCrowd;
             armL.visible = showCrowd;
@@ -820,6 +823,11 @@ export function TimesSquareDistrict() {
             head.visible = showCrowd;
             hair.visible = showCrowd;
             if (!showCrowd)
+                return;
+            crowdFrameRef.current = (crowdFrameRef.current + 1) & 1;
+            const throttleStep = viewDist > 75 && crowdFrameRef.current !== 0;
+            const stepDt = viewDist > 75 ? dt * 2 : dt;
+            if (throttleStep)
                 return;
             const { base, local, out, pos, lp, qYaw, qRot, up, xAxis, one } = crowdScratch;
             const writeLimb = (m: THREE.InstancedMesh, slot: number, offset: THREE.Vector3, rotX: number) => {
@@ -837,7 +845,7 @@ export function TimesSquareDistrict() {
                 let yaw: number;
                 if (zone.dir === 'x') {
                     const span = zone.x1 - zone.x0;
-                    a.pos += a.dir * a.speed * dt;
+                    a.pos += a.dir * a.speed * stepDt;
                     if (a.pos >= span) {
                         a.pos = span;
                         a.dir = -1;
@@ -852,7 +860,7 @@ export function TimesSquareDistrict() {
                 }
                 else {
                     const span = zone.z1 - zone.z0;
-                    a.pos += a.dir * a.speed * dt;
+                    a.pos += a.dir * a.speed * stepDt;
                     if (a.pos >= span) {
                         a.pos = span;
                         a.dir = -1;
@@ -865,7 +873,7 @@ export function TimesSquareDistrict() {
                     px = zone.x + ((i % 3) - 1) * 0.65;
                     yaw = a.isPhotographer ? -Math.PI * 0.5 : a.dir > 0 ? 0 : Math.PI;
                 }
-                a.phase += dt * (a.isPhotographer ? 1.5 : 7.2);
+                a.phase += stepDt * (a.isPhotographer ? 1.5 : 7.2);
                 const swing = a.isPhotographer ? Math.sin(a.phase) * 0.08 : Math.sin(a.phase) * 0.44;
                 const armRaise = a.isPhotographer ? -0.95 : -swing * 0.85;
                 pos.set(px, SIDEWALK_HEIGHT, pz);

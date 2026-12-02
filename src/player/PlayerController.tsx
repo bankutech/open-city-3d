@@ -381,8 +381,21 @@ export function PlayerController() {
             }
             if (code === 'KeyR') {
                 audioEngine.playUiConfirm();
-                store.cycleMusicStation();
-                store.updateSettings({ trackMusicLevel: 'off' });
+                if (store.muted) {
+                    store.updateSettings({ muted: false, trackMusicLevel: 'off' });
+                    if (store.musicStation === 'off')
+                        store.setMusicStation('skyline-lofi');
+                }
+                else if (store.trackMusicLevel !== 'off') {
+                    store.updateSettings({ trackMusicLevel: 'off' });
+                    if (store.musicStation === 'off')
+                        store.setMusicStation('skyline-lofi');
+                    else
+                        store.cycleMusicStation();
+                }
+                else {
+                    store.cycleMusicStation();
+                }
             }
             if (code === 'KeyT') {
                 audioEngine.playUiConfirm();

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { createReadStream, existsSync, readFileSync, statSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { extname, isAbsolute, normalize, relative, resolve } from 'node:path';
 import type { OpenCityDatabase } from './db.ts';
@@ -16,10 +16,18 @@ const MIME_TYPES: Record<string, string> = {
     '.svg': 'image/svg+xml',
     '.png': 'image/png',
     '.jpg': 'image/jpeg',
+    '.webp': 'image/webp',
     '.woff': 'font/woff',
     '.woff2': 'font/woff2',
     '.ico': 'image/x-icon',
     '.pdf': 'application/pdf',
+    '.m4a': 'audio/mp4',
+    '.mp4': 'video/mp4',
+    '.mp3': 'audio/mpeg',
+    '.ogg': 'audio/ogg',
+    '.wav': 'audio/wav',
+    '.glb': 'model/gltf-binary',
+    '.gltf': 'model/gltf+json',
 };
 
 export interface CreateAppOptions {
@@ -97,7 +105,6 @@ function tryServeStatic(req: IncomingMessage, res: ServerResponse, distDir: stri
     const finalExt = extname(filePath).toLowerCase();
     const isHtml = finalExt === '.html' || isSpaFallback;
     applySecurityHeaders(res, req, { isHtml });
-    res.statusCode = 200;
     res.setHeader('Content-Type', MIME_TYPES[finalExt] ?? 'application/octet-stream');
     if (filePath.includes(`${resolve(distRoot, 'assets')}`)) {
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
@@ -105,6 +112,36 @@ function tryServeStatic(req: IncomingMessage, res: ServerResponse, distDir: stri
     else if (isHtml) {
         res.setHeader('Cache-Control', 'no-cache');
     }
+    const size = statSync(filePath).size;
+    if (!isHtml) {
+        res.setHeader('Accept-Ranges', 'bytes');
+    }
+    const rangeHeader = !isHtml && typeof req.headers.range === 'string' ? req.headers.range : '';
+    if (rangeHeader.startsWith('bytes=') && size > 0) {
+        const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim());
+        if (match && (match[1] !== '' || match[2] !== '')) {
+            let start = match[1] === '' ? Math.max(0, size - Number(match[2])) : Number(match[1]);
+            let end = match[1] === '' ? size - 1 : (match[2] === '' ? size - 1 : Number(match[2]));
+            if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || start >= size || end < start) {
+                res.statusCode = 416;
+                res.setHeader('Content-Range', `bytes */${size}`);
+                res.end();
+                return true;
+            }
+            end = Math.min(end, size - 1);
+            res.statusCode = 206;
+            res.setHeader('Content-Range', `bytes ${start}-${end}/${size}`);
+            res.setHeader('Content-Length', String(end - start + 1));
+            if (req.method === 'HEAD') {
+                res.end();
+                return true;
+            }
+            createReadStream(filePath, { start, end }).pipe(res);
+            return true;
+        }
+    }
+    res.statusCode = 200;
+    res.setHeader('Content-Length', String(size));
     if (req.method === 'HEAD') {
         res.end();
         return true;

@@ -3,6 +3,7 @@ import { ChevronDown, Music, RotateCcw, Volume2, VolumeX, X } from 'lucide-react
 import { BUILDING_DESTINATIONS } from '../config/destinations';
 import { useGameStore, type WeatherType } from '../store/useGameStore';
 import { audioEngine } from '../audio/AudioEngine';
+import { unlockActiveTrackPlayer } from '../audio/trackPlayer';
 import { MUSIC_STATIONS } from '../audio/MusicComposer';
 import { ModalDialog } from './shared/ModalDialog';
 const WEATHER_OPTIONS: {
@@ -244,7 +245,13 @@ export function SettingsMenu() {
                 <div className="grid grid-cols-3 gap-2">
                   {(['off', 'low', 'high'] as const).map((lvl) => {
             const active = trackMusicLevel === lvl;
-            return (<button key={lvl} type="button" aria-pressed={active} onClick={() => updateSettings({ trackMusicLevel: lvl })} className={`rounded-[2px] border px-2 py-2 font-mono text-[11px] uppercase tracking-wider ${active ? 'border-[#ffc23a] bg-[#ffc23a]/15 text-[#ffc23a]' : 'border-white/10 bg-white/5 text-slate-300'}`}>
+            return (<button key={lvl} type="button" aria-pressed={active} onClick={() => {
+                    audioEngine.resume();
+                    if (lvl !== 'off') {
+                        unlockActiveTrackPlayer();
+                    }
+                    updateSettings({ trackMusicLevel: lvl, ...(lvl !== 'off' && muted ? { muted: false } : {}) });
+                }} className={`rounded-[2px] border px-2 py-2 font-mono text-[11px] uppercase tracking-wider ${active ? 'border-[#ffc23a] bg-[#ffc23a]/15 text-[#ffc23a]' : 'border-white/10 bg-white/5 text-slate-300'}`}>
                         {lvl}
                       </button>);
         })}
@@ -259,12 +266,12 @@ export function SettingsMenu() {
                 </div>
                 <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                   {MUSIC_STATIONS.map((st) => {
-            const active = musicStation === st.id;
+            const active = trackMusicLevel === 'off' && musicStation === st.id;
             return (<button key={st.id} type="button" onClick={() => {
                     audioEngine.resume();
                     audioEngine.playUiConfirm();
                     setMusicStation(st.id);
-                    updateSettings({ trackMusicLevel: 'off' });
+                    updateSettings({ trackMusicLevel: 'off', ...(st.id !== 'off' && muted ? { muted: false } : {}) });
                 }} className={`rounded-[2px] border px-2.5 py-1.5 text-left transition ${active
                     ? 'border-[#ffc23a] bg-[#ffc23a]/15 text-white'
                     : 'border-white/10 bg-black/25 text-slate-300 hover:border-white/25'}`}>

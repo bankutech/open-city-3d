@@ -4,7 +4,7 @@
  * Its main glass facade is on the model's +Z side, so a rotation of +90° about Y turns the
  * facade to face +X: east, toward the apron and the stands, like the existing terminal's curtain wall.
  */
-export const AIRPORT_ANNEX_CENTER = { x: -711, z: -250 } as const;
+export const AIRPORT_ANNEX_CENTER = { x: -732, z: -220.5 } as const;
 export const AIRPORT_ANNEX_ROTATION_Y = Math.PI / 2;
 /** Half-extents of the model's footprint in its own axes (before rotation). */
 export const AIRPORT_ANNEX_LOCAL_HALF = { x: 19.95, z: 16.6 } as const;

@@ -92,6 +92,14 @@ function getCachedCarGeometry(vehicleClass: VehicleClass, length: number, width:
     carGeoCache.set(vehicleClass, bundle);
     return bundle;
 }
+interface GlbLodConfig {
+    geos: CachedCarGeos;
+    paintColor: THREE.Color;
+    width: number;
+    length: number;
+    wheelR: number;
+    roughness: number;
+}
 interface GlbCarBodyProps {
     template: THREE.Group;
     color: string;
@@ -103,6 +111,7 @@ interface GlbCarBodyProps {
     isPolice: boolean;
     aiTraffic: boolean;
     showTaxiSign: boolean;
+    lodConfig: GlbLodConfig | null;
     animRef?: React.MutableRefObject<VehicleLiveAnim>;
 }
 
@@ -128,6 +137,12 @@ const AMBER_OFF_COLOR = new THREE.Color('#4d2e08');
 const TAIL_RUN_COLOR = new THREE.Color('#ef4444');
 const TAIL_BRAKE_COLOR = new THREE.Color('#ff2a2a');
 const TAIL_OFF_COLOR = new THREE.Color('#4a1212');
+const _carWorldPos = new THREE.Vector3();
+const GLB_LOD_DIST_SQ = 58 * 58;
+const GLB_AI_LOD_DIST_SQ = 44 * 44;
+const LIGHT_THROTTLE_DIST_SQ = 60 * 60;
+const BEAM_CUTOFF_DIST_SQ = 85 * 85;
+const LIGHT_CULL_DIST_SQ = 145 * 145;
 
 function VehicleLightRig({
     frontZ,
@@ -145,7 +160,9 @@ function VehicleLightRig({
 }: LightRigProps) {
     const glowTex = useMemo(() => getLightGlowTexture(), []);
     const beamTex = useMemo(() => getHeadlightBeamTexture(), []);
+    const rigGroupRef = useRef<THREE.Group>(null);
     const beamGroupRef = useRef<THREE.Group>(null);
+    const tickRef = useRef(0);
     const leftBulbMeshes = useRef<(THREE.Mesh | null)[]>([]);
     const rightBulbMeshes = useRef<(THREE.Mesh | null)[]>([]);
     const leftBulbRefs = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
@@ -159,6 +176,25 @@ function VehicleLightRig({
     const tailX = singleTrack ? 0 : halfWidth * 0.58;
 
     useFrame((state) => {
+        const rig = rigGroupRef.current;
+        let distSq = 0;
+        if (rig) {
+            rig.getWorldPosition(_carWorldPos);
+            const dx = _carWorldPos.x - state.camera.position.x;
+            const dy = _carWorldPos.y - state.camera.position.y;
+            const dz = _carWorldPos.z - state.camera.position.z;
+            distSq = dx * dx + dy * dy + dz * dz;
+            if (distSq > LIGHT_CULL_DIST_SQ) {
+                rig.visible = false;
+                return;
+            }
+            rig.visible = true;
+            if (distSq > LIGHT_THROTTLE_DIST_SQ) {
+                tickRef.current = (tickRef.current + 1) & 3;
+                if (tickRef.current !== 0)
+                    return;
+            }
+        }
         const anim = animRef?.current;
         const activeSignal = anim?.turnSignal ?? turnSignal;
         const t = state.clock.elapsedTime;
@@ -199,13 +235,13 @@ function VehicleLightRig({
             }
         }
         if (beamGroupRef.current)
-            beamGroupRef.current.visible = headlightsOn;
+            beamGroupRef.current.visible = headlightsOn && distSq < BEAM_CUTOFF_DIST_SQ;
     });
 
     const headPositions = singleTrack ? [0] : [-headX, headX];
     const tailPositions = singleTrack ? [0] : [-tailX, tailX];
 
-    return (<group>
+    return (<group ref={rigGroupRef}>
       <group ref={beamGroupRef} visible={headlightsOn}>
         <mesh position={[0, 0.042, frontZ + beamLength * 0.45]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
           <planeGeometry args={[beamWidth, beamLength]}/>
@@ -266,8 +302,18 @@ function VehicleLightRig({
     </group>);
 }
 
-function GlbCarBody({ template, color, dirtFrac, castShadow, headlightsOn, braking, turnSignal, isPolice, aiTraffic, showTaxiSign, animRef }: GlbCarBodyProps) {
+function GlbCarBody({ template, color, dirtFrac, castShadow, headlightsOn, braking, turnSignal, isPolice, aiTraffic, showTaxiSign, lodConfig, animRef }: GlbCarBodyProps) {
     const instance = useMemo(() => instantiateCarModel(template, new THREE.Color(color), dirtFrac, castShadow), [template, color, dirtFrac, castShadow]);
+    const containerRef = useRef<THREE.Group>(null);
+    const glbRootRef = useRef<THREE.Group>(null);
+    const lodGroupRef = useRef<THREE.Group>(null);
+    const lodTickRef = useRef(0);
+    const prevMatRef = useRef<{ hl: boolean | null; brk: boolean | null; runHl: boolean | null; amb: boolean | null }>({
+        hl: null,
+        brk: null,
+        runHl: null,
+        amb: null,
+    });
     const sirenRedRef = useRef<THREE.MeshBasicMaterial>(null);
     const sirenBlueRef = useRef<THREE.MeshBasicMaterial>(null);
     const flameRef = useRef<THREE.Group>(null);
@@ -281,31 +327,72 @@ function GlbCarBody({ template, color, dirtFrac, castShadow, headlightsOn, braki
             mat.dispose();
     }, [instance]);
     useFrame((state) => {
+        let useLod = false;
+        if (lodConfig && !castShadow && containerRef.current) {
+            containerRef.current.getWorldPosition(_carWorldPos);
+            const dx = _carWorldPos.x - state.camera.position.x;
+            const dy = _carWorldPos.y - state.camera.position.y;
+            const dz = _carWorldPos.z - state.camera.position.z;
+            const thresholdSq = aiTraffic ? GLB_AI_LOD_DIST_SQ : GLB_LOD_DIST_SQ;
+            useLod = dx * dx + dy * dy + dz * dz > thresholdSq;
+        }
+        if (glbRootRef.current)
+            glbRootRef.current.visible = !useLod;
+        if (lodGroupRef.current)
+            lodGroupRef.current.visible = useLod;
+        if (useLod) {
+            if (sirenRedRef.current && sirenBlueRef.current) {
+                lodTickRef.current = (lodTickRef.current + 1) & 3;
+                if (lodTickRef.current === 0) {
+                    if (headlightsOn || !aiTraffic) {
+                        const flash = Math.sin(state.clock.elapsedTime * 16) > 0;
+                        sirenRedRef.current.color.set(flash ? '#ff3b3b' : '#450a0a');
+                        sirenBlueRef.current.color.set(!flash ? '#38bdf8' : '#0c1e4a');
+                    }
+                    else {
+                        sirenRedRef.current.color.set('#ef4444');
+                        sirenBlueRef.current.color.set('#3b82f6');
+                    }
+                }
+            }
+            return;
+        }
         const anim = animRef?.current;
         if (anim)
             animateCarModel(instance, anim.wheelSpin, anim.steerAngle);
-        const hlIntensity = headlightsOn ? 2.6 : 0.2;
-        for (const m of instance.headlightMats) {
-            if (m.name === 'Projector' || m.name === 'Bulb') {
-                m.emissive.copy(headlightsOn ? HEADLIGHT_MAT_ON_EMISSIVE : HEADLIGHT_MAT_OFF_EMISSIVE);
-                m.emissiveIntensity = headlightsOn ? 2.4 : 0.1;
-            }
-            else {
-                m.emissive.copy(headlightsOn ? HEADLIGHT_MAT_ON_EMISSIVE : HEADLIGHT_MAT_OFF_EMISSIVE);
-                m.emissiveIntensity = hlIntensity;
+        const prev = prevMatRef.current;
+        if (prev.hl !== headlightsOn) {
+            prev.hl = headlightsOn;
+            const hlIntensity = headlightsOn ? 2.6 : 0.2;
+            for (const m of instance.headlightMats) {
+                if (m.name === 'Projector' || m.name === 'Bulb') {
+                    m.emissive.copy(headlightsOn ? HEADLIGHT_MAT_ON_EMISSIVE : HEADLIGHT_MAT_OFF_EMISSIVE);
+                    m.emissiveIntensity = headlightsOn ? 2.4 : 0.1;
+                }
+                else {
+                    m.emissive.copy(headlightsOn ? HEADLIGHT_MAT_ON_EMISSIVE : HEADLIGHT_MAT_OFF_EMISSIVE);
+                    m.emissiveIntensity = hlIntensity;
+                }
             }
         }
         const isBraking = Boolean(braking || anim?.braking);
-        const tlIntensity = isBraking ? 3.1 : headlightsOn ? 1.55 : 0.2;
-        for (const m of instance.taillightMats) {
-            m.emissive.copy(isBraking ? TAIL_BRAKE_COLOR : headlightsOn ? TAIL_RUN_COLOR : TAIL_OFF_COLOR);
-            m.emissiveIntensity = tlIntensity;
+        if (prev.brk !== isBraking || prev.runHl !== headlightsOn) {
+            prev.brk = isBraking;
+            prev.runHl = headlightsOn;
+            const tlIntensity = isBraking ? 3.1 : headlightsOn ? 1.55 : 0.2;
+            for (const m of instance.taillightMats) {
+                m.emissive.copy(isBraking ? TAIL_BRAKE_COLOR : headlightsOn ? TAIL_RUN_COLOR : TAIL_OFF_COLOR);
+                m.emissiveIntensity = tlIntensity;
+            }
         }
         const activeSignal = anim?.turnSignal ?? turnSignal;
         const amberBlink = isLeftIndicatorLit(activeSignal, state.clock.elapsedTime) || isRightIndicatorLit(activeSignal, state.clock.elapsedTime);
-        for (const m of instance.amberMats) {
-            m.emissive.copy(amberBlink ? AMBER_ON_COLOR : AMBER_OFF_COLOR);
-            m.emissiveIntensity = amberBlink ? 2.4 : 0.08;
+        if (prev.amb !== amberBlink) {
+            prev.amb = amberBlink;
+            for (const m of instance.amberMats) {
+                m.emissive.copy(amberBlink ? AMBER_ON_COLOR : AMBER_OFF_COLOR);
+                m.emissiveIntensity = amberBlink ? 2.4 : 0.08;
+            }
         }
         if (sirenRedRef.current && sirenBlueRef.current) {
             if (headlightsOn || !aiTraffic) {
@@ -326,8 +413,22 @@ function GlbCarBody({ template, color, dirtFrac, castShadow, headlightsOn, braki
             }
         }
     });
-    return (<group>
-      <primitive object={instance.root}/>
+    return (<group ref={containerRef}>
+      <group ref={glbRootRef}>
+        <primitive object={instance.root}/>
+      </group>
+      {lodConfig && (<group ref={lodGroupRef} visible={false} position={[0, lodConfig.wheelR * 0.65, 0]}>
+          <mesh geometry={lodConfig.geos.shellGeo}>
+            <meshStandardMaterial color={isPolice ? '#f8fafc' : lodConfig.paintColor} roughness={lodConfig.roughness} metalness={0.36}/>
+          </mesh>
+          <mesh geometry={lodConfig.geos.glassGeo}>
+            <meshStandardMaterial color="#0e1724" roughness={0.18} metalness={0.45}/>
+          </mesh>
+          <mesh position={[0, -lodConfig.wheelR * 0.14, 0]}>
+            <boxGeometry args={[lodConfig.width * 0.88, 0.34, lodConfig.length * 0.8]}/>
+            <meshStandardMaterial color="#111827" roughness={0.88}/>
+          </mesh>
+        </group>)}
       <VehicleLightRig frontZ={bounds.maxZ - 0.08} rearZ={bounds.minZ + 0.08} halfWidth={halfWidth} headY={headY} tailY={tailY} headlightsOn={headlightsOn} braking={braking} turnSignal={turnSignal} beamLength={aiTraffic ? 10.5 : 13.5} beamWidth={halfWidth * 3.8} animRef={animRef}/>
       {isPolice && (<group position={[0, 1.47, 0.04]}>
           <mesh>
@@ -440,8 +541,18 @@ export function VehicleBodyMesh({ vehicleClass, color, vehicleId, variantIndex, 
         }
     });
     if (carTemplate) {
+        const lodConfig: GlbLodConfig | null = carGeos
+            ? {
+                geos: carGeos,
+                paintColor,
+                width,
+                length,
+                wheelR,
+                roughness: shellRoughness,
+            }
+            : null;
         return (<group ref={bodyGroupRef}>
-            <GlbCarBody template={carTemplate} color={color} dirtFrac={dirtFrac} castShadow={!aiTraffic && !simplified} headlightsOn={headlightsOn} braking={braking} turnSignal={turnSignal} isPolice={isPolice} aiTraffic={aiTraffic} showTaxiSign={showTaxiSign} animRef={animRef}/>
+            <GlbCarBody template={carTemplate} color={color} dirtFrac={dirtFrac} castShadow={!aiTraffic && !simplified} headlightsOn={headlightsOn} braking={braking} turnSignal={turnSignal} isPolice={isPolice} aiTraffic={aiTraffic} showTaxiSign={showTaxiSign} lodConfig={lodConfig} animRef={animRef}/>
         </group>);
     }
     if (isCycle) {

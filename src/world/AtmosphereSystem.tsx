@@ -4,6 +4,7 @@ import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 import { useGameStore, type WeatherType } from '../store/useGameStore';
 import { clampDelta } from '../utils/frameDelta';
+import { syncAllBuildingGltfAtmosphere } from './CityGltfModels';
 export interface TimePalette {
     zenith: THREE.Color;
     midSky: THREE.Color;
@@ -119,7 +120,7 @@ export const liveAtmosphere = {
     sunColor: new THREE.Color('#ffbe55'),
     nightFactor: 0.2,
 };
-const SHADOW_FRUSTUM_SIZE = 170;
+const SHADOW_FRUSTUM_SIZE = 128;
 const PALETTE_HOUR_EPSILON = 0.01;
 const LIGHTNING_TINT = new THREE.Color('#c8dcff');
 const SUN_DIR = new THREE.Vector3();
@@ -329,6 +330,7 @@ export function AtmosphereSystem() {
         liveAtmosphere.horizon.copy(p.horizon);
         liveAtmosphere.sunColor.copy(p.sunColor);
         liveAtmosphere.nightFactor = p.nightFactor;
+        syncAllBuildingGltfAtmosphere(state.clock.elapsedTime);
         const texel = SHADOW_FRUSTUM_SIZE / shadowMapSize;
         let focusX = store.playerPos[0];
         let focusZ = store.playerPos[2];
