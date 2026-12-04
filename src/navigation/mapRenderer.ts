@@ -277,7 +277,9 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
     const canvas = document.createElement('canvas');
     canvas.width = MAP_CANVAS_SIZE;
     canvas.height = MAP_CANVAS_SIZE;
-    const ctx = canvas.getContext('2d')!;
+    const ctx = canvas.getContext('2d');
+    if (!ctx)
+        return canvas;
     const scale = MAP_CANVAS_SIZE / MAP_WORLD_SPAN;
     const coastPoly = sampleSmoothCoastline();
     const oceanGrad = ctx.createRadialGradient(MAP_CANVAS_SIZE * 0.5, MAP_CANVAS_SIZE * 0.44, MAP_CANVAS_SIZE * 0.14, MAP_CANVAS_SIZE * 0.5, MAP_CANVAS_SIZE * 0.55, MAP_CANVAS_SIZE * 0.8);

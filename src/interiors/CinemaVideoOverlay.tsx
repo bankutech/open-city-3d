@@ -11,6 +11,7 @@ export function CinemaVideoOverlay() {
     const isMapOpen = useGameStore((s) => s.isMapOpen);
     const activeExhibit = useGameStore((s) => s.activeExhibit);
     const iframeRef = useRef<HTMLIFrameElement>(null);
+    const iframeLoadedRef = useRef(false);
     const showLiveYoutube = activeInteriorId === 'grand-cinema' &&
         cinemaScreenMode === 'feature' &&
         cinemaCurtainsOpen &&
@@ -22,6 +23,8 @@ export function CinemaVideoOverlay() {
         ? FEATURED_CINEMA_MOVIE.embedMutedLoopUrl
         : FEATURED_CINEMA_MOVIE.embedLoopUrl, [showLiveYoutube]);
     const syncYoutubeAudio = (mutedNow: boolean) => {
+        if (!iframeLoadedRef.current)
+            return;
         const win = iframeRef.current?.contentWindow;
         if (!win)
             return;
@@ -35,13 +38,15 @@ export function CinemaVideoOverlay() {
         }
     };
     useEffect(() => {
-        if (showLiveYoutube) {
-            syncYoutubeAudio(cinemaMuted);
+        if (!showLiveYoutube) {
+            iframeLoadedRef.current = false;
+            return;
         }
+        syncYoutubeAudio(cinemaMuted);
     }, [cinemaMuted, showLiveYoutube]);
     if (!showLiveYoutube)
         return null;
     return (<div id="cinema-video-box" className="pointer-events-none fixed overflow-hidden bg-black" style={{ display: 'none' }}>
-      <iframe ref={iframeRef} key={FEATURED_CINEMA_MOVIE.youtubeId} src={initialSrc} title="Grand Cinema Live 3D Theater Screen" onLoad={() => syncYoutubeAudio(cinemaMuted)} className="pointer-events-none h-full w-full border-0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/>
+      <iframe ref={iframeRef} key={FEATURED_CINEMA_MOVIE.youtubeId} src={initialSrc} title="Grand Cinema Live 3D Theater Screen" onLoad={() => { iframeLoadedRef.current = true; syncYoutubeAudio(cinemaMuted); }} className="pointer-events-none h-full w-full border-0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/>
     </div>);
 }

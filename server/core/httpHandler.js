@@ -42,12 +42,29 @@ export async function readJsonBody(req, options = {}) {
         throw new HttpPayloadError(413, 'Request body exceeds 16 KB limit.');
     }
 
-    if (req.body !== undefined && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) {
+    if (Buffer.isBuffer(req.body)) {
+        if (req.body.length > MAX_JSON_BYTES) {
+            throw new HttpPayloadError(413, 'Request body exceeds 16 KB limit.');
+        }
+        const trimmed = req.body.toString('utf8').trim();
+        if (!trimmed)
+            throw new HttpPayloadError(400, 'Request body must not be empty.');
+        try {
+            return JSON.parse(trimmed);
+        }
+        catch {
+            throw new HttpPayloadError(400, 'Malformed JSON request body.');
+        }
+    }
+    if (req.body !== undefined && req.body !== null && typeof req.body === 'object') {
         const serialized = JSON.stringify(req.body);
         if (Buffer.byteLength(serialized, 'utf8') > MAX_JSON_BYTES) {
             throw new HttpPayloadError(413, 'Request body exceeds 16 KB limit.');
         }
         return req.body;
+    }
+    if (req.body === null) {
+        throw new HttpPayloadError(400, 'Request body must be a JSON object.');
     }
     if (typeof req.body === 'string') {
         if (Buffer.byteLength(req.body, 'utf8') > MAX_JSON_BYTES) {

@@ -102,15 +102,33 @@ function appendSetCookie(res, cookieStr) {
     res.setHeader('Set-Cookie', [...list, cookieStr]);
 }
 
+function firstHeaderValue(value) {
+    if (Array.isArray(value))
+        return firstHeaderValue(value[0]);
+    if (typeof value !== 'string')
+        return '';
+    return value.split(',')[0]?.trim() ?? '';
+}
+
+function isHttpsRequest(req) {
+    const proto = firstHeaderValue(req?.headers?.['x-forwarded-proto']).toLowerCase();
+    return proto === 'https' || process.env.VERCEL === '1';
+}
+
 export function evaluateCorsAndCsrf(req, res, allowedOrigins) {
     const headers = req.headers ?? {};
     const originHeader = headers.origin;
-    const host = headers.host;
-    const proto = headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
-    const expectedSameOrigin = host ? `${proto}://${host}` : null;
+    const host = firstHeaderValue(headers.host);
+    const forwardedHost = firstHeaderValue(headers['x-forwarded-host']);
+    const proto = isHttpsRequest(req) ? 'https' : 'http';
+    const expectedSameOrigins = new Set();
+    if (host)
+        expectedSameOrigins.add(`${proto}://${host}`);
+    if (forwardedHost)
+        expectedSameOrigins.add(`${proto}://${forwardedHost}`);
     const method = (req.method ?? 'GET').toUpperCase();
     if (originHeader) {
-        const isSameOrigin = expectedSameOrigin !== null && originHeader === expectedSameOrigin;
+        const isSameOrigin = expectedSameOrigins.has(originHeader);
         const isExplicitCors = allowedOrigins.has(originHeader);
         if (!isSameOrigin && !isExplicitCors) {
             return { ok: false, preflightHandled: false };
@@ -193,7 +211,7 @@ export function resolveClientSession(req, res, secret) {
     }
     const clientId = randomBytes(16).toString('hex');
     const token = `${clientId}.${signValue(clientId, secret)}`;
-    const isHttps = req.headers?.['x-forwarded-proto'] === 'https' || process.env.NODE_ENV === 'production';
+    const isHttps = isHttpsRequest(req) || process.env.NODE_ENV === 'production';
     const attrs = [
         `${COOKIE_NAME}=${encodeURIComponent(token)}`,
         'Path=/',
@@ -254,7 +272,7 @@ export function writeSignedProfileCookie(req, res, profile, secret) {
     const token = `${encoded}.${signValue(encoded, secret)}`;
     if (token.length > 3600)
         return;
-    const isHttps = req.headers?.['x-forwarded-proto'] === 'https' || process.env.NODE_ENV === 'production';
+    const isHttps = isHttpsRequest(req) || process.env.NODE_ENV === 'production';
     const attrs = [
         `${PROFILE_STATE_COOKIE}=${encodeURIComponent(token)}`,
         'Path=/',
@@ -279,11 +297,12 @@ const HTTP_CSP = [
     "default-src 'self'",
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
-    "font-src 'self' data:",
-    "connect-src 'self' blob: data:",
+    "img-src 'self' data: blob: https:",
+    "font-src 'self' data: https:",
+    "connect-src 'self' blob: data: https:",
     "worker-src 'self' blob:",
     "media-src 'self' blob: data:",
+    "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self' mailto:",
@@ -299,7 +318,7 @@ export function applySecurityHeaders(res, req, options = {}) {
     res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
     res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
-    if (req?.headers?.['x-forwarded-proto'] === 'https') {
+    if (isHttpsRequest(req)) {
         res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     }
     if (options.isHtml) {

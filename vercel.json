@@ -4,37 +4,43 @@
   "installCommand": "npm install",
   "framework": null,
   "rewrites": [
-    { "source": "/api/health",                         "destination": "/api/health" },
-    { "source": "/api/inquiries/:id",                  "destination": "/api/inquiries/[id]" },
-    { "source": "/api/inquiries",                      "destination": "/api/inquiries" },
-    { "source": "/api/profile",                        "destination": "/api/profile" },
-    { "source": "/api/stats/landmarks/:id/visit",      "destination": "/api/stats/landmarks/[id]/visit" },
-    { "source": "/api/stats/landmarks",                "destination": "/api/stats/landmarks" },
-    { "source": "/((?!api/).*)",                       "destination": "/index.html" }
+    { "source": "/((?!api/|assets/|models/|music/|.*\\.[a-zA-Z0-9]+$).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
-      "source": "/api/(.*)",
-      "headers": [
-        { "key": "Cache-Control",                 "value": "no-store, no-cache" },
-        { "key": "X-Content-Type-Options",        "value": "nosniff" },
-        { "key": "X-Frame-Options",               "value": "DENY" }
-      ]
-    },
-    {
       "source": "/(.*)",
       "headers": [
-        { "key": "X-Frame-Options",               "value": "SAMEORIGIN" },
-        { "key": "X-Content-Type-Options",        "value": "nosniff" },
-        { "key": "Referrer-Policy",               "value": "strict-origin-when-cross-origin" },
-        { "key": "Permissions-Policy",            "value": "geolocation=(), microphone=(), camera=()" },
-        { "key": "Cache-Control",                 "value": "public, max-age=0, must-revalidate" }
+        { "key": "X-Frame-Options",        "value": "SAMEORIGIN" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy",        "value": "strict-origin-when-cross-origin" },
+        { "key": "Permissions-Policy",     "value": "geolocation=(), microphone=(), camera=()" },
+        { "key": "Cache-Control",          "value": "public, max-age=0, must-revalidate" }
       ]
     },
     {
       "source": "/assets/(.*)",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/models/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=86400" }
+      ]
+    },
+    {
+      "source": "/music/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=86400" }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        { "key": "Cache-Control",          "value": "no-store, no-cache" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "X-Frame-Options",        "value": "DENY" }
       ]
     }
   ]

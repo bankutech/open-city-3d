@@ -99,6 +99,11 @@ export function HUD() {
         }
     }, [isPaused, isMapOpen, websiteOverlay]);
 
+    const activeVehicle = useMemo(
+        () => (activeVehicleName ? ({ name: activeVehicleName } as VehicleRuntimeState) : null),
+        [activeVehicleName],
+    );
+
     if (introPlaying) return null;
 
     if (photoMode) {
@@ -119,10 +124,6 @@ export function HUD() {
     const { clockWithSec, label: timeLabel } = formatClock24h(timeOfDay);
     const activeDest = BUILDING_DESTINATIONS.find((d) => d.id === activeInteriorId);
     const activeFacilityPlace = !activeDest && activeInteriorId ? getCityPlaceById(activeInteriorId) : undefined;
-    const activeVehicle = useMemo(
-        () => (activeVehicleName ? ({ name: activeVehicleName } as VehicleRuntimeState) : null),
-        [activeVehicleName],
-    );
 
     const handleToggleClock = () => {
         setClockOpen((prev) => {

@@ -28,10 +28,13 @@ export function DreamHouseExterior({ dest, introPlaying, doorLeftRef, doorRightR
         const store = useGameStore.getState();
         if (rootRef.current) {
             const cullRange = Math.max(260, Math.min(store.renderDistance * 0.45, 340));
+            const camDist = Math.hypot(camera.position.x - dest.position[0], camera.position.z - dest.position[2]);
+            const playerDist = Math.hypot(store.playerPos[0] - dest.position[0], store.playerPos[2] - dest.position[2]);
             rootRef.current.visible =
                 store.introPlaying ||
                     store.helicopterActive ||
-                    Math.hypot(camera.position.x - dest.position[0], camera.position.z - dest.position[2]) <= cullRange;
+                    camDist <= cullRange ||
+                    playerDist <= cullRange;
         }
         if (parkedChopperRef.current) {
             parkedChopperRef.current.visible = !(store.helicopterActive && liveHelicopterPose.origin === 'dreamhouse');

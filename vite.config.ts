@@ -76,8 +76,8 @@ export default defineConfig({
     },
   },
   build: {
-    sourcemap: 'hidden',
-    chunkSizeWarningLimit: 1200,
+    sourcemap: false,
+    chunkSizeWarningLimit: 1800,
     rollupOptions: {
       output: {
         manualChunks(id: string) {

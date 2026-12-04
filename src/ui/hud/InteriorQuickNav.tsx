@@ -375,7 +375,7 @@ export function InteriorDesktopStrip({
     if (activeInteriorId === 'grand-cinema') {
         return (
             <div className="hidden min-w-0 max-w-[min(640px,56vw)] flex-col gap-1 md:flex">
-                <div className="hud-arch-strip font-mono-hud pointer-events-auto flex flex-wrap items-center gap-1 border-l-2 border-l-[#ffc23a] px-2 py-1 text-[11px] uppercase lg:flex-nowrap">
+                <div className="hud-arch-strip font-mono-hud pointer-events-auto flex flex-wrap items-center gap-1 border-l-2 border-l-[#ffc23a] px-2 py-1 text-[11px] uppercase">
                     <span className="mr-0.5 font-bold text-[#ffc23a]">Seats:</span>
                     {CINEMA_QUICK_SPOTS.map((spot) => (
                         <button
@@ -419,7 +419,7 @@ export function InteriorDesktopStrip({
                         Curtains: {cinemaCurtainsOpen ? 'Open' : 'Closed'}
                     </button>
                 </div>
-                <div className="hud-arch-strip font-mono-hud pointer-events-auto flex flex-wrap items-center gap-1 border-l-2 border-l-[#ff7b54] px-2 py-1 text-[11px] uppercase lg:flex-nowrap">
+                <div className="hud-arch-strip font-mono-hud pointer-events-auto flex flex-wrap items-center gap-1 border-l-2 border-l-[#ff7b54] px-2 py-1 text-[11px] uppercase">
                     <span className="mr-0.5 font-bold text-[#ff7b54]">Screen:</span>
                     {(
                         [
