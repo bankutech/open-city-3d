@@ -42,6 +42,18 @@ import { CivicInfoCard } from './ui/CivicInfoCard';
 import { CivicBuildings } from './world/CivicBuildings';
 import { CityFacilities } from './world/CityFacilities';
 import { BuildingDetailSystem } from './world/BuildingDetailSystem';
+import { ProceduralInstancedProps } from './world/InstancedScatter';
+import { VolumetricSunShafts } from './world/VolumetricSunShafts';
+import { PlanarReflectionSurface } from './world/PlanarReflectionSurface';
+import { VolumetricSmokeSystem } from './world/VolumetricSmokeSystem';
+import { HeatHazeLayer } from './world/HeatHazeLayer';
+import { GpuParticleSystem } from './world/GpuParticleSystem';
+import { VehicleTrailSystem } from './world/VehicleTrailSystem';
+import { MissionBeaconSystem } from './world/MissionBeaconSystem';
+import { HeroCivilianWalker } from './cityLife/HeroCivilianWalker';
+import { HeroStreetProps } from './world/HeroStreetProps';
+import { HeroShowcaseBuildings } from './world/HeroShowcaseBuildings';
+import { HeroServiceVehicles } from './world/HeroServiceVehicles';
 import { TimesSquareDistrict } from './world/TimesSquareDistrict';
 import { PolicePursuitSystem } from './vehicles/PolicePursuitSystem';
 import { EmergencyDispatchSystem } from './cityLife/EmergencyDispatchSystem';
@@ -86,7 +98,7 @@ class WebGLErrorBoundary extends Component<{
                         3D Renderer Unavailable
                     </h1>
                     <p className="mt-2 max-w-md text-sm text-slate-300">
-                        FreeCity runs exclusively in High-Quality 3D. WebGL could not initialize on this context — retry 3D startup once hardware graphics is ready.
+                        FreeCity requires WebGL 2 graphics. WebGL could not initialize on this context — retry 3D startup once hardware graphics is ready.
                         {import.meta.env.DEV && this.state.message ? ` (${this.state.message})` : ''}
                     </p>
                     <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -174,15 +186,6 @@ function FramePacer({ isSoftGl }: {
     }, [fpsLimit, sceneInactive, isSoftGl, clock, gl, setFrameloop, advance]);
     return null;
 }
-function HighQualityGuard() {
-    useEffect(() => {
-        const s = useGameStore.getState();
-        if (s.quality !== 'HIGH' || s.autoQuality || !s.shadowsEnabled || !s.antiAliasing || s.renderScale < 1) {
-            s.applyQualityPreset('HIGH', true);
-        }
-    }, []);
-    return null;
-}
 function ViewportSync({ isSoftGl }: {
     isSoftGl: boolean;
 }) {
@@ -192,10 +195,10 @@ function ViewportSync({ isSoftGl }: {
         const syncViewport = () => {
             const w = Math.max(1, window.innerWidth);
             const h = Math.max(1, window.innerHeight);
-            const effectiveScale = Math.max(1, renderScale);
+            const effectiveScale = Math.min(1.5, Math.max(0.5, renderScale));
             const dprCap = effectiveScale > 1 ? 1.5 : 1.25;
             const dpr = isSoftGl ? 1 : Math.min(window.devicePixelRatio || 1, dprCap) * effectiveScale;
-            gl.setPixelRatio(Math.max(1, dpr));
+            gl.setPixelRatio(Math.max(0.5, dpr));
             gl.setSize(w, h, false);
             if (camera instanceof THREE.PerspectiveCamera) {
                 camera.aspect = w / h;
@@ -230,7 +233,6 @@ function CityWorldScene({ isSoftGl }: {
     const activeInteriorId = useGameStore((s) => s.activeInteriorId);
     return (<>
       <ViewportSync isSoftGl={isSoftGl}/>
-      <HighQualityGuard />
       <FramePacer isSoftGl={isSoftGl}/>
       <ShaderWarmup />
       <IntroCameraRig />
@@ -245,6 +247,18 @@ function CityWorldScene({ isSoftGl }: {
           <CivicBuildings />
           <CityFacilities />
           <BuildingDetailSystem />
+          <ProceduralInstancedProps />
+          <VolumetricSunShafts />
+          <PlanarReflectionSurface />
+          <VolumetricSmokeSystem />
+          <HeatHazeLayer />
+          <GpuParticleSystem />
+          <VehicleTrailSystem />
+          <MissionBeaconSystem />
+          <HeroCivilianWalker />
+          <HeroStreetProps />
+          <HeroShowcaseBuildings />
+          <HeroServiceVehicles />
           <TimesSquareDistrict />
           <NavigationRibbon />
           <TrafficSystem />
@@ -283,11 +297,11 @@ export function App() {
     const [canvasEpoch, setCanvasEpoch] = useState(0);
     const glCleanupRef = useRef<(() => void) | null>(null);
     const isSoftGl = detectSoftwareGl();
-    const effectiveScale = Math.max(1, renderScale);
+    const effectiveScale = Math.min(1.5, Math.max(0.5, renderScale));
     const dprCap = effectiveScale > 1 ? 1.5 : 1.25;
     const pixelRatio = isSoftGl || typeof window === 'undefined'
         ? 1
-        : Math.max(1, Math.min(window.devicePixelRatio || 1, dprCap) * effectiveScale);
+        : Math.max(0.5, Math.min(window.devicePixelRatio || 1, dprCap) * effectiveScale);
 
     useEffect(() => {
         void hydrateResidentMemory();
@@ -296,9 +310,6 @@ export function App() {
     useEffect(() => {
         if (typeof window === 'undefined') return;
         const gs = useGameStore.getState();
-        if (gs.quality !== 'HIGH' || gs.autoQuality || !gs.shadowsEnabled || !gs.antiAliasing || gs.renderScale < 1) {
-            gs.applyQualityPreset('HIGH', true);
-        }
         const prefersReduced = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
         if (prefersReduced) {
             gs.setReducedCameraMotion(true);
@@ -352,7 +363,7 @@ export function App() {
                     <div className="relative z-[2] h-full w-full">
                         <Canvas
                             key={canvasEpoch}
-                            shadows={shadowsEnabled && !isSoftGl ? true : false}
+                            shadows={shadowsEnabled && !isSoftGl ? 'soft' : false}
                             dpr={pixelRatio}
                             style={{ width: '100%', height: '100%', display: 'block' }}
                             camera={{ fov: 60, near: 2.0, far: 2800, position: [60, 170, -150] }}

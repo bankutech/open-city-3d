@@ -27,6 +27,8 @@ export function SettingsMenu() {
     const isPaused = useGameStore((s) => s.isPaused);
     const setPaused = useGameStore((s) => s.setPaused);
     const quality = useGameStore((s) => s.quality);
+    const autoQuality = useGameStore((s) => s.autoQuality);
+    const applyQualityPreset = useGameStore((s) => s.applyQualityPreset);
     const shadowsEnabled = useGameStore((s) => s.shadowsEnabled);
     const reflectionsEnabled = useGameStore((s) => s.reflectionsEnabled);
     const antiAliasing = useGameStore((s) => s.antiAliasing);
@@ -99,18 +101,24 @@ export function SettingsMenu() {
                 LIVE TELEMETRY: {fps} FPS
               </span>
             </div>
-            <div className="flex items-center justify-between rounded-[2px] border border-[#ffc23a]/50 bg-[#ffc23a]/12 px-3 py-2.5 text-xs">
-              <div>
-                <div className="font-bold tracking-wider text-[#ffc23a] uppercase">
-                  High Quality Mode (Locked)
-                </div>
-                <div className="text-[11px] text-slate-300">
-                  Full shadow, antialiasing &amp; 100%+ render clarity across all devices.
-                </div>
+            <div className="space-y-2">
+              <div className="grid grid-cols-4 gap-1.5" role="group" aria-label="Graphics quality presets">
+                {(['LOW', 'MEDIUM', 'HIGH', 'ULTRA'] as const).map((preset) => {
+            const active = quality === preset;
+            return (<button key={preset} type="button" aria-pressed={active} onClick={() => {
+                    audioEngine.playUiConfirm();
+                    applyQualityPreset(preset);
+                }} className={`min-h-[38px] rounded-[2px] border px-2 py-2 font-mono-hud text-[11px] font-bold tracking-wider uppercase transition ${active
+                    ? 'border-[#ffc23a] bg-[#ffc23a] text-[#0b1018]'
+                    : 'border-white/15 bg-white/5 text-slate-200 hover:border-[#ffc23a]/60'}`}>
+                      {preset}
+                    </button>);
+        })}
               </div>
-              <span className="font-mono-hud rounded bg-[#ffc23a] px-2.5 py-1 text-[11px] font-bold text-[#0b1018]">
-                {quality}
-              </span>
+              <button type="button" aria-pressed={autoQuality} onClick={() => updateSettings({ autoQuality: !autoQuality })} className={`flex w-full items-center justify-between rounded-[2px] border px-3 py-2 text-xs ${autoQuality ? 'border-cyan-400/60 bg-cyan-500/10 text-cyan-100' : 'border-white/10 bg-white/5 text-slate-300'}`}>
+                <span>Adaptive Auto-Quality</span>
+                <span className="font-mono-hud font-bold">{autoQuality ? 'ON' : 'OFF'}</span>
+              </button>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 text-xs">
@@ -131,7 +139,7 @@ export function SettingsMenu() {
                   <span>Resolution Scale</span>
                   <span className="font-mono text-[#ffc23a]">{Math.round(renderScale * 100)}%</span>
                 </div>
-                <input type="range" min={1.0} max={1.5} step={0.05} value={Math.max(1.0, renderScale)} onChange={(e) => updateSettings({ renderScale: parseFloat(e.target.value) })} className="w-full accent-[#ffc23a]"/>
+                <input type="range" min={0.5} max={1.5} step={0.05} value={renderScale} onChange={(e) => updateSettings({ renderScale: parseFloat(e.target.value) })} className="w-full accent-[#ffc23a]"/>
               </label>
 
               <label className="block">
@@ -139,7 +147,7 @@ export function SettingsMenu() {
                   <span>Render Distance</span>
                   <span className="font-mono text-[#ffc23a]">{renderDistance} m</span>
                 </div>
-                <input type="range" min={450} max={1250} step={50} value={renderDistance} onChange={(e) => updateSettings({ renderDistance: parseInt(e.target.value, 10) })} className="w-full accent-[#ffc23a]"/>
+                <input type="range" min={300} max={1250} step={50} value={renderDistance} onChange={(e) => updateSettings({ renderDistance: parseInt(e.target.value, 10) })} className="w-full accent-[#ffc23a]"/>
               </label>
 
               <label className="block">

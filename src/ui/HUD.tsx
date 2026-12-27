@@ -15,6 +15,7 @@ import { MiniMap } from './hud/MiniMap';
 import { TopStatusBar } from './hud/TopStatusBar';
 import { TutorialOverlay } from './hud/TutorialOverlay';
 import { VehicleTelemetry } from './hud/VehicleTelemetry';
+import { MissionTracker } from './hud/MissionTracker';
 
 export { formatClock24h };
 
@@ -268,7 +269,10 @@ export function HUD() {
 
                 <div className="flex max-w-full items-end justify-between gap-2 overflow-hidden">
                     {!activeInteriorId ? (
-                        <MiniMap />
+                        <>
+                            <MiniMap />
+                            <MissionTracker />
+                        </>
                     ) : (
                         <InteriorDesktopStrip
                             activeInteriorId={activeInteriorId}

@@ -32,7 +32,42 @@ export function TerrainAndRoads() {
     const crosswalkRef = useRef<THREE.InstancedMesh>(null);
     const blockSlabRef = useRef<THREE.InstancedMesh>(null);
     const boulderRef = useRef<THREE.InstancedMesh>(null);
+    const puddleRef = useRef<THREE.InstancedMesh>(null);
+    const puddleMatRef = useRef<THREE.MeshStandardMaterial>(null);
     const lastWetnessRef = useRef(-1);
+    const puddleMatrices = useMemo(() => {
+        const mats: THREE.Matrix4[] = [];
+        const dummy = new THREE.Object3D();
+        const edgeOffset = ROAD_WIDTH * 0.5 - 2.3;
+        const ewRoads = ROAD_COORDS.filter((z) => z <= 420);
+        let seed = 17;
+        const nextRand = () => {
+            seed = (seed * 16807) % 2147483647;
+            return (seed - 1) / 2147483646;
+        };
+        for (const rx of ROAD_COORDS) {
+            for (let i = 0; i < ewRoads.length - 1; i++) {
+                const z0 = ewRoads[i] + 20;
+                const z1 = ewRoads[i + 1] - 20;
+                if (z1 <= z0)
+                    continue;
+                for (let k = 0; k < 2; k++) {
+                    if (nextRand() < 0.35)
+                        continue;
+                    const side = nextRand() > 0.5 ? 1 : -1;
+                    const z = z0 + nextRand() * (z1 - z0);
+                    const sx = 1.6 + nextRand() * 1.9;
+                    const sz = 2.8 + nextRand() * 3.8;
+                    dummy.position.set(rx + side * edgeOffset, 0.062, z);
+                    dummy.rotation.set(-Math.PI / 2, 0, (nextRand() - 0.5) * 0.25);
+                    dummy.scale.set(sx, sz, 1);
+                    dummy.updateMatrix();
+                    mats.push(dummy.matrix.clone());
+                }
+            }
+        }
+        return mats;
+    }, []);
     const roadMaterial = useMemo(() => {
         const map = textures.asphaltMap.clone();
         map.repeat.set(1.2, 6);
@@ -43,10 +78,16 @@ export function TerrainAndRoads() {
         const nrm = textures.asphaltNormalMap.clone();
         nrm.repeat.set(1.2, 6);
         nrm.needsUpdate = true;
+        const ao = textures.asphaltAoMap.clone();
+        ao.repeat.set(1.2, 6);
+        ao.channel = 0;
+        ao.needsUpdate = true;
         return new THREE.MeshStandardMaterial({
             map,
             roughnessMap: rough,
             normalMap: nrm,
+            aoMap: ao,
+            aoMapIntensity: 0.45,
             normalScale: new THREE.Vector2(0.55, 0.55),
             roughness: 0.86,
             metalness: 0.08,
@@ -95,6 +136,7 @@ export function TerrainAndRoads() {
             uSunColor: { value: new THREE.Color('#fff2d9') },
             uSunDir: { value: new THREE.Vector3(-0.92, 0.16, 0.36).normalize() },
             uNight: { value: 0 },
+            uWetness: { value: 0 },
         },
         vertexShader: `
         uniform float uTime;
@@ -127,6 +169,7 @@ export function TerrainAndRoads() {
         uniform vec3 uSunColor;
         uniform vec3 uSunDir;
         uniform float uNight;
+        uniform float uWetness;
         varying vec3 vWorldPos;
 
         float islandCoastDist(vec2 p) {
@@ -153,6 +196,17 @@ export function TerrainAndRoads() {
                     + cos((vWorldPos.x + vWorldPos.z) * 0.13 + uTime * 1.9) * 0.04;
           float dWz = -sin(vWorldPos.z * 0.09 - uTime * 1.1) * 0.05
                     + cos((vWorldPos.x - vWorldPos.z) * 0.11 - uTime * 1.6) * 0.04;
+          if (uWetness > 0.25) {
+            vec2 rCell = floor(vWorldPos.xz * 0.45);
+            vec2 rLocal = fract(vWorldPos.xz * 0.45) - 0.5;
+            float rSeed = fract(sin(dot(rCell, vec2(127.1, 311.7))) * 43758.5453);
+            float rPhase = fract(uTime * 0.85 + rSeed);
+            float rDist = length(rLocal);
+            float rRing = sin((rDist - rPhase * 0.48) * 38.0) * exp(-abs(rDist - rPhase * 0.48) * 14.0) * (1.0 - rPhase);
+            float rMask = (uWetness - 0.25) * 0.18;
+            dWx += rRing * rMask * (rLocal.x / (rDist + 0.001));
+            dWz += rRing * rMask * (rLocal.y / (rDist + 0.001));
+          }
           float dist = length(cameraPosition - vWorldPos);
           float waveAtten = 1.0 - smoothstep(220.0, 1100.0, dist);
           vec3 normal = normalize(vec3(-dWx * waveAtten, 1.0, -dWz * waveAtten));
@@ -403,6 +457,7 @@ export function TerrainAndRoads() {
         apply(curbRef.current, curbMatrices);
         apply(dashRef.current, dashMatrices);
         apply(crosswalkRef.current, crosswalkMatrices);
+        apply(puddleRef.current, puddleMatrices);
     }, [
         roadNSMatrices,
         roadEWMatrices,
@@ -585,17 +640,25 @@ export function TerrainAndRoads() {
         }
         if (Math.abs(wetness - lastWetnessRef.current) > 0.002) {
             lastWetnessRef.current = wetness;
-            const shade = 1 - wetness * 0.32;
+            const shade = 1 - wetness * 0.36;
             for (const mat of [roadMaterial, interRoadMaterial]) {
-                mat.roughness = 0.88 - wetness * 0.62;
-                mat.metalness = 0.08 + wetness * 0.34;
-                mat.envMapIntensity = 0.8 + wetness * 1.4;
+                mat.roughness = Math.max(0.22, 0.88 - wetness * 0.64);
+                mat.metalness = 0.08 + wetness * 0.38;
+                mat.envMapIntensity = 0.85 + wetness * 1.55;
                 mat.color.setRGB(shade, shade, shade);
+            }
+            if (puddleRef.current && puddleMatRef.current) {
+                const showPuddles = wetness > 0.35;
+                puddleRef.current.visible = showPuddles;
+                if (showPuddles) {
+                    puddleMatRef.current.opacity = Math.min(0.52, (wetness - 0.35) * 0.8);
+                }
             }
         }
         if (oceanMatRef.current) {
             oceanMatRef.current.uniforms.uTime.value = state.clock.elapsedTime;
             oceanMatRef.current.uniforms.uNight.value = liveAtmosphere.nightFactor;
+            oceanMatRef.current.uniforms.uWetness.value = wetness;
             oceanMatRef.current.uniforms.uSkyHorizon.value.copy(liveAtmosphere.horizon);
             oceanMatRef.current.uniforms.uSunColor.value.copy(liveAtmosphere.sunColor);
             oceanMatRef.current.uniforms.uSunDir.value.copy(liveAtmosphere.sunDir);
@@ -690,7 +753,7 @@ export function TerrainAndRoads() {
       
       <instancedMesh ref={blockSlabRef} args={[undefined, undefined, blockMatrices.length]} receiveShadow frustumCulled={false}>
         <boxGeometry args={[1, 1, 1]}/>
-        <meshStandardMaterial map={textures.sidewalkMap} normalMap={textures.sidewalkNormalMap} normalScale={[0.5, 0.5] as unknown as THREE.Vector2} bumpMap={textures.sidewalkBump} bumpScale={0.03} roughness={0.88}/>
+        <meshStandardMaterial map={textures.sidewalkMap} normalMap={textures.sidewalkNormalMap} normalScale={[0.5, 0.5] as unknown as THREE.Vector2} bumpMap={textures.sidewalkBump} bumpScale={0.03} roughnessMap={textures.sidewalkRoughness} roughness={0.88}/>
       </instancedMesh>
 
       
@@ -720,10 +783,14 @@ export function TerrainAndRoads() {
       
       <RoadMarkings/>
       <TrafficControls/>
+      <instancedMesh ref={puddleRef} args={[undefined, undefined, puddleMatrices.length]} visible={false} frustumCulled={false}>
+        <circleGeometry args={[1, 14]}/>
+        <meshStandardMaterial ref={puddleMatRef} color="#1a2433" roughness={0.06} metalness={0.65} envMapIntensity={2.3} transparent opacity={0} depthWrite={false} polygonOffset polygonOffsetFactor={-8} polygonOffsetUnits={-8}/>
+      </instancedMesh>
 
       <mesh position={[0, 0.28, 526]} receiveShadow>
         <boxGeometry args={[920, 0.25, 10]}/>
-        <meshStandardMaterial map={textures.woodMap} normalMap={textures.woodNormalMap} normalScale={[0.5, 0.5] as unknown as THREE.Vector2} roughness={0.82}/>
+        <meshStandardMaterial map={textures.woodMap} normalMap={textures.woodNormalMap} normalScale={[0.5, 0.5] as unknown as THREE.Vector2} roughnessMap={textures.woodRoughness} aoMap={textures.woodAoMap} aoMapIntensity={0.5} roughness={0.82}/>
       </mesh>
 
       

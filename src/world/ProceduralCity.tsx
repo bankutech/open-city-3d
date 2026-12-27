@@ -5,7 +5,12 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { ROAD_COORDS, SIDEWALK_HEIGHT } from '../config/cityLayout';
 import { getTrafficSignalPhase } from '../cityLife/trafficSignals';
 import { useGameStore } from '../store/useGameStore';
-import { createArchitecturalBoxGeometry, createBenchGeometry, createForkedTrunkGeometry, createGableRoofGeometry, createHydrantGeometry, createOakCanopyGeometry, createPalmCanopyGeometry, createStreetLampPoleGeometry, createTrashBinGeometry, paintAndTransformGeometry, } from './architectureGeo';
+import { createArchitecturalBoxGeometry, createBenchGeometry, createForkedTrunkGeometry, createGableRoofGeometry, createHydrantGeometry, createPalmCanopyGeometry, createStreetLampPoleGeometry, createTrashBinGeometry, paintAndTransformGeometry, } from './architectureGeo';
+import { createOakLeafCardCanopyGeometry, getBotanicalLeafCardTexture } from './botanicalFoliage';
+import { applyVegetationShader } from '../rendering/vegetationShader';
+import { liveAtmosphere } from './AtmosphereSystem';
+import { TreeGltfInstancer, type TreeTransform } from '../assets/TreeGltfInstancer';
+import { getDropInAsset } from '../assets/dropInManifest';
 import { getCityBlueprint, getSuburbanFenceSegments, type BuildingFacadeStyle, } from './cityData';
 import { getCityTextures } from './textures';
 import { SignBoard } from './SignBoard';
@@ -51,6 +56,8 @@ export function ProceduralCity() {
     const lampPoleRef = useRef<THREE.InstancedMesh>(null);
     const lampHeadRef = useRef<THREE.InstancedMesh>(null);
     const lampHeadMatRef = useRef<THREE.MeshStandardMaterial>(null);
+    const lampConeRef = useRef<THREE.InstancedMesh>(null);
+    const lampConeMatRef = useRef<THREE.MeshBasicMaterial>(null);
     const palmTrunkRef = useRef<THREE.InstancedMesh>(null);
     const palmCrownRef = useRef<THREE.InstancedMesh>(null);
     const oakTrunkRef = useRef<THREE.InstancedMesh>(null);
@@ -232,8 +239,38 @@ export function ProceduralCity() {
         };
     }, [blueprint]);
     const palmCanopyGeo = useMemo(() => createPalmCanopyGeometry(), []);
-    const oakCanopyGeo = useMemo(() => createOakCanopyGeometry(), []);
+    const oakCanopyGeo = useMemo(() => createOakLeafCardCanopyGeometry(), []);
+    const oakLeafTex = useMemo(() => getBotanicalLeafCardTexture(), []);
+    const oakLeafMatPack = useMemo(() => {
+        const mat = new THREE.MeshStandardMaterial({
+            map: oakLeafTex ?? undefined,
+            vertexColors: true,
+            alphaTest: 0.42,
+            roughness: 0.82,
+            metalness: 0.02,
+            side: THREE.DoubleSide,
+        });
+        const uniforms = applyVegetationShader(mat, {
+            windStrength: 0.14,
+            translucency: 0.4,
+            enableSway: true,
+            enableTranslucency: true,
+        });
+        return { mat, uniforms };
+    }, [oakLeafTex]);
+    useEffect(() => () => oakLeafMatPack.mat.dispose(), [oakLeafMatPack]);
     const oakTrunkGeo = useMemo(() => createForkedTrunkGeometry(), []);
+    const oakGlbEntry = useMemo(() => getDropInAsset('tree-oak'), []);
+    const palmGlbEntry = useMemo(() => getDropInAsset('tree-palm'), []);
+    const pineGlbEntry = useMemo(() => getDropInAsset('tree-pine'), []);
+    const heroPineInstances = useMemo<TreeTransform[]>(() => {
+        const coords: [number, number, number][] = [
+            [-28, 34, 0.95], [28, 34, 1.05], [-34, -34, 1.0], [34, -34, 0.9],
+            [-84, 38, 1.05], [84, 38, 0.98], [-84, -38, 0.92], [84, -38, 1.08],
+            [-144, 62, 1.0], [144, 62, 0.95], [-144, -62, 1.02], [144, -62, 0.96],
+        ];
+        return coords.map(([x, z, scale], i) => ({ x, y: SIDEWALK_HEIGHT, z, rotY: i * 1.17, scale }));
+    }, []);
     const { mergedFenceGeo, mergedHedgeGeo } = useMemo(() => {
         const fenceParts: THREE.BufferGeometry[] = [];
         const hedgeParts: THREE.BufferGeometry[] = [];
@@ -368,6 +405,20 @@ export function ProceduralCity() {
     }, []);
     const palms = useMemo(() => blueprint.props.filter((p) => p.kind === 'palm'), [blueprint]);
     const oaks = useMemo(() => blueprint.props.filter((p) => p.kind === 'oak'), [blueprint]);
+    const heroOakInstances = useMemo<TreeTransform[]>(() => {
+        return oaks
+            .slice()
+            .sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))
+            .slice(0, 16)
+            .map((o) => ({ x: o.x, y: SIDEWALK_HEIGHT, z: o.z, rotY: o.rotY, scale: o.scale * 0.95 }));
+    }, [oaks]);
+    const heroPalmInstances = useMemo<TreeTransform[]>(() => {
+        return palms
+            .slice()
+            .sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))
+            .slice(0, 12)
+            .map((p) => ({ x: p.x, y: SIDEWALK_HEIGHT, z: p.z, rotY: p.rotY, scale: p.scale * 0.95 }));
+    }, [palms]);
     const containers = useMemo(() => blueprint.props.filter((p) => p.kind === 'container'), [blueprint]);
     const heroProps = useMemo(() => blueprint.props.filter((p) => [
         'gas-station',
@@ -417,9 +468,19 @@ export function ProceduralCity() {
                 dummy.scale.set(1, 1, 1);
                 dummy.updateMatrix();
                 lampHeadRef.current!.setMatrixAt(i, dummy.matrix);
+                if (lampConeRef.current) {
+                    dummy.position.set(l.x + Math.sin(l.rotY) * 1.45, SIDEWALK_HEIGHT + 3.05, l.z + Math.cos(l.rotY) * 1.45);
+                    dummy.rotation.set(0, 0, 0);
+                    dummy.scale.set(1, 1, 1);
+                    dummy.updateMatrix();
+                    lampConeRef.current.setMatrixAt(i, dummy.matrix);
+                }
             });
             lampPoleRef.current.instanceMatrix.needsUpdate = true;
             lampHeadRef.current.instanceMatrix.needsUpdate = true;
+            if (lampConeRef.current) {
+                lampConeRef.current.instanceMatrix.needsUpdate = true;
+            }
         }
         if (hydrantRef.current) {
             streetLamps.forEach((l, i) => {
@@ -598,7 +659,19 @@ export function ProceduralCity() {
                 storefrontMatRef.current.emissiveIntensity = 0.25 + nightWeight * 0.95;
             }
             if (lampHeadMatRef.current) {
-                lampHeadMatRef.current.emissiveIntensity = 0.15 + nightWeight * 2.4;
+                lampHeadMatRef.current.emissiveIntensity = 0.12 + nightWeight * 3.0;
+            }
+        }
+        oakLeafMatPack.uniforms.uTime.value = state.clock.elapsedTime;
+        oakLeafMatPack.uniforms.uSunDir.value.copy(liveAtmosphere.sunDir);
+        oakLeafMatPack.uniforms.uSunColor.value.copy(liveAtmosphere.sunColor);
+        if (lampConeMatRef.current && lampConeRef.current) {
+            const st = useGameStore.getState();
+            const showCones = st.quality !== 'LOW' && nightWeight > 0.25;
+            lampConeRef.current.visible = showCones;
+            if (showCones) {
+                const rainBoost = st.wetness * 0.06;
+                lampConeMatRef.current.opacity = Math.min(0.16, (nightWeight - 0.25) * 0.12 + rainBoost);
             }
         }
         if (beaconMatRef.current) {
@@ -854,6 +927,10 @@ export function ProceduralCity() {
         <boxGeometry args={[0.42, 0.1, 0.78]}/>
         <meshStandardMaterial ref={lampHeadMatRef} color="#fff1d0" emissive="#ffcf7d" emissiveIntensity={0.4} roughness={0.2}/>
       </instancedMesh>
+      <instancedMesh ref={lampConeRef} args={[undefined, undefined, streetLamps.length]} frustumCulled={false} visible={false}>
+        <coneGeometry args={[3.4, 6.2, 12, 1, true]}/>
+        <meshBasicMaterial ref={lampConeMatRef} color="#ffdfa0" transparent opacity={0.08} depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide}/>
+      </instancedMesh>
 
       {signalFrameGeo && (<mesh geometry={signalFrameGeo}>
           <meshStandardMaterial vertexColors metalness={0.6} roughness={0.4}/>
@@ -888,12 +965,10 @@ export function ProceduralCity() {
         </>)}
 
       {oaks.length > 0 && (<>
-          <instancedMesh ref={oakTrunkRef} args={[oakTrunkGeo, undefined, oaks.length]} frustumCulled={false}>
+          <instancedMesh ref={oakTrunkRef} args={[oakTrunkGeo, undefined, oaks.length]} castShadow={shadowsEnabled} receiveShadow frustumCulled={false}>
             <meshStandardMaterial vertexColors roughness={0.9}/>
           </instancedMesh>
-          <instancedMesh ref={oakCrownRef} args={[oakCanopyGeo, undefined, oaks.length]} frustumCulled={false}>
-            <meshStandardMaterial vertexColors roughness={0.86}/>
-          </instancedMesh>
+          <instancedMesh ref={oakCrownRef} args={[oakCanopyGeo, oakLeafMatPack.mat, oaks.length]} castShadow={shadowsEnabled} receiveShadow frustumCulled={false}/>
           <instancedMesh ref={planterRef} args={[undefined, undefined, oaks.length]} receiveShadow frustumCulled={false}>
             <boxGeometry args={[1, 1, 1]}/>
             <meshStandardMaterial color="#64748b" roughness={0.82}/>
@@ -903,6 +978,16 @@ export function ProceduralCity() {
             <meshStandardMaterial color="#2f5e32" roughness={0.9}/>
           </instancedMesh>
         </>)}
+
+      {oakGlbEntry && heroOakInstances.length > 0 && (
+        <TreeGltfInstancer entry={oakGlbEntry} instances={heroOakInstances} />
+      )}
+      {palmGlbEntry && heroPalmInstances.length > 0 && (
+        <TreeGltfInstancer entry={palmGlbEntry} instances={heroPalmInstances} />
+      )}
+      {pineGlbEntry && heroPineInstances.length > 0 && (
+        <TreeGltfInstancer entry={pineGlbEntry} instances={heroPineInstances} />
+      )}
 
       {containers.length > 0 && (<instancedMesh ref={containerRef} args={[undefined, undefined, containers.length]} receiveShadow frustumCulled={false}>
           <boxGeometry args={[1, 1, 1]}/>

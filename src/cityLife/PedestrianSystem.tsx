@@ -324,11 +324,11 @@ export function PedestrianSystem() {
         });
     }, []);
     const geo = useMemo(() => ({
-        leg: new THREE.BoxGeometry(0.11, 0.82, 0.12),
-        arm: new THREE.BoxGeometry(0.095, 0.5, 0.105),
-        torso: new THREE.BoxGeometry(0.35, 0.58, 0.19),
-        head: new THREE.BoxGeometry(0.19, 0.21, 0.19),
-        hair: new THREE.BoxGeometry(0.205, 0.085, 0.21),
+        leg: new THREE.CapsuleGeometry(0.056, 0.70, 4, 8),
+        arm: new THREE.CapsuleGeometry(0.048, 0.40, 4, 8),
+        torso: new THREE.CapsuleGeometry(0.155, 0.28, 4, 10).scale(1.12, 1.0, 0.68),
+        head: new THREE.SphereGeometry(0.105, 12, 10).scale(0.92, 1.08, 0.96),
+        hair: new THREE.SphereGeometry(0.108, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.56).scale(0.98, 0.94, 1.02),
         eye: new THREE.BoxGeometry(0.034, 0.034, 0.014),
         mouth: new THREE.BoxGeometry(0.07, 0.014, 0.014),
         bag: new THREE.BoxGeometry(0.18, 0.24, 0.14),

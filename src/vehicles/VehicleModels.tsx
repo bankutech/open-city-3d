@@ -3,6 +3,8 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { VehicleClass } from '../config/cityLayout';
 import { animateCarModel, instantiateCarModel, resolveCarModelUrl, useCarTemplate, type CarModelFile } from './carModels';
+import { ContactBlobShadow } from '../world/ContactBlobShadow';
+import { applyMetallicFlakeShader } from '../rendering/automotivePaintShader';
 import {
     getHeadlightBeamTexture,
     getLightGlowTexture,
@@ -488,6 +490,18 @@ export function VehicleBodyMesh({ vehicleClass, color, vehicleId, variantIndex, 
     const isDrift = vehicleClass === 'drift';
     const isSports = vehicleClass === 'sports' || isDrift;
     const isPolice = vehicleClass === 'police';
+    const flakePaintMat = useMemo(() => {
+        const mat = new THREE.MeshPhysicalMaterial({
+            color: isPolice ? '#f8fafc' : paintColor,
+            roughness: shellRoughness,
+            metalness: 0.48 - dirtFrac * 0.22,
+            clearcoat: shellClearcoat,
+            clearcoatRoughness: shellClearcoatRoughness,
+        });
+        applyMetallicFlakeShader(mat, { scale: 180, strength: 0.22, fadeDistance: 42 });
+        return mat;
+    }, [isPolice, paintColor, shellRoughness, dirtFrac, shellClearcoat, shellClearcoatRoughness]);
+    useEffect(() => () => flakePaintMat.dispose(), [flakePaintMat]);
     const length = isBike ? 2.2 : isCycle ? 1.85 : isBus ? 11.5 : isTruck ? 7.8 : isAmbulance ? 5.9 : isSuv ? 4.7 : isDrift ? 4.4 : 4.6;
     const width = isBike ? 0.78 : isCycle ? 0.56 : isBus ? 2.5 : isTruck ? 2.45 : isAmbulance ? 2.18 : isSuv ? 1.92 : isDrift ? 1.9 : 1.84;
     const bodyH = isBike ? 0.72 : isCycle ? 0.65 : isBus ? 2.4 : isTruck ? 2.15 : isAmbulance ? 1.92 : isSuv ? 0.84 : isDrift ? 0.58 : isSports ? 0.62 : 0.7;
@@ -552,11 +566,13 @@ export function VehicleBodyMesh({ vehicleClass, color, vehicleId, variantIndex, 
             }
             : null;
         return (<group ref={bodyGroupRef}>
+            <ContactBlobShadow width={width * 1.16} depth={length * 1.08} opacity={0.62} yOffset={0.03}/>
             <GlbCarBody template={carTemplate} color={color} dirtFrac={dirtFrac} castShadow={!aiTraffic && !simplified} headlightsOn={headlightsOn} braking={braking} turnSignal={turnSignal} isPolice={isPolice} aiTraffic={aiTraffic} showTaxiSign={showTaxiSign} lodConfig={lodConfig} animRef={animRef}/>
         </group>);
     }
     if (isCycle) {
         return (<group ref={bodyGroupRef}>
+        <ContactBlobShadow width={0.75} depth={1.85} opacity={0.48} yOffset={0.025}/>
         <mesh position={[0, 0.64, 0.02]} rotation={[0.18, 0, 0]} castShadow={!aiTraffic}>
           <boxGeometry args={[0.06, 0.06, 0.78]}/>
           <meshStandardMaterial color={paintColor} roughness={0.28} metalness={0.55}/>
@@ -606,6 +622,7 @@ export function VehicleBodyMesh({ vehicleClass, color, vehicleId, variantIndex, 
     }
     if (isBike) {
         return (<group ref={bodyGroupRef}>
+        <ContactBlobShadow width={0.95} depth={2.2} opacity={0.54} yOffset={0.025}/>
         <mesh position={[0, 0.62, 0]} castShadow={!aiTraffic}>
           <boxGeometry args={[0.38, 0.36, 1.5]}/>
           <meshPhysicalMaterial color={paintColor} roughness={0.22} metalness={0.5} clearcoat={0.85}/>
@@ -639,10 +656,11 @@ export function VehicleBodyMesh({ vehicleClass, color, vehicleId, variantIndex, 
       </group>);
     }
     return (<group ref={bodyGroupRef}>
+      <ContactBlobShadow width={width * 1.16} depth={length * 1.08} opacity={0.62} yOffset={0.03}/>
 
       {carGeos ? (<group position={[0, wheelR * 0.65, 0]}>
           <mesh geometry={carGeos.shellGeo} castShadow={!simplified} receiveShadow={!simplified}>
-            {simplified ? (<meshStandardMaterial color={isPolice ? '#f8fafc' : paintColor} roughness={shellRoughness} metalness={0.44 - dirtFrac * 0.2}/>) : (<meshPhysicalMaterial color={isPolice ? '#f8fafc' : paintColor} roughness={shellRoughness} metalness={0.48 - dirtFrac * 0.22} clearcoat={shellClearcoat} clearcoatRoughness={shellClearcoatRoughness}/>)}
+            {simplified ? (<meshStandardMaterial color={isPolice ? '#f8fafc' : paintColor} roughness={shellRoughness} metalness={0.44 - dirtFrac * 0.2}/>) : (<primitive object={flakePaintMat} attach="material"/>)}
           </mesh>
 
           <mesh geometry={carGeos.glassGeo}>

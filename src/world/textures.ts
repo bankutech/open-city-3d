@@ -4,12 +4,15 @@ export interface ProceduralTextureBundle {
     asphaltRoughness: THREE.CanvasTexture;
     asphaltBump: THREE.CanvasTexture;
     asphaltNormalMap: THREE.CanvasTexture;
+    asphaltAoMap: THREE.CanvasTexture;
     sidewalkMap: THREE.CanvasTexture;
     sidewalkBump: THREE.CanvasTexture;
     sidewalkNormalMap: THREE.CanvasTexture;
+    sidewalkRoughness: THREE.CanvasTexture;
     concreteMap: THREE.CanvasTexture;
     concreteNormalMap: THREE.CanvasTexture;
     concreteRoughness: THREE.CanvasTexture;
+    concreteAoMap: THREE.CanvasTexture;
     glassTowerMap: THREE.CanvasTexture;
     glassTowerEmissive: THREE.CanvasTexture;
     glassTowerRoughness: THREE.CanvasTexture;
@@ -28,6 +31,8 @@ export interface ProceduralTextureBundle {
     storefrontEmissive: THREE.CanvasTexture;
     woodMap: THREE.CanvasTexture;
     woodNormalMap: THREE.CanvasTexture;
+    woodRoughness: THREE.CanvasTexture;
+    woodAoMap: THREE.CanvasTexture;
     helipadMap: THREE.CanvasTexture;
     sandMap: THREE.CanvasTexture;
     sandNormalMap: THREE.CanvasTexture;
@@ -89,6 +94,45 @@ function heightCanvasToNormalCanvas(src: HTMLCanvasElement, strength: number): H
     }
     outCtx.putImageData(outImg, 0, 0);
     return outCanvas;
+}
+function heightCanvasToAoCanvas(src: HTMLCanvasElement, strength = 1.6): HTMLCanvasElement {
+    const w = src.width;
+    const h = src.height;
+    const srcCtx = src.getContext('2d')!;
+    const srcData = srcCtx.getImageData(0, 0, w, h).data;
+    const [outCanvas, outCtx] = makeCanvas(w, h);
+    const outImg = outCtx.createImageData(w, h);
+    const out = outImg.data;
+    for (let y = 0; y < h; y++) {
+        const ym = (y - 1 + h) % h;
+        const yp = (y + 1) % h;
+        for (let x = 0; x < w; x++) {
+            const xm = (x - 1 + w) % w;
+            const xp = (x + 1) % w;
+            const idx = (y * w + x) * 4;
+            const c = srcData[idx] / 255;
+            const avg =
+                (srcData[(ym * w + x) * 4] +
+                    srcData[(yp * w + x) * 4] +
+                    srcData[(y * w + xm) * 4] +
+                    srcData[(y * w + xp) * 4]) /
+                (4 * 255);
+            const cavity = Math.max(0, avg - c);
+            const shade = Math.max(0.5, Math.min(1, 1 - cavity * strength - (0.5 - c) * 0.12));
+            const v = Math.round(shade * 255);
+            out[idx] = v;
+            out[idx + 1] = v;
+            out[idx + 2] = v;
+            out[idx + 3] = 255;
+        }
+    }
+    outCtx.putImageData(outImg, 0, 0);
+    return outCanvas;
+}
+function finalizeAoTexture(canvas: HTMLCanvasElement, repeatX: number, repeatY: number): THREE.CanvasTexture {
+    const tex = finalizeTexture(canvas, repeatX, repeatY, false);
+    tex.channel = 0;
+    return tex;
 }
 export function getCityTextures(): ProceduralTextureBundle {
     if (cachedBundle)
@@ -518,17 +562,25 @@ export function getCityTextures(): ProceduralTextureBundle {
         grHCtx.fillRect(x, y, 2, 2);
     }
     const grNC = heightCanvasToNormalCanvas(grHC, 1.8);
+    const aspAOC = heightCanvasToAoCanvas(aspBC, 1.8);
+    const swRC = heightCanvasToAoCanvas(swBC, 1.4);
+    const conAOC = heightCanvasToAoCanvas(conRC, 1.6);
+    const wdAOC = heightCanvasToAoCanvas(wdHC, 2.2);
+    const wdRC = heightCanvasToAoCanvas(wdHC, 1.2);
     cachedBundle = {
         asphaltMap: finalizeTexture(aspC, 12, 12, true),
         asphaltRoughness: finalizeTexture(aspRC, 12, 12, false),
         asphaltBump: finalizeTexture(aspBC, 12, 12, false),
         asphaltNormalMap: finalizeTexture(aspNC, 12, 12, false),
+        asphaltAoMap: finalizeAoTexture(aspAOC, 12, 12),
         sidewalkMap: finalizeTexture(swC, 6, 6, true),
         sidewalkBump: finalizeTexture(swBC, 6, 6, false),
         sidewalkNormalMap: finalizeTexture(swNC, 6, 6, false),
+        sidewalkRoughness: finalizeTexture(swRC, 6, 6, false),
         concreteMap: finalizeTexture(conC, 2, 2, true),
         concreteNormalMap: finalizeTexture(conNC, 2, 2, false),
         concreteRoughness: finalizeTexture(conRC, 2, 2, false),
+        concreteAoMap: finalizeAoTexture(conAOC, 2, 2),
         glassTowerMap: finalizeTexture(glC, 1, 1, true),
         glassTowerEmissive: finalizeTexture(glEC, 1, 1, true),
         glassTowerRoughness: finalizeTexture(glRC, 1, 1, false),
@@ -547,6 +599,8 @@ export function getCityTextures(): ProceduralTextureBundle {
         storefrontEmissive: finalizeTexture(sfEC, 1, 1, true),
         woodMap: finalizeTexture(wdC, 24, 2, true),
         woodNormalMap: finalizeTexture(wdNC, 24, 2, false),
+        woodRoughness: finalizeTexture(wdRC, 24, 2, false),
+        woodAoMap: finalizeAoTexture(wdAOC, 24, 2),
         helipadMap: finalizeTexture(hpC, 1, 1, true),
         sandMap: finalizeTexture(saC, 18, 6, true),
         sandNormalMap: finalizeTexture(saNC, 18, 6, false),

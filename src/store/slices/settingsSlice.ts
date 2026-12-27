@@ -28,6 +28,56 @@ function readStringArray(value: unknown, limit: number, fallback: string[]): str
     return value.filter((v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 80).slice(0, limit);
 }
 
+export const QUALITY_PRESETS: Record<
+    GraphicsQuality,
+    {
+        shadowsEnabled: boolean;
+        reflectionsEnabled: boolean;
+        antiAliasing: boolean;
+        motionBlur: boolean;
+        renderScale: number;
+        renderDistance: number;
+        fpsLimit: number;
+    }
+> = {
+    LOW: {
+        shadowsEnabled: false,
+        reflectionsEnabled: false,
+        antiAliasing: false,
+        motionBlur: false,
+        renderScale: 0.75,
+        renderDistance: 420,
+        fpsLimit: 30,
+    },
+    MEDIUM: {
+        shadowsEnabled: true,
+        reflectionsEnabled: false,
+        antiAliasing: false,
+        motionBlur: false,
+        renderScale: 0.9,
+        renderDistance: 600,
+        fpsLimit: 60,
+    },
+    HIGH: {
+        shadowsEnabled: true,
+        reflectionsEnabled: false,
+        antiAliasing: true,
+        motionBlur: false,
+        renderScale: 1.0,
+        renderDistance: 780,
+        fpsLimit: 60,
+    },
+    ULTRA: {
+        shadowsEnabled: true,
+        reflectionsEnabled: true,
+        antiAliasing: true,
+        motionBlur: true,
+        renderScale: 1.25,
+        renderDistance: 1050,
+        fpsLimit: 60,
+    },
+};
+
 export const DEFAULT_SETTINGS_STATE = {
     timeOfDay: 16.65,
     autoTimeCycle: true,
@@ -92,17 +142,14 @@ export function createSettingsSlice(): GameSliceCreator<
         setSyncRealTime: (syncRealTime) => set({ syncRealTime }),
         setWeather: (weather) => set({ weather }),
         setWetness: (wetness) => set({ wetness }),
-        applyQualityPreset: (_quality, _fromAuto = false) => {
-            set({
-                quality: 'HIGH',
-                shadowsEnabled: true,
-                reflectionsEnabled: false,
-                antiAliasing: true,
-                motionBlur: false,
-                renderScale: 1.0,
-                renderDistance: 780,
-                autoQuality: false,
-            });
+        applyQualityPreset: (quality, fromAuto = false) => {
+            const validQuality: GraphicsQuality = VALID_QUALITIES.has(quality) ? quality : 'HIGH';
+            const preset = QUALITY_PRESETS[validQuality];
+            set((state) => ({
+                quality: validQuality,
+                ...preset,
+                autoQuality: fromAuto ? state.autoQuality : false,
+            }));
         },
         updateSettings: (partial) => set(partial),
         resetSettings: () =>
@@ -121,15 +168,10 @@ export function migratePersistedGameState(persisted: unknown, fromVersion: numbe
         return {};
     }
     const next: Record<string, unknown> = { ...(persisted as Record<string, unknown>) };
-    if (next.quality === 'LOW' || next.quality === 'MEDIUM' || next.quality === 'ULTRA') {
+    if (!VALID_QUALITIES.has(next.quality as GraphicsQuality)) {
         next.quality = 'HIGH';
     }
-    next.autoQuality = false;
-    next.shadowsEnabled = true;
-    next.antiAliasing = true;
-    if (typeof next.renderScale !== 'number' || !Number.isFinite(next.renderScale) || next.renderScale < 1) {
-        next.renderScale = 1;
-    }
+    next.renderScale = clampFinite(next.renderScale, 0.5, 2.0, DEFAULT_SETTINGS_STATE.renderScale);
     if (fromVersion < 2) {
         if (!Array.isArray(next.favorites)) next.favorites = [];
         if (!Array.isArray(next.recentPlaces)) next.recentPlaces = [];
@@ -145,11 +187,9 @@ export function sanitizePersistedSettings(persisted: unknown, current: GameState
         return current;
     }
     const raw = persisted as Record<string, unknown>;
-    const parsedQuality = VALID_QUALITIES.has(raw.quality as GraphicsQuality)
+    const quality: GraphicsQuality = VALID_QUALITIES.has(raw.quality as GraphicsQuality)
         ? (raw.quality as GraphicsQuality)
         : current.quality;
-    const quality: GraphicsQuality =
-        parsedQuality === 'LOW' || parsedQuality === 'MEDIUM' ? 'HIGH' : parsedQuality;
     const musicStation = VALID_MUSIC_STATIONS.has(raw.musicStation as MusicStationId)
         ? (raw.musicStation as MusicStationId)
         : current.musicStation;

@@ -284,9 +284,19 @@ export function createOakCanopyGeometry(): THREE.BufferGeometry {
         [0, -0.5, 0, 1.55, '#274d2a', 1.3, 0.72],
     ];
     const parts: THREE.BufferGeometry[] = [];
-    for (const [cx, cy, cz, r, col, sx, sy] of clusters) {
-        const g = new THREE.IcosahedronGeometry(r, 0);
+    for (let idx = 0; idx < clusters.length; idx++) {
+        const [cx, cy, cz, r, col, sx, sy] = clusters[idx];
+        const g = new THREE.SphereGeometry(r, 12, 9);
+        const pos = g.attributes.position;
+        for (let vi = 0; vi < pos.count; vi++) {
+            const vx = pos.getX(vi);
+            const vy = pos.getY(vi);
+            const vz = pos.getZ(vi);
+            const wobble = 1 + 0.08 * Math.sin(vx * 2.1 + idx) * Math.cos(vz * 2.3 + vy * 1.4);
+            pos.setXYZ(vi, vx * wobble, vy * wobble, vz * wobble);
+        }
         g.scale(sx, sy, (sx + 1) * 0.5);
+        g.computeVertexNormals();
         parts.push(paintAndTransformGeometry(g, cx, cy, cz, col));
         g.dispose();
     }

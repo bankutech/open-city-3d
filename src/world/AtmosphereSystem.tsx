@@ -28,19 +28,52 @@ interface SkyKeyframe {
     nightFactor: number;
     warmthFactor: number;
 }
+export interface ShadowQualityConfig {
+    enabled: boolean;
+    mapSize: number;
+    frustumSize: number;
+    radius: number;
+    envResolution: number;
+}
+export function getCloudRaymarchSteps(quality: 'LOW' | 'MEDIUM' | 'HIGH' | 'ULTRA'): number {
+    switch (quality) {
+        case 'LOW':
+            return 1;
+        case 'MEDIUM':
+            return 5;
+        case 'ULTRA':
+            return 12;
+        case 'HIGH':
+        default:
+            return 8;
+    }
+}
+export function getShadowQualityConfig(quality: 'LOW' | 'MEDIUM' | 'HIGH' | 'ULTRA'): ShadowQualityConfig {
+    switch (quality) {
+        case 'LOW':
+            return { enabled: false, mapSize: 512, frustumSize: 120, radius: 1.5, envResolution: 64 };
+        case 'MEDIUM':
+            return { enabled: true, mapSize: 1024, frustumSize: 140, radius: 2.0, envResolution: 128 };
+        case 'ULTRA':
+            return { enabled: true, mapSize: 2048, frustumSize: 240, radius: 3.0, envResolution: 256 };
+        case 'HIGH':
+        default:
+            return { enabled: true, mapSize: 2048, frustumSize: 192, radius: 2.5, envResolution: 128 };
+    }
+}
 const SKY_KEYFRAMES: readonly SkyKeyframe[] = [
-    { hour: 0.0, zenith: '#030712', midSky: '#09142b', horizon: '#162646', sunColor: '#7c9bd6', sunIntensity: 0.34, nightFactor: 1.0, warmthFactor: 0.0 },
-    { hour: 4.5, zenith: '#081026', midSky: '#161b42', horizon: '#3c2e59', sunColor: '#9c7eb8', sunIntensity: 0.36, nightFactor: 0.85, warmthFactor: 0.25 },
-    { hour: 5.4, zenith: '#12224d', midSky: '#523469', horizon: '#df6b5d', sunColor: '#ff8e66', sunIntensity: 0.72, nightFactor: 0.42, warmthFactor: 0.82 },
-    { hour: 6.25, zenith: '#1c3f7a', midSky: '#8c5d87', horizon: '#ff9d5c', sunColor: '#ffd480', sunIntensity: 1.55, nightFactor: 0.08, warmthFactor: 1.0 },
-    { hour: 7.5, zenith: '#22589c', midSky: '#6397c9', horizon: '#ffd2a3', sunColor: '#ffe9c4', sunIntensity: 2.05, nightFactor: 0.0, warmthFactor: 0.55 },
-    { hour: 10.5, zenith: '#1c5ea3', midSky: '#4e91cc', horizon: '#a4d4eb', sunColor: '#fff6e3', sunIntensity: 2.45, nightFactor: 0.0, warmthFactor: 0.05 },
-    { hour: 14.5, zenith: '#1d5da1', midSky: '#5290c9', horizon: '#aad2e6', sunColor: '#fff5e0', sunIntensity: 2.42, nightFactor: 0.0, warmthFactor: 0.08 },
-    { hour: 16.8, zenith: '#1d569b', midSky: '#5d92c4', horizon: '#f3cb97', sunColor: '#ffe3ab', sunIntensity: 2.25, nightFactor: 0.02, warmthFactor: 0.45 },
-    { hour: 18.05, zenith: '#193166', midSky: '#7d4a75', horizon: '#f28a56', sunColor: '#ffc86b', sunIntensity: 1.65, nightFactor: 0.16, warmthFactor: 1.0 },
-    { hour: 19.05, zenith: '#0c1538', midSky: '#3b285c', horizon: '#b84963', sunColor: '#ff7354', sunIntensity: 0.72, nightFactor: 0.62, warmthFactor: 0.78 },
-    { hour: 20.2, zenith: '#050a18', midSky: '#0e1936', horizon: '#1f2e52', sunColor: '#84a2db', sunIntensity: 0.36, nightFactor: 0.94, warmthFactor: 0.12 },
-    { hour: 24.0, zenith: '#030712', midSky: '#09142b', horizon: '#162646', sunColor: '#7c9bd6', sunIntensity: 0.34, nightFactor: 1.0, warmthFactor: 0.0 },
+    { hour: 0.0, zenith: '#030712', midSky: '#09142b', horizon: '#162646', sunColor: '#8fb0eb', sunIntensity: 0.58, nightFactor: 1.0, warmthFactor: 0.0 },
+    { hour: 4.5, zenith: '#081026', midSky: '#161b42', horizon: '#3c2e59', sunColor: '#a688c7', sunIntensity: 0.62, nightFactor: 0.85, warmthFactor: 0.25 },
+    { hour: 5.4, zenith: '#12224d', midSky: '#523469', horizon: '#df6b5d', sunColor: '#ff966b', sunIntensity: 1.15, nightFactor: 0.42, warmthFactor: 0.82 },
+    { hour: 6.25, zenith: '#1c3f7a', midSky: '#8c5d87', horizon: '#ff9d5c', sunColor: '#ffd480', sunIntensity: 2.25, nightFactor: 0.08, warmthFactor: 1.0 },
+    { hour: 7.5, zenith: '#22589c', midSky: '#6397c9', horizon: '#ffd2a3', sunColor: '#ffe7bf', sunIntensity: 2.95, nightFactor: 0.0, warmthFactor: 0.55 },
+    { hour: 10.5, zenith: '#1c5ea3', midSky: '#4e91cc', horizon: '#a4d4eb', sunColor: '#fff6e3', sunIntensity: 3.45, nightFactor: 0.0, warmthFactor: 0.05 },
+    { hour: 14.5, zenith: '#1d5da1', midSky: '#5290c9', horizon: '#aad2e6', sunColor: '#fff5e0', sunIntensity: 3.38, nightFactor: 0.0, warmthFactor: 0.08 },
+    { hour: 16.8, zenith: '#1d569b', midSky: '#5d92c4', horizon: '#f3cb97', sunColor: '#ffe0a3', sunIntensity: 3.05, nightFactor: 0.02, warmthFactor: 0.45 },
+    { hour: 18.05, zenith: '#193166', midSky: '#7d4a75', horizon: '#f28a56', sunColor: '#ffc86b', sunIntensity: 2.35, nightFactor: 0.16, warmthFactor: 1.0 },
+    { hour: 19.05, zenith: '#0c1538', midSky: '#3b285c', horizon: '#b84963', sunColor: '#ff7854', sunIntensity: 1.05, nightFactor: 0.62, warmthFactor: 0.78 },
+    { hour: 20.2, zenith: '#050a18', midSky: '#0e1936', horizon: '#1f2e52', sunColor: '#91b0ea', sunIntensity: 0.62, nightFactor: 0.94, warmthFactor: 0.12 },
+    { hour: 24.0, zenith: '#030712', midSky: '#09142b', horizon: '#162646', sunColor: '#8fb0eb', sunIntensity: 0.58, nightFactor: 1.0, warmthFactor: 0.0 },
 ];
 export function computeSunDirection(hour: number, target = new THREE.Vector3()): THREE.Vector3 {
     const h = ((hour % 24) + 24) % 24;
@@ -93,13 +126,13 @@ export function getAtmospherePalette(hour: number, weather: WeatherType): TimePa
         sunIntensity *= weather === 'storm' ? 0.32 : weather === 'cloudy' ? 0.58 : 0.42;
     }
     const fog = horizon.clone().lerp(midSky, 0.16);
-    const hemiSky = horizon.clone().lerp(new THREE.Color('#ffffff'), nightFactor > 0.5 ? 0.22 : 0.36);
+    const hemiSky = horizon.clone().lerp(new THREE.Color('#b8d4f4'), nightFactor > 0.5 ? 0.22 : 0.42);
     const hemiGround = nightFactor > 0.5
-        ? new THREE.Color('#2a3750')
+        ? new THREE.Color('#232e44')
         : warmthFactor > 0.4
-            ? new THREE.Color('#736358')
-            : new THREE.Color('#5f6864');
-    const hemiIntensity = nightFactor > 0.5 ? 0.84 : 1.25;
+            ? new THREE.Color('#66564b')
+            : new THREE.Color('#565e5a');
+    const hemiIntensity = nightFactor > 0.5 ? 0.52 : warmthFactor > 0.4 ? 0.82 : 0.88;
     return {
         zenith,
         midSky,
@@ -120,7 +153,6 @@ export const liveAtmosphere = {
     sunColor: new THREE.Color('#ffbe55'),
     nightFactor: 0.2,
 };
-const SHADOW_FRUSTUM_SIZE = 128;
 const PALETTE_HOUR_EPSILON = 0.01;
 const LIGHTNING_TINT = new THREE.Color('#c8dcff');
 const SUN_DIR = new THREE.Vector3();
@@ -141,6 +173,7 @@ export function AtmosphereSystem() {
     const setWetness = useGameStore((s) => s.setWetness);
     const scene = useThree((s) => s.scene);
     const camera = useThree((s) => s.camera);
+    const gl = useThree((s) => s.gl);
     const sunRef = useRef<THREE.DirectionalLight>(null);
     const hemiRef = useRef<THREE.HemisphereLight>(null);
     const ambientRef = useRef<THREE.AmbientLight>(null);
@@ -167,6 +200,7 @@ export function AtmosphereSystem() {
             uNight: { value: palette.nightFactor },
             uWarmth: { value: palette.warmthFactor },
             uCloudCover: { value: 0.35 },
+            uCloudSteps: { value: 8 },
             uTime: { value: 0 },
         },
         vertexShader: `
@@ -186,6 +220,7 @@ export function AtmosphereSystem() {
         uniform float uNight;
         uniform float uWarmth;
         uniform float uCloudCover;
+        uniform float uCloudSteps;
         uniform float uTime;
         varying vec3 vWorldDir;
 
@@ -236,15 +271,41 @@ export function AtmosphereSystem() {
           sky += orbTint * (corona + aureole + disc * (2.6 - uNight * 1.4));
 
           if (dir.y > 0.025) {
-            vec2 uv = dir.xz / (dir.y + 0.17) * 0.88 + vec2(uTime * 0.007, uTime * 0.003);
-            float n = fbm(uv * 1.35);
-            float n2 = noise(uv * 2.4 - vec2(uTime * 0.004, 0.0));
-            float cloudDensity = n * 0.74 + n2 * 0.26;
-            float cloudMask = smoothstep(0.56 - uCloudCover * 0.30, 0.84, cloudDensity) * smoothstep(0.025, 0.22, dir.y);
-            vec3 litRim = mix(uHorizon * 1.15, uSunColor * 1.25, pow(sunDot, 2.6) * (0.45 + 0.55 * uWarmth));
-            vec3 cloudShade = mix(uMidSky * 0.92, litRim, smoothstep(0.45, 0.78, cloudDensity) * 0.85);
-            cloudShade = mix(cloudShade, vec3(0.11, 0.14, 0.22), uNight * 0.84);
-            sky = mix(sky, cloudShade, cloudMask * 0.74);
+            int maxSteps = int(clamp(uCloudSteps, 1.0, 12.0));
+            vec3 cloudColAcc = vec3(0.0);
+            float transmittance = 1.0;
+            float baseH = 0.14;
+            float topH = 0.42;
+            float stepThick = (topH - baseH) / float(maxSteps);
+            float invDirY = 1.0 / max(dir.y, 0.08);
+            vec2 windDrift = vec2(uTime * 0.0085, uTime * 0.0035);
+            float coverage = 0.58 - uCloudCover * 0.28;
+            float hgPhase = 0.35 + 0.65 * pow(sunDot, 4.0) * (0.4 + 0.6 * uWarmth);
+
+            for (int i = 0; i < 12; i++) {
+              if (i >= maxSteps || transmittance < 0.05) break;
+              float frac = (float(i) + 0.5) / float(maxSteps);
+              float layerY = mix(baseH, topH, frac);
+              vec2 sampleUv = dir.xz * (layerY * invDirY * 4.2) + windDrift * (1.0 + frac * 0.18);
+              float dBase = fbm(sampleUv * 1.15);
+              float dDetail = noise(sampleUv * 2.8 - windDrift * 0.6);
+              float heightProfile = smoothstep(0.0, 0.28, frac) * (1.0 - smoothstep(0.65, 1.0, frac));
+              float dens = max(0.0, (dBase * 0.72 + dDetail * 0.28) - coverage) * heightProfile * 2.35;
+              if (dens > 0.01) {
+                // Single shadow offset tap toward the sun for self-shadowing depth.
+                float sunTap = fbm((sampleUv + sDir.xz * 0.12) * 1.15);
+                float selfShadow = exp(-max(0.0, sunTap - coverage) * 2.4);
+                vec3 darkCol = mix(uMidSky * 0.72, vec3(0.09, 0.12, 0.2), uNight * 0.88);
+                vec3 litCol = mix(uHorizon * 1.12, uSunColor * 1.28, hgPhase * selfShadow);
+                litCol = mix(litCol, vec3(0.18, 0.22, 0.32), uNight * 0.82);
+                vec3 sampleLit = mix(darkCol, litCol, clamp(0.28 + selfShadow * 0.72 * (0.55 + frac * 0.45), 0.0, 1.0));
+                float alpha = 1.0 - exp(-dens * stepThick * 9.5);
+                cloudColAcc += transmittance * sampleLit * alpha;
+                transmittance *= (1.0 - alpha);
+              }
+            }
+            float horizonFade = smoothstep(0.025, 0.2, dir.y);
+            sky = mix(sky, cloudColAcc + sky * transmittance, horizonFade * 0.92);
           }
 
           if (uNight > 0.25 && dir.y > 0.1) {
@@ -262,8 +323,10 @@ export function AtmosphereSystem() {
         }
       `,
     }), []);
-    const envKey = `${dayPhase}-${weather === 'storm' || weather === 'heavy-rain' ? 'storm' : 'clear'}`;
-    const shadowMapSize = quality === 'ULTRA' ? 1536 : quality === 'HIGH' ? 1024 : 512;
+    const envKey = `${dayPhase}-${quality}-${weather === 'storm' || weather === 'heavy-rain' ? 'storm' : 'clear'}`;
+    const shadowCfg = getShadowQualityConfig(quality);
+    const shadowMapSize = shadowCfg.mapSize;
+    const shadowFrustumSize = shadowCfg.frustumSize;
     useFrame((state, rawDelta) => {
         const dt = clampDelta(rawDelta);
         const store = useGameStore.getState();
@@ -313,8 +376,8 @@ export function AtmosphereSystem() {
         }
         computeSunDirection(store.timeOfDay, SUN_DIR);
         LIGHT_DIR.copy(SUN_DIR);
-        if (LIGHT_DIR.y < 0.14) {
-            LIGHT_DIR.y = 0.14;
+        if (LIGHT_DIR.y < 0.18) {
+            LIGHT_DIR.y = 0.18;
             LIGHT_DIR.normalize();
         }
         const cache = paletteCacheRef.current;
@@ -331,7 +394,7 @@ export function AtmosphereSystem() {
         liveAtmosphere.sunColor.copy(p.sunColor);
         liveAtmosphere.nightFactor = p.nightFactor;
         syncAllBuildingGltfAtmosphere(state.clock.elapsedTime);
-        const texel = SHADOW_FRUSTUM_SIZE / shadowMapSize;
+        const texel = shadowFrustumSize / shadowMapSize;
         let focusX = store.playerPos[0];
         let focusZ = store.playerPos[2];
         if (store.introPlaying) {
@@ -342,7 +405,7 @@ export function AtmosphereSystem() {
         const px = Math.round(focusX / texel) * texel;
         const pz = Math.round(focusZ / texel) * texel;
         if (sunRef.current) {
-            sunRef.current.position.set(px + LIGHT_DIR.x * 260, LIGHT_DIR.y * 260, pz + LIGHT_DIR.z * 260);
+            sunRef.current.position.set(px + LIGHT_DIR.x * 300, LIGHT_DIR.y * 300, pz + LIGHT_DIR.z * 300);
             if (lastSnapRef.current.px !== px || lastSnapRef.current.pz !== pz) {
                 lastSnapRef.current.px = px;
                 lastSnapRef.current.pz = pz;
@@ -355,12 +418,20 @@ export function AtmosphereSystem() {
         if (hemiRef.current) {
             hemiRef.current.color.copy(p.hemiSky);
             hemiRef.current.groundColor.copy(p.hemiGround);
-            hemiRef.current.intensity = p.hemiIntensity * 1.18 + lightningFlashRef.current * 1.4;
+            hemiRef.current.intensity = p.hemiIntensity + lightningFlashRef.current * 1.1;
         }
         if (ambientRef.current) {
-            ambientRef.current.intensity = 0.44 - p.nightFactor * 0.05;
+            ambientRef.current.intensity = 0.12 + (1 - p.nightFactor) * 0.1;
             ambientRef.current.color.copy(p.hemiSky);
         }
+        const targetExposure = weather === 'storm' || weather === 'heavy-rain'
+            ? 1.08
+            : p.nightFactor > 0.6
+                ? 1.24
+                : p.warmthFactor > 0.45
+                    ? 1.15
+                    : 1.04;
+        gl.toneMappingExposure += (targetExposure - gl.toneMappingExposure) * Math.min(1, dt * 1.8);
         if (skyMatRef.current) {
             skyMatRef.current.uniforms.uZenith.value.copy(p.zenith);
             skyMatRef.current.uniforms.uMidSky.value.copy(p.midSky);
@@ -371,6 +442,7 @@ export function AtmosphereSystem() {
             skyMatRef.current.uniforms.uWarmth.value = p.warmthFactor;
             skyMatRef.current.uniforms.uCloudCover.value =
                 weather === 'clear' ? 0.30 : weather === 'cloudy' ? 0.68 : 0.92;
+            skyMatRef.current.uniforms.uCloudSteps.value = getCloudRaymarchSteps(quality);
             skyMatRef.current.uniforms.uTime.value = state.clock.elapsedTime;
         }
         const fogDensityBase = weather === 'fog' ? 0.0026 : weather === 'storm' || weather === 'heavy-rain' ? 0.00145 : 0.00072;
@@ -394,16 +466,18 @@ export function AtmosphereSystem() {
         <shaderMaterial ref={skyMatRef} args={[skyShader]} side={THREE.BackSide} depthWrite={false} fog={false}/>
       </mesh>
 
-      <directionalLight ref={sunRef} castShadow={shadowsEnabled} intensity={palette.sunIntensity} color={palette.sunColor} shadow-mapSize-width={shadowMapSize} shadow-mapSize-height={shadowMapSize} shadow-camera-left={-SHADOW_FRUSTUM_SIZE / 2} shadow-camera-right={SHADOW_FRUSTUM_SIZE / 2} shadow-camera-top={SHADOW_FRUSTUM_SIZE / 2} shadow-camera-bottom={-SHADOW_FRUSTUM_SIZE / 2} shadow-camera-near={5} shadow-camera-far={380} shadow-bias={-0.0004} shadow-normalBias={0.04}/>
+      <directionalLight key={`sun-${shadowMapSize}`} ref={sunRef} castShadow={shadowsEnabled && shadowCfg.enabled} intensity={palette.sunIntensity} color={palette.sunColor} shadow-mapSize-width={shadowMapSize} shadow-mapSize-height={shadowMapSize} shadow-camera-left={-shadowFrustumSize / 2} shadow-camera-right={shadowFrustumSize / 2} shadow-camera-top={shadowFrustumSize / 2} shadow-camera-bottom={-shadowFrustumSize / 2} shadow-camera-near={10} shadow-camera-far={520} shadow-bias={-0.00025} shadow-normalBias={0.055} shadow-radius={shadowCfg.radius}/>
 
-      <ambientLight ref={ambientRef} intensity={0.44 - palette.nightFactor * 0.05} color={palette.hemiSky}/>
+      <ambientLight ref={ambientRef} intensity={0.12 + (1 - palette.nightFactor) * 0.1} color={palette.hemiSky}/>
 
-      <hemisphereLight ref={hemiRef} args={[palette.hemiSky, palette.hemiGround, palette.hemiIntensity * 1.18]}/>
+      <hemisphereLight ref={hemiRef} args={[palette.hemiSky, palette.hemiGround, palette.hemiIntensity]}/>
 
-      <Environment key={envKey} frames={1} resolution={64}>
-        <Lightformer form="rect" intensity={palette.nightFactor > 0.6 ? 0.95 : 2.2} color={palette.horizon} scale={[40, 12, 1]} position={[0, 8, -30]}/>
-        <Lightformer form="rect" intensity={palette.nightFactor > 0.6 ? 0.72 : 1.5} color={palette.zenith} scale={[40, 40, 1]} rotation={[Math.PI / 2, 0, 0]} position={[0, 30, 0]}/>
-        <Lightformer form="rect" intensity={palette.nightFactor > 0.6 ? 2.1 : 0.8} color={palette.nightFactor > 0.6 ? '#ffc23a' : palette.sunColor} scale={[24, 6, 1]} position={[25, 4, 25]}/>
+      <Environment key={envKey} frames={1} resolution={shadowCfg.envResolution}>
+        <Lightformer form="rect" intensity={palette.nightFactor > 0.6 ? 0.65 : 2.6} color={palette.horizon} scale={[60, 14, 1]} position={[0, 7, -30]}/>
+        <Lightformer form="rect" intensity={palette.nightFactor > 0.6 ? 0.55 : 2.1} color={palette.midSky} scale={[60, 14, 1]} position={[0, 7, 30]} rotation={[0, Math.PI, 0]}/>
+        <Lightformer form="ring" intensity={palette.nightFactor > 0.6 ? 0.8 : 1.9} color={palette.zenith} scale={[48, 48, 1]} rotation={[Math.PI / 2, 0, 0]} position={[0, 32, 0]}/>
+        <Lightformer form="circle" intensity={palette.nightFactor > 0.6 ? 2.4 : 4.2} color={palette.nightFactor > 0.6 ? '#ffd37a' : palette.sunColor} scale={10} position={[22, 16, 22]}/>
+        <Lightformer form="rect" intensity={palette.nightFactor > 0.6 ? 0.25 : 0.75} color={palette.hemiGround} scale={[80, 80, 1]} rotation={[-Math.PI / 2, 0, 0]} position={[0, -6, 0]}/>
       </Environment>
     </>);
 }

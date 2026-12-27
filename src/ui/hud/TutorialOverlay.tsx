@@ -50,7 +50,7 @@ export function TutorialOverlay({ forceOpen, onCloseHelp }: TutorialOverlayProps
     return (
         <aside
             aria-label="FreeCity Quick Start Guide"
-            className="hud-arch pointer-events-auto fixed top-20 left-1/2 z-30 w-[min(420px,calc(100vw-24px))] -translate-x-1/2 border-l-2 border-l-[#22d3ee] bg-[#070d18]/96 p-4 shadow-2xl sm:top-24"
+            className="hud-arch pointer-events-auto fixed bottom-24 left-1/2 z-30 w-[min(420px,calc(100vw-24px))] -translate-x-1/2 border-l-2 border-l-[#22d3ee] bg-[#070d18]/96 p-4 shadow-2xl"
         >
             <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs font-semibold text-cyan-300">

@@ -56,4 +56,17 @@ describe('road markings', () => {
             expect(laneSpan, 'stop line lane width').toBeLessThanOrEqual(HALF);
         }
     });
+
+    it('adds double-amber centerlines and turn arrows outside intersections', () => {
+        expect(layout.centerLines.length).toBeGreaterThan(50);
+        for (const c of layout.centerLines) {
+            expect(Number.isFinite(c.x) && Number.isFinite(c.z)).toBe(true);
+            expect(c.sx).toBeGreaterThan(0);
+            expect(c.sz).toBeGreaterThan(0);
+        }
+        expect(layout.turnArrows.length).toBeGreaterThan(20);
+        for (const a of layout.turnArrows) {
+            expect(inIntersection(a.x, a.z), `turn arrow at ${a.x},${a.z} enters an intersection`).toBe(false);
+        }
+    });
 });

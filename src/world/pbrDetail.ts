@@ -17,7 +17,9 @@ export type SurfaceKind = 'concrete' | 'stone' | 'metal' | 'glass';
 interface SurfaceDetail {
     normalMap: THREE.CanvasTexture;
     roughnessMap: THREE.CanvasTexture;
+    aoMap: THREE.CanvasTexture;
     normalScale: number;
+    aoMapIntensity: number;
     envMapIntensity: number;
 }
 
@@ -64,6 +66,42 @@ function heightToNormal(height: Uint8ClampedArray, size: number, strength: numbe
     }
     context.putImageData(image, 0, 0);
     return finalize(canvas, false, 4);
+}
+
+/** Derive a subtle ambient-occlusion map from a surface height field. */
+function heightToAo(height: Uint8ClampedArray, size: number, strength: number, repeat: number): THREE.CanvasTexture {
+    const canvas = makeCanvas(size, size);
+    const context = canvas.getContext('2d')!;
+    const image = context.createImageData(size, size);
+    const out = image.data;
+    for (let y = 0; y < size; y++) {
+        const ym = (y - 1 + size) % size;
+        const yp = (y + 1) % size;
+        for (let x = 0; x < size; x++) {
+            const xm = (x - 1 + size) % size;
+            const xp = (x + 1) % size;
+            const idx = (y * size + x) * 4;
+            const c = height[idx] / 255;
+            const avg =
+                (height[(ym * size + x) * 4] +
+                    height[(yp * size + x) * 4] +
+                    height[(y * size + xm) * 4] +
+                    height[(y * size + xp) * 4]) /
+                (4 * 255);
+            // Darken crevices where local height dips below its neighborhood.
+            const cavity = Math.max(0, avg - c);
+            const shade = Math.max(0.45, Math.min(1, 1 - cavity * strength - (0.5 - c) * 0.14));
+            const v = Math.round(shade * 255);
+            out[idx] = v;
+            out[idx + 1] = v;
+            out[idx + 2] = v;
+            out[idx + 3] = 255;
+        }
+    }
+    context.putImageData(image, 0, 0);
+    const tex = finalize(canvas, false, repeat);
+    tex.channel = 0;
+    return tex;
 }
 
 function finalize(canvas: HTMLCanvasElement, isColor: boolean, repeat: number): THREE.CanvasTexture {
@@ -145,7 +183,9 @@ function concreteDetail(): SurfaceDetail {
     return {
         normalMap: heightToNormal(height, size, 2.4),
         roughnessMap: finalize(rough, false, 4),
+        aoMap: heightToAo(height, size, 2.4, 4),
         normalScale: 0.42,
+        aoMapIntensity: 0.55,
         envMapIntensity: 0.7,
     };
 }
@@ -193,7 +233,9 @@ function stoneDetail(): SurfaceDetail {
     return {
         normalMap: heightToNormal(height, size, 2.0),
         roughnessMap: finalize(rough, false, 3),
+        aoMap: heightToAo(height, size, 2.8, 3),
         normalScale: 0.5,
+        aoMapIntensity: 0.6,
         envMapIntensity: 0.75,
     };
 }
@@ -237,7 +279,9 @@ function metalDetail(): SurfaceDetail {
     return {
         normalMap: heightToNormal(height, size, 1.1),
         roughnessMap: finalize(rough, false, 4),
+        aoMap: heightToAo(height, size, 1.8, 4),
         normalScale: 0.25,
+        aoMapIntensity: 0.35,
         envMapIntensity: 1.15,
     };
 }
@@ -278,7 +322,9 @@ function glassDetail(): SurfaceDetail {
     return {
         normalMap: heightToNormal(height, size, 0.5),
         roughnessMap: finalize(rough, false, 2),
+        aoMap: heightToAo(height, size, 0.6, 2),
         normalScale: 0.12,
+        aoMapIntensity: 0.15,
         envMapIntensity: 1.35,
     };
 }
@@ -324,6 +370,8 @@ export function applySurfaceDetail(
     material.normalMap = detail.normalMap;
     material.normalScale.set(detail.normalScale, detail.normalScale);
     material.roughnessMap = detail.roughnessMap;
+    material.aoMap = detail.aoMap;
+    material.aoMapIntensity = detail.aoMapIntensity;
     material.envMapIntensity = detail.envMapIntensity;
     material.needsUpdate = true;
 }
@@ -334,6 +382,7 @@ export function disposeSurfaceDetail(): void {
     for (const detail of Object.values(cache)) {
         detail.normalMap.dispose();
         detail.roughnessMap.dispose();
+        detail.aoMap.dispose();
     }
     cache = null;
 }

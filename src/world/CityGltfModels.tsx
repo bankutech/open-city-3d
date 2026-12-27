@@ -350,6 +350,7 @@ function configureTemplateMaterials(root: THREE.Group): CachedTemplate {
                 continue;
 
             if (name.includes('CurtainGlass')) {
+                m.envMapIntensity = Math.max(m.envMapIntensity, 1.35);
                 curtainGlass.push(m);
             }
             else if (name.includes('Beacon')) {
@@ -361,8 +362,11 @@ function configureTemplateMaterials(root: THREE.Group): CachedTemplate {
             else if (name.includes('WarmLED') || name.includes('AmberBar')) {
                 warmEmissives.push(m);
             }
+            else if (m.metalness >= 0.45) {
+                m.envMapIntensity = Math.max(m.envMapIntensity, 1.15);
+            }
             if (m.map) {
-                m.map.anisotropy = 2;
+                m.map.anisotropy = 4;
             }
         }
         const geo = obj.geometry;
@@ -371,7 +375,7 @@ function configureTemplateMaterials(root: THREE.Group): CachedTemplate {
         const bb = geo?.boundingBox;
         const maxExtent = bb ? Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z) : 4;
         const recv = !isGlassOrEmissive;
-        const cast = !isGlassOrEmissive && nameMatchesStructure(obj.name) && maxExtent >= 1.4;
+        const cast = !isGlassOrEmissive && nameMatchesStructure(obj.name) && maxExtent >= 0.9;
         obj.receiveShadow = recv;
         obj.castShadow = cast;
         if (!Array.isArray(obj.material) && obj.material && geo?.attributes?.position) {

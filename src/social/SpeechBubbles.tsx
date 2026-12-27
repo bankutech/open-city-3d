@@ -9,8 +9,8 @@ import { getIndoorSpeechSnapshot, subscribeIndoorSpeech } from './indoorSpeech';
 
 const OUTDOOR_BUBBLE_HEIGHT = 2.18;
 const INDOOR_BUBBLE_HEIGHT = 2.02;
-const COMPACT_DISTANCE = 85;
-const HIDE_DISTANCE = 140;
+const COMPACT_DISTANCE = 22;
+const HIDE_DISTANCE = 48;
 
 interface BubbleRefs {
     root: HTMLDivElement | null;
@@ -49,7 +49,7 @@ function projectToBubbleDom(
     }
     const sx = (projScratch.x * 0.5 + 0.5) * width;
     const sy = (-projScratch.y * 0.5 + 0.5) * height;
-    if (sx < -180 || sx > width + 180 || sy < -80 || sy > height + 100) {
+    if (sx < 72 || sx > width - 72 || sy < 76 || sy > height - 96) {
         refs.root.style.visibility = 'hidden';
         return;
     }

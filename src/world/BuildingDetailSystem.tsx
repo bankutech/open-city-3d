@@ -7,6 +7,9 @@ import { forecourtPoint, planForecourt } from './forecourtLayout';
 import { BUILDING_ASSETS, type BuildingAsset } from '../config/assetRegistry';
 import { useGameStore } from '../store/useGameStore';
 import { getCityTextures } from './textures';
+import { getSurfaceDetail } from './pbrDetail';
+import { getRenderingProfile } from '../rendering/renderingConfig';
+import { applyParallaxOcclusionShader } from '../rendering/parallaxOcclusionShader';
 
 /**
  * Per-building architectural detail layer.
@@ -247,9 +250,38 @@ function authorShellTower(asset: BuildingAsset, bucket: Bucket): void {
         box(bucket.fine.structure, shaftHalfW * 1.72, bandH, 0.08, 0, y, -shaftHalfD - 0.14, glassHex);
     }
 
-    // Crown ring at the top of the massing (below any procedural setback crown).
-    box(bucket.coarse.structure, shaftHalfW * 2 + 0.8, 0.72, shaftHalfD * 2 + 0.8, 0, gy + h - 0.2, 0, shade(accent, 0.1));
-    box(bucket.coarse.structure, shaftHalfW * 2 + 0.4, 0.22, shaftHalfD * 2 + 0.4, 0, gy + h + 0.22, 0, '#7c8794');
+    // Vertical corner chamfer piers for strong raking shadows.
+    const pierHex = shade(accent, -0.45);
+    for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+            box(bucket.coarse.metal, 0.65, h + 0.35, 0.65, sx * (shaftHalfW - 0.12), gy + h * 0.5, sz * (shaftHalfD - 0.12), pierHex);
+        }
+    }
+
+    // Crown ring at the top of the massing (plus stepped setback crown on tall towers).
+    box(bucket.coarse.structure, shaftHalfW * 2 + 0.85, 0.78, shaftHalfD * 2 + 0.85, 0, gy + h - 0.2, 0, shade(accent, 0.1));
+    box(bucket.coarse.structure, shaftHalfW * 2 + 0.42, 0.24, shaftHalfD * 2 + 0.42, 0, gy + h + 0.24, 0, '#7c8794');
+    // Subtle architectural perimeter crown light band.
+    const crownBandY = gy + h - 0.55;
+    box(bucket.coarse.glow, shaftHalfW * 2 + 0.92, 0.14, 0.14, 0, crownBandY, shaftHalfD + 0.44, accent);
+    box(bucket.coarse.glow, shaftHalfW * 2 + 0.92, 0.14, 0.14, 0, crownBandY, -shaftHalfD - 0.44, accent);
+    box(bucket.coarse.glow, 0.14, 0.14, shaftHalfD * 2 + 0.92, shaftHalfW + 0.44, crownBandY, 0, accent);
+    box(bucket.coarse.glow, 0.14, 0.14, shaftHalfD * 2 + 0.92, -shaftHalfW - 0.44, crownBandY, 0, accent);
+
+    if (h >= 34) {
+        const capW = shaftHalfW * 1.72;
+        const capD = shaftHalfD * 1.72;
+        const capH = Math.min(5.2, h * 0.11);
+        box(bucket.coarse.structure, capW, capH, capD, 0, gy + h + capH * 0.5 + 0.2, 0, shade(accent, -0.35));
+        box(bucket.coarse.metal, capW + 0.5, 0.36, capD + 0.5, 0, gy + h + capH + 0.35, 0, trim);
+        if (h >= 50) {
+            for (const sx of [-1, 1]) {
+                for (const sz of [-1, 1]) {
+                    box(bucket.coarse.glow, 0.36, 0.22, 0.36, sx * (capW * 0.46), gy + h + capH + 0.65, sz * (capD * 0.46), '#ef4444');
+                }
+            }
+        }
+    }
 
     // Rooftop signature kept to a rear corner so it never fights the procedural HVAC.
     const sx = -shaftHalfW * 0.56;
@@ -423,21 +455,40 @@ export function buildBuildingDetailChunks(assets: readonly BuildingAsset[] = BUI
 export function BuildingDetailSystem() {
     const chunks = useMemo(() => buildBuildingDetailChunks(), []);
     const textures = useMemo(() => getCityTextures(), []);
+    const quality = useGameStore((s) => s.quality);
+    const pomLayers = getRenderingProfile(quality).pomLayers;
 
     const materials = useMemo(() => {
+        const concreteDetail = getSurfaceDetail('concrete');
+        const metalDetail = getSurfaceDetail('metal');
         const structure = new THREE.MeshStandardMaterial({
             vertexColors: true,
             map: textures.concreteMap,
             normalMap: textures.concreteNormalMap,
+            roughnessMap: textures.concreteRoughness,
+            aoMap: concreteDetail?.aoMap,
+            aoMapIntensity: concreteDetail?.aoMapIntensity ?? 0.55,
             roughness: 0.82,
             metalness: 0.04,
         });
         structure.name = 'freecity.detail.structure';
+        if (pomLayers > 0) {
+            applyParallaxOcclusionShader(structure, {
+                heightMap: textures.concreteRoughness,
+                heightScale: 0.018,
+                layers: pomLayers,
+                maxDistance: 44,
+            });
+        }
         const metal = new THREE.MeshStandardMaterial({
             vertexColors: true,
             roughness: 0.34,
             metalness: 0.82,
             normalMap: textures.industrialNormalMap,
+            roughnessMap: metalDetail?.roughnessMap,
+            aoMap: metalDetail?.aoMap,
+            aoMapIntensity: metalDetail?.aoMapIntensity ?? 0.35,
+            envMapIntensity: 1.2,
         });
         metal.name = 'freecity.detail.metal';
         const glow = new THREE.MeshBasicMaterial({
@@ -450,7 +501,7 @@ export function BuildingDetailSystem() {
         });
         glow.name = 'freecity.detail.glow';
         return { structure, metal, glow };
-    }, [textures]);
+    }, [textures, pomLayers]);
 
     const fineRefs = useRef<Array<THREE.Group | null>>([]);
     const coarseRefs = useRef<Array<THREE.Group | null>>([]);
@@ -465,7 +516,7 @@ export function BuildingDetailSystem() {
         const st = useGameStore.getState();
         const h = ((st.timeOfDay % 24) + 24) % 24;
         const night = h >= 18.2 ? Math.min(1, (h - 18.2) / 1.8) : h <= 6.2 ? Math.max(0, 1 - (h - 4.8) / 1.4) : 0;
-        materials.glow.color.setScalar(0.72 + night * 0.9);
+        materials.glow.color.setScalar(0.28 + night * 1.28);
         const renderDistance = Math.max(280, Math.min(900, st.renderDistance || 600));
         const fineRange = Math.max(190, Math.min(renderDistance * 0.5, 360));
         const coarseRange = fineRange + 240;

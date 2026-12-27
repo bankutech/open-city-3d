@@ -9,6 +9,10 @@ import { createLadderLimbPose, towerClimbPose, writeLadderLimbPose } from '../ve
 import { useGroceryStore } from '../store/useGroceryStore';
 import { useServicesStore } from '../store/useServicesStore';
 import { CafeCupMesh, ShoppingBagMesh, ShoppingBasketMesh, ShoppingTrolleyMesh } from '../world/CarryProps';
+import { ContactBlobShadow } from '../world/ContactBlobShadow';
+import { CharacterGltfRig } from '../assets/CharacterGltfRig';
+import { getDropInAsset } from '../assets/dropInManifest';
+const PLAYER_GLTF_ENTRY = getDropInAsset('char-player-default');
 const ladderPose = createLadderLimbPose();
 interface PlayerAvatarProps {
     visible: boolean;
@@ -20,7 +24,23 @@ interface PlayerAvatarProps {
     seated?: boolean;
     seatHeight?: number;
 }
-export function PlayerAvatar({ visible, speedRef, groundedRef, yawRef, posRef, crouching = false, seated = false, seatHeight = 0.5, }: PlayerAvatarProps) {
+export function PlayerAvatar(props: PlayerAvatarProps) {
+    if (!PLAYER_GLTF_ENTRY || props.seated || props.crouching) {
+        return <ProceduralPlayerAvatar {...props} />;
+    }
+    return (
+        <CharacterGltfRig
+            entry={PLAYER_GLTF_ENTRY}
+            speedRef={props.speedRef}
+            yawRef={props.yawRef}
+            posRef={props.posRef}
+            groundedRef={props.groundedRef}
+            visible={props.visible}
+            fallback={<ProceduralPlayerAvatar {...props} />}
+        />
+    );
+}
+function ProceduralPlayerAvatar({ visible, speedRef, groundedRef, yawRef, posRef, crouching = false, seated = false, seatHeight = 0.5, }: PlayerAvatarProps) {
     const rootRef = useRef<THREE.Group>(null);
     const torsoRef = useRef<THREE.Group>(null);
     const headRef = useRef<THREE.Group>(null);
@@ -410,42 +430,42 @@ export function PlayerAvatar({ visible, speedRef, groundedRef, yawRef, posRef, c
 
       <group ref={torsoRef} position={[0, 0.94, 0]}>
 
-        <mesh position={[0, -0.02, 0]} castShadow>
-          <boxGeometry args={[0.31, 0.14, 0.2]}/>
+        <mesh position={[0, -0.02, 0]} scale={[1.15, 0.85, 0.8]} castShadow>
+          <cylinderGeometry args={[0.14, 0.135, 0.14, 14]}/>
           <meshStandardMaterial color="#1f2937" roughness={0.75}/>
         </mesh>
 
-        <mesh position={[0, 0.23, 0]} castShadow>
-          <boxGeometry args={[0.36, 0.44, 0.21]}/>
+        <mesh position={[0, 0.23, 0]} scale={[1.12, 1, 0.78]} castShadow>
+          <capsuleGeometry args={[0.165, 0.22, 6, 14]}/>
           <meshStandardMaterial color={topColor} roughness={0.62}/>
         </mesh>
-        <mesh position={[0, 0.24, 0.095]} castShadow>
-          <boxGeometry args={[0.14, 0.38, 0.04]}/>
-          <meshStandardMaterial color="#e2e8f0" roughness={0.75}/>
+        <mesh position={[0, 0.24, 0.115]} scale={[0.9, 1, 0.5]} castShadow>
+          <capsuleGeometry args={[0.075, 0.22, 4, 10]}/>
+          <meshStandardMaterial color="#e2e8f0" roughness={0.74}/>
         </mesh>
 
-        <mesh position={[0, 0.45, -0.02]} castShadow>
-          <boxGeometry args={[0.24, 0.08, 0.18]}/>
-          <meshStandardMaterial color="#111827" roughness={0.6}/>
+        <mesh position={[0, 0.45, -0.01]} rotation={[0.12, 0, 0]} castShadow>
+          <cylinderGeometry args={[0.1, 0.135, 0.08, 14]}/>
+          <meshStandardMaterial color="#111827" roughness={0.58}/>
         </mesh>
 
         <group ref={headRef} position={[0, 0.56, 0]}>
           <mesh position={[0, -0.05, 0]}>
-            <cylinderGeometry args={[0.055, 0.065, 0.1, 8]}/>
-            <meshStandardMaterial color="#d8a586" roughness={0.65}/>
-          </mesh>
-          <mesh position={[0, 0.08, 0]} castShadow>
-            <boxGeometry args={[0.19, 0.22, 0.21]}/>
+            <cylinderGeometry args={[0.05, 0.06, 0.1, 12]}/>
             <meshStandardMaterial color="#d8a586" roughness={0.62}/>
           </mesh>
-
-          <mesh position={[0, 0.17, -0.01]} castShadow>
-            <boxGeometry args={[0.205, 0.09, 0.225]}/>
-            <meshStandardMaterial color="#1f1a17" roughness={0.85}/>
+          <mesh position={[0, 0.09, 0]} scale={[0.92, 1.08, 0.98]} castShadow>
+            <sphereGeometry args={[0.115, 16, 14]}/>
+            <meshStandardMaterial color="#d8a586" roughness={0.58}/>
           </mesh>
-          <mesh position={[0, 0.11, -0.095]}>
-            <boxGeometry args={[0.195, 0.12, 0.04]}/>
-            <meshStandardMaterial color="#1f1a17" roughness={0.85}/>
+
+          <mesh position={[0, 0.135, -0.012]} scale={[0.98, 0.92, 1.04]} castShadow>
+            <sphereGeometry args={[0.116, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58]}/>
+            <meshStandardMaterial color="#1f1a17" roughness={0.82}/>
+          </mesh>
+          <mesh position={[0, 0.10, -0.078]} scale={[0.94, 0.95, 0.65]}>
+            <sphereGeometry args={[0.092, 12, 10]}/>
+            <meshStandardMaterial color="#1f1a17" roughness={0.82}/>
           </mesh>
 
           
@@ -509,8 +529,8 @@ export function PlayerAvatar({ visible, speedRef, groundedRef, yawRef, posRef, c
 
         <group ref={leftArmRef} position={[-0.24, 0.38, 0]}>
           <mesh position={[0, -0.14, 0]} castShadow>
-            <boxGeometry args={[0.1, 0.28, 0.11]}/>
-            <meshStandardMaterial color={topColor} roughness={0.65}/>
+            <capsuleGeometry args={[0.054, 0.18, 4, 10]}/>
+            <meshStandardMaterial color={topColor} roughness={0.62}/>
           </mesh>
           <group ref={leftForearmRef} position={[0, -0.28, 0]}>
             {snackInHand && (<mesh position={[0, -0.36, 0.07]}>
@@ -518,12 +538,12 @@ export function PlayerAvatar({ visible, speedRef, groundedRef, yawRef, posRef, c
               <meshStandardMaterial color="#0284c7" roughness={0.4}/>
             </mesh>)}
             <mesh position={[0, -0.12, 0]} castShadow>
-              <boxGeometry args={[0.085, 0.24, 0.09]}/>
-              <meshStandardMaterial color={topColor} roughness={0.65}/>
+              <capsuleGeometry args={[0.044, 0.16, 4, 10]}/>
+              <meshStandardMaterial color={topColor} roughness={0.62}/>
             </mesh>
-            <mesh position={[0, -0.26, 0]}>
-              <boxGeometry args={[0.075, 0.08, 0.08]}/>
-              <meshStandardMaterial color="#d8a586" roughness={0.65}/>
+            <mesh position={[0, -0.26, 0]} scale={[0.92, 1.08, 0.85]}>
+              <sphereGeometry args={[0.042, 10, 8]}/>
+              <meshStandardMaterial color="#d8a586" roughness={0.6}/>
             </mesh>
             {playerCarryBags >= 2 && (<group position={[0, -0.28, 0.02]}>
               <ShoppingBagMesh variant={1}/>
@@ -543,17 +563,17 @@ export function PlayerAvatar({ visible, speedRef, groundedRef, yawRef, posRef, c
 
         <group ref={rightArmRef} position={[0.24, 0.38, 0]}>
           <mesh position={[0, -0.14, 0]} castShadow>
-            <boxGeometry args={[0.1, 0.28, 0.11]}/>
-            <meshStandardMaterial color={topColor} roughness={0.65}/>
+            <capsuleGeometry args={[0.054, 0.18, 4, 10]}/>
+            <meshStandardMaterial color={topColor} roughness={0.62}/>
           </mesh>
           <group ref={rightForearmRef} position={[0, -0.28, 0]}>
             <mesh position={[0, -0.12, 0]} castShadow>
-              <boxGeometry args={[0.085, 0.24, 0.09]}/>
-              <meshStandardMaterial color={topColor} roughness={0.65}/>
+              <capsuleGeometry args={[0.044, 0.16, 4, 10]}/>
+              <meshStandardMaterial color={topColor} roughness={0.62}/>
             </mesh>
-            <mesh position={[0, -0.26, 0]}>
-              <boxGeometry args={[0.075, 0.08, 0.08]}/>
-              <meshStandardMaterial color="#d8a586" roughness={0.65}/>
+            <mesh position={[0, -0.26, 0]} scale={[0.92, 1.08, 0.85]}>
+              <sphereGeometry args={[0.042, 10, 8]}/>
+              <meshStandardMaterial color="#d8a586" roughness={0.6}/>
             </mesh>
             {playerCarryBags >= 2 && (<group position={[0, -0.28, 0.02]}>
               <ShoppingBagMesh variant={1}/>
@@ -597,38 +617,39 @@ export function PlayerAvatar({ visible, speedRef, groundedRef, yawRef, posRef, c
 
       <group ref={leftLegRef} position={[-0.095, 0.88, 0]}>
         <mesh position={[0, -0.21, 0]} castShadow>
-          <boxGeometry args={[0.13, 0.42, 0.14]}/>
-          <meshStandardMaterial color={bottomColor} roughness={0.78}/>
+          <capsuleGeometry args={[0.07, 0.28, 4, 12]}/>
+          <meshStandardMaterial color={bottomColor} roughness={0.76}/>
         </mesh>
         <group ref={leftShinRef} position={[0, -0.42, 0]}>
           <mesh position={[0, -0.2, 0]} castShadow>
-            <boxGeometry args={[0.11, 0.4, 0.12]}/>
-            <meshStandardMaterial color={bottomColor} roughness={0.78}/>
+            <capsuleGeometry args={[0.056, 0.29, 4, 12]}/>
+            <meshStandardMaterial color={bottomColor} roughness={0.76}/>
           </mesh>
 
-          <mesh position={[0, -0.42, 0.035]} castShadow>
-            <boxGeometry args={[0.12, 0.09, 0.22]}/>
-            <meshStandardMaterial color={shoeColor} roughness={0.5}/>
+          <mesh position={[0, -0.415, 0.035]} rotation={[Math.PI / 2, 0, 0]} scale={[1.05, 1.0, 0.72]} castShadow>
+            <capsuleGeometry args={[0.06, 0.1, 4, 10]}/>
+            <meshStandardMaterial color={shoeColor} roughness={0.46}/>
           </mesh>
         </group>
       </group>
 
       <group ref={rightLegRef} position={[0.095, 0.88, 0]}>
         <mesh position={[0, -0.21, 0]} castShadow>
-          <boxGeometry args={[0.13, 0.42, 0.14]}/>
-          <meshStandardMaterial color={bottomColor} roughness={0.78}/>
+          <capsuleGeometry args={[0.07, 0.28, 4, 12]}/>
+          <meshStandardMaterial color={bottomColor} roughness={0.76}/>
         </mesh>
         <group ref={rightShinRef} position={[0, -0.42, 0]}>
           <mesh position={[0, -0.2, 0]} castShadow>
-            <boxGeometry args={[0.11, 0.4, 0.12]}/>
-            <meshStandardMaterial color={bottomColor} roughness={0.78}/>
+            <capsuleGeometry args={[0.056, 0.29, 4, 12]}/>
+            <meshStandardMaterial color={bottomColor} roughness={0.76}/>
           </mesh>
 
-          <mesh position={[0, -0.42, 0.035]} castShadow>
-            <boxGeometry args={[0.12, 0.09, 0.22]}/>
-            <meshStandardMaterial color={shoeColor} roughness={0.5}/>
+          <mesh position={[0, -0.415, 0.035]} rotation={[Math.PI / 2, 0, 0]} scale={[1.05, 1.0, 0.72]} castShadow>
+            <capsuleGeometry args={[0.06, 0.1, 4, 10]}/>
+            <meshStandardMaterial color={shoeColor} roughness={0.46}/>
           </mesh>
         </group>
       </group>
+      <ContactBlobShadow width={0.85} depth={0.85} opacity={groundedRef.current ? 0.56 : 0.24} yOffset={0.025}/>
     </group>);
 }
