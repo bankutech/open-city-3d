@@ -6,6 +6,7 @@ import { livePlayer } from '../vehicles/liveMotion';
 import { CivicKindShell } from './CivicKinds';
 import { FittedBuildingGltfModel, getFittedBuildingMetrics } from './CityGltfModels';
 import { useGroceryStore } from '../store/useGroceryStore';
+import { useIsBlenderReplaced } from './blenderCityStore';
 const TRIM = '#3b4250';
 const AWNING_RED = '#9c2b2b';
 const ASPHALT = '#2a2e35';
@@ -83,6 +84,9 @@ function CivicLotScene({ lot }: {
     lot: CivicLot;
 }) {
     useShopProximity(lot);
+    const replaced = useIsBlenderReplaced(lot.id);
+    if (replaced)
+        return null;
     if (lot.kind === 'supermarket')
         return <GroceryStoreShell lot={lot}/>;
     return <CivicKindShell lot={lot}/>;

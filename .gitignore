@@ -10,3 +10,5 @@ data
 .agents/
 graphify-out/
 .playwright-mcp/
+blender-assets/
+.tmp_glb_opt/

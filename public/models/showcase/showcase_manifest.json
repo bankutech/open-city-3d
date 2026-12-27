@@ -1,0 +1,54 @@
+{
+  "sourceBlend": "blender-assets/photoreal-showcase/FreeCity_Meridian_HighStreet_PHOTOREAL.blend",
+  "exports": [
+    {
+      "collection": "FC | Street surfaces and civil infrastructure",
+      "file": "street_surfaces.glb",
+      "meshCount": 810,
+      "sizeKB": 2854.4
+    },
+    {
+      "collection": "FC | Upper-floor urban facade architecture",
+      "file": "upper_facades.glb",
+      "meshCount": 1083,
+      "sizeKB": 2485.2
+    },
+    {
+      "collection": "FC | Facade detail, signage, overhead utilities",
+      "file": "facade_details.glb",
+      "meshCount": 896,
+      "sizeKB": 3297.5
+    },
+    {
+      "collection": "Reusable CC0 | CoffeeCart_01",
+      "file": "prop_coffee_cart.glb",
+      "meshCount": 3,
+      "sizeKB": 1048.5
+    },
+    {
+      "collection": "Reusable CC0 | outdoor_table_chair_set_01",
+      "file": "prop_cafe_table_set.glb",
+      "meshCount": 3,
+      "sizeKB": 579.6
+    },
+    {
+      "collection": "Reusable CC0 | modular_street_seating",
+      "file": "prop_street_seating.glb",
+      "meshCount": 16,
+      "sizeKB": 989.1
+    },
+    {
+      "collection": "Reusable CC0 | planter_box_01",
+      "file": "prop_planter_box.glb",
+      "meshCount": 1,
+      "sizeKB": 348.8
+    },
+    {
+      "collection": "Reusable CC0 | fire_hydrant",
+      "file": "prop_fire_hydrant_ph.glb",
+      "meshCount": 10,
+      "sizeKB": 2079.1
+    }
+  ],
+  "collisionProxyCount": 59
+}

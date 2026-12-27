@@ -54,6 +54,9 @@ import { HeroCivilianWalker } from './cityLife/HeroCivilianWalker';
 import { HeroStreetProps } from './world/HeroStreetProps';
 import { HeroShowcaseBuildings } from './world/HeroShowcaseBuildings';
 import { HeroServiceVehicles } from './world/HeroServiceVehicles';
+import { MeridianHighStreetSlice } from './world/MeridianHighStreetSlice';
+import { BlenderCityReplacement } from './world/BlenderCityReplacement';
+import { BlenderExtendedAssets } from './world/BlenderExtendedAssets';
 import { TimesSquareDistrict } from './world/TimesSquareDistrict';
 import { PolicePursuitSystem } from './vehicles/PolicePursuitSystem';
 import { EmergencyDispatchSystem } from './cityLife/EmergencyDispatchSystem';
@@ -161,6 +164,11 @@ function FramePacer({ isSoftGl }: {
                 gl2.deleteSync(pendingSync);
                 pendingSync = null;
             }
+            if (typeof document !== 'undefined' && document.hidden) {
+                lastTime = now;
+                raf = requestAnimationFrame(tick);
+                return;
+            }
             const stepMs = now - lastTime;
             if (stepMs < 0) {
                 lastTime = now;
@@ -227,14 +235,50 @@ function ShaderWarmup() {
     }, [gl, scene, camera]);
     return null;
 }
+function RenderTelemetryProbe() {
+    const { gl } = useThree();
+    useEffect(() => {
+        const timer = window.setInterval(() => {
+            const s = useGameStore.getState();
+            const win = window as unknown as Record<string, unknown>;
+            const nearestVeh = Object.values(s.vehicles).reduce<{ id: string; dist: number; pos: [number, number, number] } | null>((best, v) => {
+                const d = Math.hypot(v.position[0] - s.playerPos[0], v.position[2] - s.playerPos[2]);
+                if (!best || d < best.dist) return { id: v.id, dist: Number(d.toFixed(2)), pos: v.position };
+                return best;
+            }, null);
+            win.__FC_RENDER_INFO__ = {
+                calls: gl.info.render.calls,
+                triangles: gl.info.render.triangles,
+                geometries: gl.info.memory.geometries,
+                textures: gl.info.memory.textures,
+                programs: gl.info.programs?.length ?? 0,
+                quality: s.quality,
+                fps: s.fps,
+                playerPos: s.playerPos,
+                playerSpeed: s.playerSpeed,
+                activeVehicleId: s.activeVehicleId,
+                nearestVehicle: nearestVeh,
+                activeInteriorId: s.activeInteriorId,
+                landmarkFloor: s.landmarkFloor,
+                isMapOpen: s.isMapOpen,
+                webglContextLost: s.webglContextLost,
+            };
+        }, 1000);
+        return () => window.clearInterval(timer);
+    }, [gl]);
+    return null;
+}
 function CityWorldScene({ isSoftGl }: {
     isSoftGl: boolean;
 }) {
     const activeInteriorId = useGameStore((s) => s.activeInteriorId);
+    const quality = useGameStore((s) => s.quality);
+    const isLow = quality === 'LOW';
     return (<>
       <ViewportSync isSoftGl={isSoftGl}/>
       <FramePacer isSoftGl={isSoftGl}/>
       <ShaderWarmup />
+      <RenderTelemetryProbe />
       <IntroCameraRig />
       {!activeInteriorId ? (<>
           <AtmosphereSystem />
@@ -248,17 +292,20 @@ function CityWorldScene({ isSoftGl }: {
           <CityFacilities />
           <BuildingDetailSystem />
           <ProceduralInstancedProps />
-          <VolumetricSunShafts />
+          {!isLow && <VolumetricSunShafts />}
           <PlanarReflectionSurface />
-          <VolumetricSmokeSystem />
-          <HeatHazeLayer />
+          {!isLow && <VolumetricSmokeSystem />}
+          {!isLow && <HeatHazeLayer />}
           <GpuParticleSystem />
-          <VehicleTrailSystem />
+          {!isLow && <VehicleTrailSystem />}
           <MissionBeaconSystem />
           <HeroCivilianWalker />
           <HeroStreetProps />
-          <HeroShowcaseBuildings />
-          <HeroServiceVehicles />
+          {!isLow && <HeroShowcaseBuildings />}
+          {!isLow && <HeroServiceVehicles />}
+          <MeridianHighStreetSlice />
+          <BlenderCityReplacement />
+          <BlenderExtendedAssets />
           <TimesSquareDistrict />
           <NavigationRibbon />
           <TrafficSystem />
@@ -388,6 +435,12 @@ export function App() {
                                     setWebglContextLost(true);
                                 };
                                 const onRestored = () => {
+                                    try {
+                                        gl.resetState();
+                                    }
+                                    catch {
+                                        // Safe no-op if driver has not finished initializing GL state
+                                    }
                                     setWebglContextLost(false);
                                 };
                                 canvasEl.addEventListener('webglcontextlost', onLost, false);

@@ -106,9 +106,11 @@ function SingleHeroWalker({ spec }: { spec: HeroWalkerSpec }) {
  * around Plaza Grand Blvd (Casual Walker, Dog Walker, Road Worker, Cyclist).
  */
 export function HeroCivilianWalker() {
+    const quality = useGameStore((s) => s.quality);
+    const list = quality === 'LOW' ? HERO_WALKERS.slice(0, 1) : quality === 'MEDIUM' ? HERO_WALKERS.slice(0, 2) : HERO_WALKERS;
     return (
         <group name="freecity.hero-civilian-walkers">
-            {HERO_WALKERS.map((spec) => (
+            {list.map((spec) => (
                 <SingleHeroWalker key={spec.id} spec={spec} />
             ))}
         </group>

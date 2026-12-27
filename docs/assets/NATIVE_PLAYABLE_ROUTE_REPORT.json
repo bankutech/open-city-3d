@@ -1,0 +1,225 @@
+{
+  "generatedAt": "2026-12-27T11:19:18.976Z",
+  "url": "http://localhost:3000/?autostart=1",
+  "gpu": {
+    "renderer": "ANGLE (Qualcomm, Qualcomm(R) Adreno(TM) X1-45 GPU (0x37314430) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "vendor": "Google Inc. (Qualcomm)"
+  },
+  "contextPaused": false,
+  "consoleErrors": [],
+  "failedReqs": [],
+  "plateau": {
+    "out1Geom": 1793,
+    "out2Geom": 1793,
+    "out1Tex": 343,
+    "out2Tex": 343,
+    "out1HeapMB": 554.5,
+    "out2HeapMB": 628.6,
+    "ret1Geom": 1822,
+    "ret2Geom": 1822,
+    "ret1Tex": 350,
+    "ret2Tex": 350
+  },
+  "legs": [
+    {
+      "leg": "0_spawn_baseline",
+      "frames": 31,
+      "medianFrameMs": 66.7,
+      "p95FrameMs": 600,
+      "medianFps": 15,
+      "jsHeapMB": 684.5,
+      "renderInfo": {
+        "calls": 2630,
+        "triangles": 3758741,
+        "geometries": 1252,
+        "textures": 216,
+        "programs": 132,
+        "quality": "LOW",
+        "fps": 6,
+        "playerPos": [
+          0,
+          0.04,
+          56
+        ],
+        "playerSpeed": 0,
+        "activeVehicleId": null,
+        "activeInteriorId": null,
+        "landmarkFloor": 1,
+        "isMapOpen": false,
+        "webglContextLost": false
+      }
+    },
+    {
+      "leg": "1_real_walk",
+      "movedMeters": 18.45,
+      "pass": true,
+      "frames": 146,
+      "medianFrameMs": 16.7,
+      "p95FrameMs": 16.8,
+      "medianFps": 59.9,
+      "jsHeapMB": 736.6,
+      "renderInfo": {
+        "calls": 1397,
+        "triangles": 1781026,
+        "geometries": 1317,
+        "textures": 226,
+        "programs": 131,
+        "quality": "LOW",
+        "fps": 30,
+        "playerPos": [
+          0,
+          0.2,
+          37.55
+        ],
+        "playerSpeed": 5.5585703530620594e-27,
+        "activeVehicleId": null,
+        "activeInteriorId": null,
+        "landmarkFloor": 1,
+        "isMapOpen": false,
+        "webglContextLost": false
+      }
+    },
+    {
+      "leg": "2_high_street_arrival_walk",
+      "clickedButton": true,
+      "nearHighStreet": true,
+      "frames": 51,
+      "medianFrameMs": 33.5,
+      "p95FrameMs": 50.1,
+      "medianFps": 29.9,
+      "jsHeapMB": 523.7,
+      "renderInfo": {
+        "calls": 2236,
+        "triangles": 2618348,
+        "geometries": 1663,
+        "textures": 343,
+        "programs": 139,
+        "quality": "LOW",
+        "fps": 24,
+        "playerPos": [
+          -111.85003298995413,
+          0,
+          -587.0999999999999
+        ],
+        "playerSpeed": 3.271409463749128e-20,
+        "activeVehicleId": null,
+        "activeInteriorId": null,
+        "landmarkFloor": 1,
+        "isMapOpen": false,
+        "webglContextLost": false
+      }
+    },
+    {
+      "leg": "3_stream_out_1",
+      "frames": 150,
+      "medianFrameMs": 16.7,
+      "p95FrameMs": 16.8,
+      "medianFps": 59.9,
+      "jsHeapMB": 554.5,
+      "renderInfo": {
+        "calls": 277,
+        "triangles": 894322,
+        "geometries": 1793,
+        "textures": 343,
+        "programs": 138,
+        "quality": "LOW",
+        "fps": 31,
+        "playerPos": [
+          -51,
+          0.14,
+          529
+        ],
+        "playerSpeed": 0,
+        "activeVehicleId": null,
+        "activeInteriorId": null,
+        "landmarkFloor": 1,
+        "isMapOpen": false,
+        "webglContextLost": false
+      }
+    },
+    {
+      "leg": "4_return_1",
+      "frames": 59,
+      "medianFrameMs": 49.9,
+      "p95FrameMs": 50.1,
+      "medianFps": 20,
+      "jsHeapMB": 607.5,
+      "renderInfo": {
+        "calls": 2415,
+        "triangles": 2665242,
+        "geometries": 1822,
+        "textures": 350,
+        "programs": 139,
+        "quality": "LOW",
+        "fps": 25,
+        "playerPos": [
+          -120,
+          0,
+          -587.0999999999999
+        ],
+        "playerSpeed": 0,
+        "activeVehicleId": null,
+        "activeInteriorId": null,
+        "landmarkFloor": 1,
+        "isMapOpen": false,
+        "webglContextLost": false
+      }
+    },
+    {
+      "leg": "5_stream_out_2",
+      "frames": 149,
+      "medianFrameMs": 16.7,
+      "p95FrameMs": 16.9,
+      "medianFps": 59.9,
+      "jsHeapMB": 628.6,
+      "renderInfo": {
+        "calls": 279,
+        "triangles": 899024,
+        "geometries": 1793,
+        "textures": 343,
+        "programs": 138,
+        "quality": "LOW",
+        "fps": 30,
+        "playerPos": [
+          -51,
+          0.14,
+          529
+        ],
+        "playerSpeed": 0,
+        "activeVehicleId": null,
+        "activeInteriorId": null,
+        "landmarkFloor": 1,
+        "isMapOpen": false,
+        "webglContextLost": false
+      }
+    },
+    {
+      "leg": "6_return_2",
+      "frames": 58,
+      "medianFrameMs": 49.9,
+      "p95FrameMs": 66.6,
+      "medianFps": 20,
+      "jsHeapMB": 660,
+      "renderInfo": {
+        "calls": 2416,
+        "triangles": 2704528,
+        "geometries": 1822,
+        "textures": 350,
+        "programs": 139,
+        "quality": "LOW",
+        "fps": 25,
+        "playerPos": [
+          -120,
+          0,
+          -587.0999999999999
+        ],
+        "playerSpeed": 0,
+        "activeVehicleId": null,
+        "activeInteriorId": null,
+        "landmarkFloor": 1,
+        "isMapOpen": false,
+        "webglContextLost": false
+      }
+    }
+  ]
+}

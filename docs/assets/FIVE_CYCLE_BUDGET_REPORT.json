@@ -1,0 +1,62 @@
+{
+  "generatedAt": "2026-12-27T11:27:41.099Z",
+  "contextPaused": false,
+  "consoleErrors": [],
+  "cycles": [
+    {
+      "cycle": 1,
+      "hsGeom": 1737,
+      "hsTex": 211,
+      "hsCalls": 1923,
+      "hsHeapMB": 510,
+      "beachGeom": 1770,
+      "beachTex": 277,
+      "beachCalls": 4,
+      "beachHeapMB": 674
+    },
+    {
+      "cycle": 2,
+      "hsGeom": 2053,
+      "hsTex": 358,
+      "hsCalls": 2269,
+      "hsHeapMB": 633.2,
+      "beachGeom": 2212,
+      "beachTex": 400,
+      "beachCalls": 283,
+      "beachHeapMB": 690.8
+    },
+    {
+      "cycle": 3,
+      "hsGeom": 2241,
+      "hsTex": 407,
+      "hsCalls": 2401,
+      "hsHeapMB": 728.9,
+      "beachGeom": 2211,
+      "beachTex": 400,
+      "beachCalls": 282,
+      "beachHeapMB": 556.4
+    },
+    {
+      "cycle": 4,
+      "hsGeom": 2240,
+      "hsTex": 407,
+      "hsCalls": 2400,
+      "hsHeapMB": 612.8,
+      "beachGeom": 2211,
+      "beachTex": 400,
+      "beachCalls": 277,
+      "beachHeapMB": 628.5
+    },
+    {
+      "cycle": 5,
+      "hsGeom": 2241,
+      "hsTex": 407,
+      "hsCalls": 2417,
+      "hsHeapMB": 655.5,
+      "beachGeom": 2212,
+      "beachTex": 400,
+      "beachCalls": 281,
+      "beachHeapMB": 562.2
+    }
+  ]
+}

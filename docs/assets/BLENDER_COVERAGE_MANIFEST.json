@@ -1,0 +1,53 @@
+{
+  "generatedAt": "2026-12-27T10:07:11.292Z",
+  "categories": {
+    "locations300": {
+      "exported": 300,
+      "failed": 0,
+      "mountedIn": "src/world/BlenderCityReplacement.tsx (+ src/world/blenderFitOverrides.json)",
+      "totalSizeMB": 166.2
+    },
+    "heroInteriors11": {
+      "exported": 11,
+      "failed": 0,
+      "mountedIn": "src/interiors/HeroInteriorGltfLayer.tsx"
+    },
+    "environmentKits6": {
+      "exported": 6,
+      "failed": 0,
+      "mountedIn": "src/world/BlenderExtendedAssets.tsx (all 6 kits distributed to real city coordinates with distance streaming)"
+    },
+    "catalogExtras281_334": {
+      "exported": 54,
+      "failed": 0,
+      "mountedIn": "src/world/BlenderExtendedAssets.tsx (7 structures with colliders; 47 vehicles/NPCs/props/trees documented in BLENDER_RUNTIME_PROVENANCE.md)"
+    },
+    "groundFloors17": {
+      "exported": 17,
+      "failed": 0,
+      "mountedIn": "src/interiors/HeroInteriorGltfLayer.tsx"
+    },
+    "meridianBoulevardStreet": {
+      "exported": 1,
+      "failed": 0,
+      "mountedIn": "src/world/BlenderExtendedAssets.tsx (placed adjacent to Meridian High Street clear of road colliders)"
+    },
+    "showcaseMeridianHighStreet": {
+      "exported": 11,
+      "failed": 0,
+      "mountedIn": "src/world/MeridianHighStreetSlice.tsx (+ SignBoard shop signage) + src/world/HeroStreetProps.tsx"
+    }
+  },
+  "fitAudit": {
+    "totalMappedLocations": 300,
+    "uniqueIds": 300,
+    "axisRatioOver1_5Count": 209,
+    "overridesGenerated": 300,
+    "scaleStrategy": "Deterministic bounded anisotropic fit (sx/sy/sz + 90deg rotOffset) + ground seating (minY) in BlenderCityReplacement.tsx"
+  },
+  "totals": {
+    "exportedOk": 400,
+    "exportedFailed": 0,
+    "totalSizeMB": 270.9
+  }
+}

@@ -1,0 +1,123 @@
+{
+  "generatedAt": "2026-12-27T08:50:12.658Z",
+  "sourceCsv": "blender-assets/realism-expansion/runtime_asset_mapping.csv",
+  "totalRows": 300,
+  "uniqueRuntimeIds": 300,
+  "duplicateIds": [],
+  "bySource": {
+    "landmark": 11,
+    "civic": 19,
+    "facility": 270
+  },
+  "missingBlendFiles": [],
+  "missingInteriorFiles": [],
+  "axisRatioOver1_5Count": 209,
+  "topAxisMismatches": [
+    {
+      "id": "fac-freecity-intl-airport",
+      "name": "FreeCity International Mega-Airport",
+      "axis_ratio": 20.541,
+      "game_dimensions_XYZ": "390 x 64 x 760",
+      "catalog_blender_dimensions_XYZ": "54 x 37 x 12.56"
+    },
+    {
+      "id": "personal-hq",
+      "name": "Developer Dream House",
+      "axis_ratio": 11.511,
+      "game_dimensions_XYZ": "74 x 46 x 74",
+      "catalog_blender_dimensions_XYZ": "92 x 74 x 529.5"
+    },
+    {
+      "id": "fac-freecity-drift-circuit",
+      "name": "FreeCity Drift Raceway",
+      "axis_ratio": 9.655,
+      "game_dimensions_XYZ": "140 x 12 x 280",
+      "catalog_blender_dimensions_XYZ": "40 x 29 x 1.7"
+    },
+    {
+      "id": "fac-city-reservoir-dam",
+      "name": "FreeCity Reservoir & Dam",
+      "axis_ratio": 6.564,
+      "game_dimensions_XYZ": "90 x 34 x 40",
+      "catalog_blender_dimensions_XYZ": "34 x 24 x 5.18"
+    },
+    {
+      "id": "fac-intl-ferry-terminal",
+      "name": "FreeCity International Ferry Terminal",
+      "axis_ratio": 6.309,
+      "game_dimensions_XYZ": "40 x 10 x 24",
+      "catalog_blender_dimensions_XYZ": "30 x 24 x 1.585"
+    },
+    {
+      "id": "youtube-studio",
+      "name": "YouTube Studio",
+      "axis_ratio": 5.443,
+      "game_dimensions_XYZ": "58 x 92 x 54",
+      "catalog_blender_dimensions_XYZ": "51 x 37 x 16.903"
+    },
+    {
+      "id": "fac-yacht-marina",
+      "name": "Meridian Yacht Marina",
+      "axis_ratio": 5.047,
+      "game_dimensions_XYZ": "34 x 8 x 20",
+      "catalog_blender_dimensions_XYZ": "30 x 24 x 1.585"
+    },
+    {
+      "id": "fac-bayview-amusement-park",
+      "name": "Bayview WonderLand Amusement Park",
+      "axis_ratio": 4.939,
+      "game_dimensions_XYZ": "36 x 22 x 32",
+      "catalog_blender_dimensions_XYZ": "28.5 x 25.725 x 4.454"
+    },
+    {
+      "id": "fac-airport-ground-ops",
+      "name": "Airport Ground Operations Center",
+      "axis_ratio": 4.154,
+      "game_dimensions_XYZ": "54 x 11 x 34",
+      "catalog_blender_dimensions_XYZ": "13 x 12 x 11.29"
+    },
+    {
+      "id": "project-lab",
+      "name": "Project Lab",
+      "axis_ratio": 4.022,
+      "game_dimensions_XYZ": "58 x 72 x 54",
+      "catalog_blender_dimensions_XYZ": "44 x 38 x 17.9"
+    },
+    {
+      "id": "fac-riverside-sanitation",
+      "name": "Riverside Public Sanitation Center",
+      "axis_ratio": 3.846,
+      "game_dimensions_XYZ": "30 x 7 x 22",
+      "catalog_blender_dimensions_XYZ": "7.8 x 7.03 x 3.65"
+    },
+    {
+      "id": "fac-palmwood-pond-park",
+      "name": "Palmwood Lakeside Pond Park",
+      "axis_ratio": 3.8,
+      "game_dimensions_XYZ": "76 x 6 x 76",
+      "catalog_blender_dimensions_XYZ": "23 x 20 x 5.54"
+    },
+    {
+      "id": "fac-university-quad-park",
+      "name": "Academic Quad Green Park",
+      "axis_ratio": 3.8,
+      "game_dimensions_XYZ": "76 x 6 x 76",
+      "catalog_blender_dimensions_XYZ": "23 x 20 x 5.54"
+    },
+    {
+      "id": "fac-ocean-drive-resort",
+      "name": "Ocean Drive Luxury Beach Resort",
+      "axis_ratio": 3.735,
+      "game_dimensions_XYZ": "72 x 22 x 46",
+      "catalog_blender_dimensions_XYZ": "19.275 x 23.104 x 8.681"
+    },
+    {
+      "id": "fac-neon-shopping-mall",
+      "name": "Neon Mile Shopping Mall",
+      "axis_ratio": 3.619,
+      "game_dimensions_XYZ": "32 x 30 x 32",
+      "catalog_blender_dimensions_XYZ": "28.081 x 26.651 x 8.29"
+    }
+  ],
+  "valid": true
+}

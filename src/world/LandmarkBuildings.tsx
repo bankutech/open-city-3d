@@ -10,6 +10,7 @@ import { applySurfaceDetail, classifySurface } from './pbrDetail';
 import { getCityTextures } from './textures';
 import { SignBoard } from './SignBoard';
 import { DreamHouseExterior } from './DreamHouseExterior';
+import { useIsBlenderReplaced } from './blenderCityStore';
 function createLedTickerTexture(text: string, accent: string): THREE.CanvasTexture {
     const c = document.createElement('canvas');
     c.width = 1024;
@@ -505,6 +506,12 @@ function LandmarkModel({ dest, introPlaying }: {
       </group>
     </group>);
 }
+function LandmarkSlot({ dest, introPlaying }: { dest: BuildingDestination; introPlaying: boolean }) {
+    const replaced = useIsBlenderReplaced(dest.id);
+    if (replaced) return null;
+    return <LandmarkModel dest={dest} introPlaying={introPlaying} />;
+}
+
 export function LandmarkBuildings() {
     const introPlaying = useGameStore((s) => s.introPlaying);
     const rootRef = useRef<THREE.Group>(null);
@@ -533,6 +540,6 @@ export function LandmarkBuildings() {
     }, [introPlaying]);
 
     return (<group ref={rootRef}>
-      {BUILDING_DESTINATIONS.map((dest) => (<LandmarkModel key={dest.id} dest={dest} introPlaying={introPlaying}/>))}
+      {BUILDING_DESTINATIONS.map((dest) => (<LandmarkSlot key={dest.id} dest={dest} introPlaying={introPlaying}/>))}
     </group>);
 }

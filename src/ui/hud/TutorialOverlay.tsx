@@ -31,12 +31,13 @@ export function TutorialOverlay({ forceOpen, onCloseHelp }: TutorialOverlayProps
     const onboardingStep = useGameStore((s) => s.onboardingStep);
     const isPaused = useGameStore((s) => s.isPaused);
     const isMapOpen = useGameStore((s) => s.isMapOpen);
+    const activeVehicleId = useGameStore((s) => s.activeVehicleId);
     const websiteOverlay = useGameStore((s) => s.websiteOverlay);
     const setOnboardingStep = useGameStore((s) => s.setOnboardingStep);
     const setTutorialDismissed = useGameStore((s) => s.setTutorialDismissed);
 
     if (introPlaying || isPaused || isMapOpen || websiteOverlay) return null;
-    if (!forceOpen && tutorialDismissed) return null;
+    if (!forceOpen && (tutorialDismissed || activeVehicleId !== null)) return null;
 
     const idx = Math.max(0, Math.min(STEPS.length - 1, onboardingStep));
     const current = STEPS[idx];

@@ -53,6 +53,24 @@ function insertCollider(box: BoxCollider) {
         }
     }
 }
+const externalColliderIds = new Set<string>();
+
+/**
+ * Registers external/streamed static box colliders (e.g. from exported Blender
+ * showcase collision_proxies.json) into the authoritative spatial grid once.
+ */
+export function registerExternalColliders(boxes: readonly BoxCollider[]): number {
+    ensureCollisionGrid();
+    let added = 0;
+    for (const box of boxes) {
+        if (externalColliderIds.has(box.id)) continue;
+        externalColliderIds.add(box.id);
+        insertCollider({ ...box, stamp: 0 });
+        added++;
+    }
+    return added;
+}
+
 export function ensureCollisionGrid() {
     if (initialized)
         return;

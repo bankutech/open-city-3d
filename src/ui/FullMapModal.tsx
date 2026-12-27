@@ -499,6 +499,12 @@ export function FullMapModal() {
         }} className="font-mono-hud min-h-[34px] shrink-0 rounded-[2px] border border-cyan-400/50 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-bold text-cyan-200 uppercase transition hover:bg-cyan-500/30">
               Beach Slides & Sea
             </button>
+            <button type="button" onClick={() => {
+            audioEngine.playUiConfirm();
+            fastTravelToCoords([-120, 0.25, -580], Math.PI / 2);
+        }} className="font-mono-hud min-h-[34px] shrink-0 rounded-[2px] border border-emerald-400/50 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200 uppercase transition hover:bg-emerald-500/30">
+              Meridian High Street
+            </button>
             {(query.trim() || categoryFilter !== 'all') && (
               <button type="button" onClick={resetFilters} className="font-mono-hud inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-[2px] border border-rose-400/40 bg-rose-500/10 px-2.5 py-1 text-[11px] font-bold text-rose-200 uppercase hover:bg-rose-500/20">
                 <RotateCcw className="h-3 w-3" aria-hidden="true"/>

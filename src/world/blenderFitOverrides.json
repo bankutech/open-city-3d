@@ -1,0 +1,2102 @@
+{
+  "ai-research-center": {
+    "sx": 1.2981,
+    "sy": 1.6956,
+    "sz": 1.0407,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "bus-stop-0--240": {
+    "sx": 0.94,
+    "sy": 1.3304,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "city-grocery": {
+    "sx": 0.94,
+    "sy": 1.3304,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "cafe-0--480": {
+    "sx": 0.94,
+    "sy": 1.3304,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "bank--360--240": {
+    "sx": 0.94,
+    "sy": 0.9501,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "apartments-360--480": {
+    "sx": 0.94,
+    "sy": 0.9501,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-air-cargo-terminal": {
+    "sx": 1.3429,
+    "sy": 1.7857,
+    "sz": 1.41,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-academic-apartments": {
+    "sx": 0.8844,
+    "sy": 0.6926,
+    "sz": 1.0702,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-ambulance-station": {
+    "sx": 1.1152,
+    "sy": 1.3269,
+    "sz": 1.1255,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-airport-ground-ops": {
+    "sx": 2.2,
+    "sy": 1.21,
+    "sz": 2.2,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-academic-cafe": {
+    "sx": 1.3921,
+    "sy": 1.9841,
+    "sz": 1.4525,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-airport-terminal-2": {
+    "sx": 1.1489,
+    "sy": 1.5924,
+    "sz": 1.6259,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-apex-coaching": {
+    "sx": 0.8418,
+    "sy": 1.2408,
+    "sz": 0.8697,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-apex-electronics": {
+    "sx": 1.6719,
+    "sy": 2.2305,
+    "sz": 1.4046,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-apex-multispeciality": {
+    "sx": 0.848,
+    "sy": 1.2474,
+    "sz": 0.8726,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-apex-financial": {
+    "sx": 1.0404,
+    "sy": 1.5193,
+    "sz": 1.0552,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-apex-training-centre": {
+    "sx": 1.0075,
+    "sy": 1.4449,
+    "sz": 0.9854,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-apex-vehicle-showroom": {
+    "sx": 1.5405,
+    "sy": 2.0636,
+    "sz": 1.3058,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-archaeology-center": {
+    "sx": 1.3015,
+    "sy": 1.5625,
+    "sz": 1.0626,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-atc-tower": {
+    "sx": 1.5908,
+    "sy": 2.3067,
+    "sz": 1.5908,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-aviation-hangar": {
+    "sx": 1.6326,
+    "sy": 2.3831,
+    "sz": 1.6544,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-artisan-clothing": {
+    "sx": 1.2843,
+    "sy": 1.8242,
+    "sz": 1.2319,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-artisan-bistro": {
+    "sx": 1.6312,
+    "sy": 2.1825,
+    "sz": 1.4099,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-artisan-bakery": {
+    "sx": 1.2827,
+    "sy": 1.8852,
+    "sz": 1.3176,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-bank-atm-hub": {
+    "sx": 1.6711,
+    "sy": 1.2329,
+    "sz": 1.6,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-aviation-heritage-gallery": {
+    "sx": 1.8077,
+    "sy": 2.0089,
+    "sz": 1.3896,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-bayview-festival-grounds": {
+    "sx": 2.2,
+    "sy": 1.278,
+    "sz": 1.504,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-bayview-island-resort": {
+    "sx": 1.0821,
+    "sy": 1.6841,
+    "sz": 1.3079,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-bayview-amusement-park": {
+    "sx": 1.1874,
+    "sy": 1.7086,
+    "sz": 1.1693,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-bayview-island-villa": {
+    "sx": 1.0128,
+    "sy": 1.2979,
+    "sz": 0.891,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-bayview-nature-reserve": {
+    "sx": 2.2,
+    "sy": 1.122,
+    "sz": 1.88,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-bella-italia": {
+    "sx": 0.9614,
+    "sy": 1.3785,
+    "sz": 0.94,
+    "rotOffset": 1.5708,
+    "highRatio": false
+  },
+  "fac-blackstone-roastery": {
+    "sx": 0.7373,
+    "sy": 1.1187,
+    "sz": 0.8057,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-breakfast-club": {
+    "sx": 0.5529,
+    "sy": 0.8164,
+    "sz": 0.5732,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-boardwalk-grand-hotel": {
+    "sx": 1.9608,
+    "sy": 0.9727,
+    "sz": 1.3833,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-bus-auto-stand": {
+    "sx": 0.8057,
+    "sy": 1.0647,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-bus-taxi-stand": {
+    "sx": 0.8057,
+    "sy": 1.0647,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-bus-maintenance-depot": {
+    "sx": 0.9895,
+    "sy": 1.0045,
+    "sz": 0.9776,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-cafe-tea-stall": {
+    "sx": 1.7736,
+    "sy": 1.1507,
+    "sz": 1.4189,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-bytebite-fastfood": {
+    "sx": 1.3575,
+    "sy": 1.8822,
+    "sz": 1.2386,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-cafe-juice-bar": {
+    "sx": 1.4242,
+    "sy": 1.1507,
+    "sz": 1.4189,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-campus-clinic": {
+    "sx": 1.1375,
+    "sy": 1.4475,
+    "sz": 1.1255,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-campus-gym": {
+    "sx": 0.804,
+    "sy": 1.3257,
+    "sz": 1.0246,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-campus-hostel": {
+    "sx": 0.9291,
+    "sy": 0.8636,
+    "sz": 0.9104,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-causeway-garden": {
+    "sx": 2.2,
+    "sy": 1.3012,
+    "sz": 1.1693,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-careplus-pharmacy": {
+    "sx": 1.5337,
+    "sy": 2.0362,
+    "sz": 1.2749,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-campus-library": {
+    "sx": 1.1058,
+    "sy": 1.3523,
+    "sz": 1.1462,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-causeway-playground": {
+    "sx": 1.1214,
+    "sy": 1.3041,
+    "sz": 1.1693,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-central-diagnostic": {
+    "sx": 1.1171,
+    "sy": 1.6259,
+    "sz": 1.1255,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-causeway-taxi-stand": {
+    "sx": 1.0119,
+    "sy": 0.7238,
+    "sz": 1.0305,
+    "rotOffset": 1.5708,
+    "highRatio": false
+  },
+  "fac-central-market-meat": {
+    "sx": 0.599,
+    "sy": 0.8215,
+    "sz": 0.5341,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-central-library": {
+    "sx": 1.0993,
+    "sy": 1.217,
+    "sz": 1.0807,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-central-metro": {
+    "sx": 0.8437,
+    "sy": 1.3269,
+    "sz": 1.0119,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-central-playground": {
+    "sx": 0.94,
+    "sy": 1.0152,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-central-plaza-park": {
+    "sx": 2.2,
+    "sy": 1.3351,
+    "sz": 2.2,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-central-post-office": {
+    "sx": 0.4835,
+    "sy": 1.0284,
+    "sz": 0.935,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-central-sewage-treatment": {
+    "sx": 1.6588,
+    "sy": 2.4,
+    "sz": 1.7233,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-city-dental-hospital": {
+    "sx": 0.9711,
+    "sy": 1.52,
+    "sz": 1.1255,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-city-reservoir-dam": {
+    "sx": 2.2,
+    "sy": 2.4,
+    "sz": 1.5667,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-city-history-museum": {
+    "sx": 0.4682,
+    "sy": 1.0183,
+    "sz": 0.9364,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-civic-disaster-centre": {
+    "sx": 1.0255,
+    "sy": 0.7972,
+    "sz": 0.8773,
+    "rotOffset": 1.5708,
+    "highRatio": false
+  },
+  "fac-civic-maintenance-depot": {
+    "sx": 0.8952,
+    "sy": 1.1161,
+    "sz": 1.1964,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-coastal-coconut-kitchen": {
+    "sx": 0.8024,
+    "sy": 1.0685,
+    "sz": 0.6714,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-composting-facility": {
+    "sx": 1.2533,
+    "sy": 1.1161,
+    "sz": 1.0071,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-coastview-spa": {
+    "sx": 0.8905,
+    "sy": 1.1908,
+    "sz": 0.752,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-creambell-ice-cream": {
+    "sx": 0.6,
+    "sy": 0.8833,
+    "sz": 0.6184,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-cultural-heritage-village": {
+    "sx": 1.8077,
+    "sy": 1.9763,
+    "sz": 1.3896,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-cultural-pavilion": {
+    "sx": 1.5908,
+    "sy": 1.3393,
+    "sz": 1.2261,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-cypress-apartments": {
+    "sx": 0.9303,
+    "sy": 1.141,
+    "sz": 1.0418,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-cypress-community": {
+    "sx": 0.9761,
+    "sy": 0.9466,
+    "sz": 1.1316,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-cypress-furniture": {
+    "sx": 1.7358,
+    "sy": 2.1306,
+    "sz": 1.203,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-cypress-govt-office": {
+    "sx": 0.9635,
+    "sy": 1.217,
+    "sz": 1.0422,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-cypress-house-2": {
+    "sx": 0.9735,
+    "sy": 1.3932,
+    "sz": 0.9481,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-cypress-house-1": {
+    "sx": 0.9882,
+    "sy": 1.0066,
+    "sz": 1.0796,
+    "rotOffset": 1.5708,
+    "highRatio": false
+  },
+  "fac-cypress-reading-hall": {
+    "sx": 0.4708,
+    "sy": 1.024,
+    "sz": 0.9416,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-cypress-villa-1": {
+    "sx": 1.0558,
+    "sy": 1.2159,
+    "sz": 1.1313,
+    "rotOffset": 1.5708,
+    "highRatio": false
+  },
+  "fac-cypress-villa-2": {
+    "sx": 1.0933,
+    "sy": 1.2161,
+    "sz": 1.1046,
+    "rotOffset": 1.5708,
+    "highRatio": false
+  },
+  "fac-desalination-plant": {
+    "sx": 1.3824,
+    "sy": 1.7405,
+    "sz": 1.0183,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-drainage-pump-house": {
+    "sx": 0.8294,
+    "sy": 1.226,
+    "sz": 0.8617,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-downtown-reserve-bank": {
+    "sx": 1.017,
+    "sy": 1.5228,
+    "sz": 1.0834,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-district-court": {
+    "sx": 1.0382,
+    "sy": 1.5268,
+    "sz": 1.0677,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-driving-test-centre": {
+    "sx": 1.9789,
+    "sy": 1.0803,
+    "sz": 1.9496,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-dumpling-house": {
+    "sx": 0.65,
+    "sy": 0.958,
+    "sz": 0.6714,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-east-beach-resort": {
+    "sx": 2.2,
+    "sy": 2.2374,
+    "sz": 2.2,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-east-harbor-truck-terminal": {
+    "sx": 1.4413,
+    "sy": 1.0045,
+    "sz": 1.128,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-east-car-service": {
+    "sx": 1.1505,
+    "sy": 1.7512,
+    "sz": 1.265,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-east-engineering-college": {
+    "sx": 1.0076,
+    "sy": 1.4815,
+    "sz": 1.0358,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-east-industrial-estate": {
+    "sx": 1.7811,
+    "sy": 1.7857,
+    "sz": 2.2,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-east-meridian-complex": {
+    "sx": 1.1008,
+    "sy": 1.7035,
+    "sz": 1.2488,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-east-pier-attraction": {
+    "sx": 0.6838,
+    "sy": 1.3013,
+    "sz": 1.1111,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-east-substation": {
+    "sx": 1.1796,
+    "sy": 1.7143,
+    "sz": 1.3206,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-eastside-metro": {
+    "sx": 0.8827,
+    "sy": 1.3269,
+    "sz": 1.0119,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-east-pier-villa": {
+    "sx": 1.0011,
+    "sy": 1.4017,
+    "sz": 1.4022,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-eclipse-vip-plaza": {
+    "sx": 2.2,
+    "sy": 1.1335,
+    "sz": 1.1141,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-express-sandwich-wraps": {
+    "sx": 0.6628,
+    "sy": 0.9673,
+    "sz": 0.6714,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-expressway-toll-plaza": {
+    "sx": 1.0743,
+    "sy": 1.2777,
+    "sz": 1.2533,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-fire-street-food": {
+    "sx": 0.5722,
+    "sy": 0.7188,
+    "sz": 0.47,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-freecity-drift-circuit": {
+    "sx": 2.2,
+    "sy": 2.4,
+    "sz": 2.2,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-founders-monument": {
+    "sx": 0.6539,
+    "sy": 0.9511,
+    "sz": 0.658,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-flood-control-station": {
+    "sx": 1.1059,
+    "sy": 1.54,
+    "sz": 1.0183,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-freecity-intl-airport": {
+    "sx": 2.2,
+    "sy": 2.4,
+    "sz": 2.2,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-fresh-farm-salad": {
+    "sx": 0.5069,
+    "sy": 0.8158,
+    "sz": 0.6184,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-gas-distribution-depot": {
+    "sx": 1.1059,
+    "sy": 1.5969,
+    "sz": 1.0967,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-golden-bay-promenade": {
+    "sx": 2.2,
+    "sy": 1.083,
+    "sz": 1.128,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-gis-research-inst": {
+    "sx": 0.9713,
+    "sy": 0.8376,
+    "sz": 1.0148,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-goldcrest-hotel": {
+    "sx": 0.9599,
+    "sy": 1.4773,
+    "sz": 1.0777,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-govt-hospital": {
+    "sx": 0.8438,
+    "sy": 1.3408,
+    "sz": 1.0056,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-grand-meridian-complex": {
+    "sx": 1.0068,
+    "sy": 1.4532,
+    "sz": 0.9976,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-grand-sculpture-park": {
+    "sx": 2.2,
+    "sy": 1.0703,
+    "sz": 1.692,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-grand-meridian-dining": {
+    "sx": 1.1463,
+    "sy": 1.5126,
+    "sz": 0.94,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-greenfork-vegetarian": {
+    "sx": 0.9837,
+    "sy": 1.2534,
+    "sz": 0.7451,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-grocery-atm": {
+    "sx": 1.6711,
+    "sy": 1.2329,
+    "sz": 1.6,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-grid-control-center": {
+    "sx": 1.88,
+    "sy": 1.5113,
+    "sz": 1.3673,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-grocery-tea-stall": {
+    "sx": 1.4242,
+    "sy": 1.1507,
+    "sz": 1.4189,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-harbor-car-showroom": {
+    "sx": 1.4931,
+    "sy": 1.8164,
+    "sz": 1.0123,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-harbor-event-venue": {
+    "sx": 1.0641,
+    "sy": 1.5738,
+    "sz": 1.1066,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-harbor-factory": {
+    "sx": 2.2,
+    "sy": 2.4,
+    "sz": 2.2,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-harbor-fish-chips": {
+    "sx": 0.55,
+    "sy": 0.8143,
+    "sz": 0.5732,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-harbor-floating-restaurant": {
+    "sx": 1,
+    "sy": 1.2456,
+    "sz": 0.8024,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-harbor-lodge": {
+    "sx": 0.8057,
+    "sy": 1.1624,
+    "sz": 0.7976,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-harbor-warehouse": {
+    "sx": 1.9906,
+    "sy": 1.5625,
+    "sz": 2.2,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-heritage-quarter": {
+    "sx": 1.8077,
+    "sy": 2.3715,
+    "sz": 1.4713,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-highway-rest-plaza": {
+    "sx": 1.7091,
+    "sy": 0.8147,
+    "sz": 1.2533,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-hive-coworking": {
+    "sx": 1.103,
+    "sy": 1.5426,
+    "sz": 1.0247,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-horizon-multiplex": {
+    "sx": 0.9003,
+    "sy": 1.4363,
+    "sz": 1.0808,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-hospital-juice-shop": {
+    "sx": 1.5798,
+    "sy": 1.1507,
+    "sz": 1.4189,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-hospital-pharmacy-kiosk": {
+    "sx": 0.8905,
+    "sy": 1.3523,
+    "sz": 0.9748,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-hwy1-car-wash": {
+    "sx": 0.4029,
+    "sy": 0.7254,
+    "sz": 0.5982,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-hwy1-bike-showroom": {
+    "sx": 0.8057,
+    "sy": 1.3567,
+    "sz": 1.0656,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-innovation-ev-hub": {
+    "sx": 1.2427,
+    "sy": 1.6598,
+    "sz": 1.265,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-imperial-buffet-house": {
+    "sx": 1,
+    "sy": 1.3527,
+    "sz": 0.8658,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-innovation-pg": {
+    "sx": 0.9749,
+    "sy": 0.5572,
+    "sz": 1.0514,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-inspection-centre": {
+    "sx": 0.7421,
+    "sy": 0.8929,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-interstate-bus-complex": {
+    "sx": 1.3429,
+    "sy": 1.9165,
+    "sz": 1.5667,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-international-art-gallery": {
+    "sx": 1.4462,
+    "sy": 1.5625,
+    "sz": 1.1443,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-intl-ferry-terminal": {
+    "sx": 1.2533,
+    "sy": 1.5901,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-juice-factory": {
+    "sx": 0.6012,
+    "sy": 0.8842,
+    "sz": 0.6184,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-lakeside-barbecue": {
+    "sx": 0.6539,
+    "sy": 0.883,
+    "sz": 0.564,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-mall-atm": {
+    "sx": 1.6711,
+    "sy": 1.2329,
+    "sz": 1.6,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-luxury-car-rental": {
+    "sx": 0.8057,
+    "sy": 1.273,
+    "sz": 0.9502,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-madras-heritage-meals": {
+    "sx": 1.2086,
+    "sy": 1.2367,
+    "sz": 0.8729,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-mall-street-food": {
+    "sx": 1.7091,
+    "sy": 1.2055,
+    "sz": 1.5962,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-maple-pet-shop": {
+    "sx": 0.9115,
+    "sy": 1.2899,
+    "sz": 0.8677,
+    "rotOffset": 1.5708,
+    "highRatio": false
+  },
+  "fac-maple-preschool": {
+    "sx": 0.8057,
+    "sy": 0.5686,
+    "sz": 0.8773,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-marine-observatory": {
+    "sx": 2.2,
+    "sy": 1.122,
+    "sz": 1.88,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-marina-convention": {
+    "sx": 1.0323,
+    "sy": 1.6608,
+    "sz": 1.2585,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-maritime-history-museum": {
+    "sx": 1.4462,
+    "sy": 1.7857,
+    "sz": 1.2261,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-marquee-bakery": {
+    "sx": 1.3124,
+    "sy": 1.8124,
+    "sz": 1.1874,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-marquee-food-court": {
+    "sx": 1.4454,
+    "sy": 1.9839,
+    "sz": 1.291,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-marquee-multiplex": {
+    "sx": 0.856,
+    "sy": 1.339,
+    "sz": 0.9909,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-marquee-parking": {
+    "sx": 1.2237,
+    "sy": 1.4173,
+    "sz": 1.265,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-memorial-reflection-garden": {
+    "sx": 1.7983,
+    "sy": 1.0545,
+    "sz": 1.41,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-marquee-pg": {
+    "sx": 1.1305,
+    "sy": 0.5833,
+    "sz": 0.915,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-meridian-blood-bank": {
+    "sx": 0.9953,
+    "sy": 1.0076,
+    "sz": 1.0967,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-meridian-arts-college": {
+    "sx": 1.0384,
+    "sy": 1.4237,
+    "sz": 0.9253,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-meridian-clock-tower": {
+    "sx": 1.4462,
+    "sy": 2.097,
+    "sz": 1.4462,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-meridian-corporate": {
+    "sx": 0.9314,
+    "sy": 1.4201,
+    "sz": 1.0273,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-meridian-emergency": {
+    "sx": 1.0188,
+    "sy": 1.5546,
+    "sz": 1.1255,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-meridian-departmental": {
+    "sx": 1.7308,
+    "sy": 2.1255,
+    "sz": 1.2009,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-meridian-rail-junction": {
+    "sx": 0.613,
+    "sy": 1.09,
+    "sz": 0.8905,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-meridian-gym": {
+    "sx": 0.8376,
+    "sy": 1.2645,
+    "sz": 0.9065,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-meridian-solar-farm": {
+    "sx": 2.2,
+    "sy": 2.4,
+    "sz": 2.2,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-metro-ops-depot": {
+    "sx": 0.94,
+    "sy": 1.2277,
+    "sz": 1.0255,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-metro-interchange": {
+    "sx": 0.752,
+    "sy": 1.1908,
+    "sz": 0.8905,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-midnight-biryani": {
+    "sx": 0.6026,
+    "sy": 0.9015,
+    "sz": 0.6409,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-midtown-botanical-garden": {
+    "sx": 2.2,
+    "sy": 1.3268,
+    "sz": 2.2,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-midtown-creator-cowork": {
+    "sx": 0.9821,
+    "sy": 0.5614,
+    "sz": 1.0595,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-midtown-cultural-hall": {
+    "sx": 1.039,
+    "sy": 1.3789,
+    "sz": 0.863,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-midtown-family-clinic": {
+    "sx": 1.0586,
+    "sy": 1.5835,
+    "sz": 1.1255,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-midtown-govt-service": {
+    "sx": 0.9228,
+    "sy": 1.2132,
+    "sz": 1.15,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-midtown-digital-library": {
+    "sx": 1.0003,
+    "sy": 1.5598,
+    "sz": 1.1641,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-midtown-intl-school": {
+    "sx": 0.8643,
+    "sy": 1.317,
+    "sz": 0.9522,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-midtown-local-market": {
+    "sx": 1.7257,
+    "sy": 1.5873,
+    "sz": 1.2763,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-midtown-showroom": {
+    "sx": 1.56,
+    "sy": 2.1202,
+    "sz": 1.3644,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-mumbai-street-food": {
+    "sx": 0.4904,
+    "sy": 0.6963,
+    "sz": 0.47,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-motorcycle-rental": {
+    "sx": 0.9798,
+    "sy": 0.8186,
+    "sz": 0.8677,
+    "rotOffset": 1.5708,
+    "highRatio": false
+  },
+  "fac-midtown-society": {
+    "sx": 0.9101,
+    "sy": 0.5393,
+    "sz": 1.0213,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-municipal-data-center": {
+    "sx": 2.2,
+    "sy": 2.4,
+    "sz": 1.88,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-neon-arcade": {
+    "sx": 0.5313,
+    "sy": 1.0247,
+    "sz": 0.8821,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-municipal-corp": {
+    "sx": 1.0352,
+    "sy": 1.5556,
+    "sz": 1.1105,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-neon-street-food-market": {
+    "sx": 0.8991,
+    "sy": 1.197,
+    "sz": 0.752,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-neon-shopping-mall": {
+    "sx": 1.0712,
+    "sy": 1.5949,
+    "sz": 1.1287,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-north-car-service": {
+    "sx": 1.265,
+    "sy": 2.4,
+    "sz": 2.0554,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-oakwood-laundry": {
+    "sx": 1.0027,
+    "sy": 1.3072,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-north-petrol-pump": {
+    "sx": 1.265,
+    "sy": 1.6598,
+    "sz": 2.1603,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-north-courier-office": {
+    "sx": 0.7916,
+    "sy": 0.8816,
+    "sz": 0.8356,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-oakwood-salon": {
+    "sx": 0.8847,
+    "sy": 1.2472,
+    "sz": 0.8356,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-ocean-drive-resort": {
+    "sx": 2.2,
+    "sy": 2.4,
+    "sz": 2.2,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-ocean-pearl-seafood": {
+    "sx": 0.9837,
+    "sy": 1.3409,
+    "sz": 0.8658,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-oceanfront-ev": {
+    "sx": 1.072,
+    "sy": 1.3504,
+    "sz": 0.7906,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-ocean-sunset-viewpoint": {
+    "sx": 1.0554,
+    "sy": 1.189,
+    "sz": 0.5846,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-oceanfront-metro": {
+    "sx": 0.9419,
+    "sy": 1.3269,
+    "sz": 1.0119,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-old-meridian-lighthouse": {
+    "sx": 1.88,
+    "sy": 2.4,
+    "sz": 1.88,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-old-harbor-fishing-village": {
+    "sx": 1.5908,
+    "sy": 1.7787,
+    "sz": 1.2261,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-old-customs-heritage": {
+    "sx": 0.5057,
+    "sy": 1.0684,
+    "sz": 0.968,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-old-town-sweet-shop": {
+    "sx": 0.6558,
+    "sy": 0.9622,
+    "sz": 0.6714,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-open-city-engineering": {
+    "sx": 0.8854,
+    "sy": 1.367,
+    "sz": 1.0001,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-palmcrest-gated": {
+    "sx": 2.2,
+    "sy": 1.21,
+    "sz": 2.2,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-palmwood-garage": {
+    "sx": 0.3958,
+    "sy": 0.5791,
+    "sz": 0.4029,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-palmwood-guest-house": {
+    "sx": 1.3015,
+    "sy": 0.7311,
+    "sz": 1.0967,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-palmwood-house-1": {
+    "sx": 0.8317,
+    "sy": 1.0039,
+    "sz": 0.9146,
+    "rotOffset": 1.5708,
+    "highRatio": false
+  },
+  "fac-palmwood-house-2": {
+    "sx": 0.8097,
+    "sy": 1.2258,
+    "sz": 0.8811,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-palmwood-house-3": {
+    "sx": 0.8731,
+    "sy": 1.3722,
+    "sz": 1.0196,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-palmwood-house-4": {
+    "sx": 0.8809,
+    "sy": 0.9658,
+    "sz": 0.9316,
+    "rotOffset": 1.5708,
+    "highRatio": false
+  },
+  "fac-palmwood-pond-park": {
+    "sx": 2.2,
+    "sy": 1.21,
+    "sz": 2.2,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-palmwood-housing-society": {
+    "sx": 2.2,
+    "sy": 1.2003,
+    "sz": 2.1646,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-palmwood-street": {
+    "sx": 0.35,
+    "sy": 0.4464,
+    "sz": 0.35,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-park-public-toilet": {
+    "sx": 1.8194,
+    "sy": 1.2329,
+    "sz": 1.2899,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-park-tea-stall": {
+    "sx": 1.7736,
+    "sy": 1.1507,
+    "sz": 1.4189,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-parking-street-shop": {
+    "sx": 1.7091,
+    "sy": 1.2329,
+    "sz": 1.4189,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-passport-office": {
+    "sx": 0.9104,
+    "sy": 1.4306,
+    "sz": 1.0629,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-plaza-food-court": {
+    "sx": 1.6739,
+    "sy": 2.2582,
+    "sz": 1.4408,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-police-hq": {
+    "sx": 1.0664,
+    "sy": 1.5776,
+    "sz": 1.1096,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-police-public-toilet": {
+    "sx": 1.8194,
+    "sy": 1.2329,
+    "sz": 1.2899,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-public-toilet-complex": {
+    "sx": 2.2,
+    "sy": 1.3699,
+    "sz": 2.2,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-police-street-shop": {
+    "sx": 1.7736,
+    "sy": 1.1507,
+    "sz": 1.4189,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-quantum-it-park": {
+    "sx": 1.0667,
+    "sy": 2.0997,
+    "sz": 2.0103,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-rail-platform-yard": {
+    "sx": 1.5832,
+    "sy": 1.4124,
+    "sz": 0.7916,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-railway-heritage-museum": {
+    "sx": 1.4462,
+    "sy": 1.7857,
+    "sz": 1.2261,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-recycling-depot": {
+    "sx": 0.8057,
+    "sy": 1.0045,
+    "sz": 0.9776,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-riverfront-heritage-walk": {
+    "sx": 1.88,
+    "sy": 0.9025,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-riverside-sanitation": {
+    "sx": 2.2,
+    "sy": 1.9178,
+    "sz": 2.2,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-royal-botanical-gardens": {
+    "sx": 2.2,
+    "sy": 1.6245,
+    "sz": 1.88,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-route-66-diner": {
+    "sx": 0.8294,
+    "sy": 1.1047,
+    "sz": 0.6943,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-royal-palace-museum": {
+    "sx": 2.1692,
+    "sy": 2.4,
+    "sz": 1.6348,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-royal-palm-hotel-dining": {
+    "sx": 1.128,
+    "sy": 0.6093,
+    "sz": 0.752,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-royal-spice-palace": {
+    "sx": 1.0682,
+    "sy": 1.3861,
+    "sz": 0.8436,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-royal-theatre": {
+    "sx": 0.4571,
+    "sy": 0.9849,
+    "sz": 0.9014,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-rto-office": {
+    "sx": 0.9442,
+    "sy": 0.9466,
+    "sz": 1.0378,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-sakura-japanese": {
+    "sx": 0.9216,
+    "sy": 1.2384,
+    "sz": 0.8024,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-scholars-hostel": {
+    "sx": 0.9938,
+    "sy": 0.7917,
+    "sz": 1.0445,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-school-bus-stop": {
+    "sx": 1.0123,
+    "sy": 0.8944,
+    "sz": 0.6267,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-sector-convention": {
+    "sx": 0.438,
+    "sy": 0.9526,
+    "sz": 0.8759,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-seoul-korean-bbq": {
+    "sx": 1.093,
+    "sy": 1.3932,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-serenity-cemetery": {
+    "sx": 2.2,
+    "sy": 1.7327,
+    "sz": 1.2424,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-seva-ngo": {
+    "sx": 1.0678,
+    "sy": 1.0399,
+    "sz": 1.0318,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-skyline-nightclub": {
+    "sx": 0.5041,
+    "sy": 1.0518,
+    "sz": 0.9466,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-skyline-rooftop": {
+    "sx": 1.2051,
+    "sy": 1.5552,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-skyline-tower-a": {
+    "sx": 1.0509,
+    "sy": 1.4101,
+    "sz": 0.8941,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-solar-charging-park": {
+    "sx": 1.1059,
+    "sy": 1.6537,
+    "sz": 1.175,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-south-community-hall": {
+    "sx": 0.4732,
+    "sy": 0.9466,
+    "sz": 0.9098,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-south-bank": {
+    "sx": 1.0447,
+    "sy": 1.3853,
+    "sz": 1.0721,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-south-pharmacy": {
+    "sx": 1.6628,
+    "sy": 1.9841,
+    "sz": 1.4241,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-st-jude-private-hospital": {
+    "sx": 0.7481,
+    "sy": 1.1582,
+    "sz": 0.8494,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-streetlight-control": {
+    "sx": 1.6293,
+    "sy": 1.1335,
+    "sz": 1.5667,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-studio-showroom": {
+    "sx": 1.3572,
+    "sy": 1.941,
+    "sz": 1.3201,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-sugarcraft-atelier": {
+    "sx": 0.9641,
+    "sy": 1.237,
+    "sz": 0.7421,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-taco-street-kitchen": {
+    "sx": 0.6558,
+    "sy": 0.8627,
+    "sz": 0.5341,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-tech-clinic": {
+    "sx": 1.1236,
+    "sy": 1.4475,
+    "sz": 1.1255,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-tech-parking-deck": {
+    "sx": 1.145,
+    "sy": 1.4173,
+    "sz": 1.265,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-thermal-power-station": {
+    "sx": 1.9353,
+    "sy": 1.845,
+    "sz": 1.9583,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-telecom-exchange": {
+    "sx": 1.3429,
+    "sy": 2.064,
+    "sz": 1.504,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-university-stadium": {
+    "sx": 1.6614,
+    "sy": 1.714,
+    "sz": 2.2,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-university-quad-park": {
+    "sx": 2.2,
+    "sy": 1.21,
+    "sz": 2.2,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-vanguard-software": {
+    "sx": 1.0435,
+    "sy": 1.1419,
+    "sz": 2.03,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-vehicle-rental-centre": {
+    "sx": 1.1638,
+    "sy": 1.0076,
+    "sz": 1.5223,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-waffle-pancake-corner": {
+    "sx": 0.7421,
+    "sy": 1.0248,
+    "sz": 0.6714,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "fac-waste-management": {
+    "sx": 2.2,
+    "sy": 1.8667,
+    "sz": 2.2,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-waste-to-energy": {
+    "sx": 1.5482,
+    "sy": 1.599,
+    "sz": 1.5667,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-water-pumping-station": {
+    "sx": 0.94,
+    "sy": 1.363,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-water-taxi-station": {
+    "sx": 0.9848,
+    "sy": 1.3842,
+    "sz": 1.2533,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-water-treatment-plant": {
+    "sx": 2.2,
+    "sy": 1.7241,
+    "sz": 1.4031,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-west-animal-hospital": {
+    "sx": 1.0041,
+    "sy": 1.544,
+    "sz": 1.1255,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-west-auto-stand": {
+    "sx": 0.933,
+    "sy": 0.7238,
+    "sz": 1.0119,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-west-boulevard-bistro": {
+    "sx": 1.5687,
+    "sy": 2.2149,
+    "sz": 1.4863,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-west-bus-terminal": {
+    "sx": 2.0239,
+    "sy": 1.2063,
+    "sz": 1.0119,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-west-grocery-shop": {
+    "sx": 1.7856,
+    "sy": 1.9841,
+    "sz": 1.3621,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-west-metro": {
+    "sx": 0.8506,
+    "sy": 1.3269,
+    "sz": 1.0119,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-west-residential-tower": {
+    "sx": 0.8939,
+    "sy": 1.3035,
+    "sz": 0.9041,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-west-sports-complex": {
+    "sx": 0.8971,
+    "sy": 1.3459,
+    "sz": 0.9593,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-west-swimming-pool": {
+    "sx": 1.0554,
+    "sy": 1.6129,
+    "sz": 1.1693,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-west-taxi-stand": {
+    "sx": 0.8723,
+    "sy": 0.7238,
+    "sz": 1.0119,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-west-vet-clinic": {
+    "sx": 1.1601,
+    "sy": 1.2063,
+    "sz": 1.1255,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "fac-west-water-tank": {
+    "sx": 1.1796,
+    "sy": 1.8126,
+    "sz": 1.3206,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-yacht-marina": {
+    "sx": 1.0653,
+    "sy": 1.3402,
+    "sz": 0.7833,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fac-westside-craft-showroom": {
+    "sx": 0.4602,
+    "sy": 1.0009,
+    "sz": 0.9203,
+    "rotOffset": 1.5708,
+    "highRatio": true
+  },
+  "gaming-center": {
+    "sx": 1.1964,
+    "sy": 1.8799,
+    "sz": 1.3966,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "fire-station--240--480": {
+    "sx": 0.94,
+    "sy": 1.3304,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "grand-cinema": {
+    "sx": 0.8938,
+    "sy": 1.399,
+    "sz": 1.0359,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "harbor-commerce": {
+    "sx": 0.8483,
+    "sy": 1.347,
+    "sz": 1.0096,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "hospital--480--480": {
+    "sx": 0.94,
+    "sy": 0.9501,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "hotel-480--480": {
+    "sx": 0.94,
+    "sy": 0.9501,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "industrial-480--240": {
+    "sx": 0.94,
+    "sy": 1.3304,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "nightclub-240--240": {
+    "sx": 0.94,
+    "sy": 1.3304,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "open-university": {
+    "sx": 0.7433,
+    "sy": 1.1977,
+    "sz": 0.9087,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "office--480--240": {
+    "sx": 0.94,
+    "sy": 0.9501,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "park--120--240": {
+    "sx": 0.94,
+    "sy": 1.363,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "parking-garage-360--240": {
+    "sx": 0.94,
+    "sy": 0.9501,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "personal-hq": {
+    "sx": 0.7561,
+    "sy": 0.4664,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "petrol-station--240--240": {
+    "sx": 0.94,
+    "sy": 1.363,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "project-lab": {
+    "sx": 1.2391,
+    "sy": 1.8668,
+    "sz": 1.3358,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "police-station--360--480": {
+    "sx": 0.94,
+    "sy": 0.9501,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "railway-station-120--240": {
+    "sx": 0.94,
+    "sy": 1.3304,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "restaurant--120--480": {
+    "sx": 0.94,
+    "sy": 1.3304,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "shopping-mall-120--480": {
+    "sx": 0.94,
+    "sy": 0.9501,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "school-240--480": {
+    "sx": 0.94,
+    "sy": 0.9501,
+    "sz": 0.94,
+    "rotOffset": 0,
+    "highRatio": false
+  },
+  "social-hub": {
+    "sx": 0.9584,
+    "sy": 1.5002,
+    "sz": 1.1109,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "soundstage": {
+    "sx": 0.8187,
+    "sy": 1.3476,
+    "sz": 1.04,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "tech-campus": {
+    "sx": 0.752,
+    "sy": 1.2706,
+    "sz": 1.0006,
+    "rotOffset": 0,
+    "highRatio": true
+  },
+  "youtube-studio": {
+    "sx": 1.069,
+    "sy": 1.7697,
+    "sz": 1.3719,
+    "rotOffset": 0,
+    "highRatio": true
+  }
+}

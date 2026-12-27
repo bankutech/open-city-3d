@@ -1,0 +1,5398 @@
+{
+  "generatedAt": "2026-12-27T09:05:02.332Z",
+  "totalRegistered": 317,
+  "okCount": 317,
+  "failCount": 0,
+  "totalSizeMB": 186.3,
+  "entries": [
+    {
+      "id": "ai-research-center",
+      "kind": "location",
+      "status": "OK",
+      "file": "ai-research-center.glb",
+      "meshes": 13,
+      "sizeKB": 2039.2,
+      "dims": [
+        56,
+        38.75,
+        42
+      ],
+      "minY": -0.32,
+      "name": "AI Research Center",
+      "source": "landmark",
+      "url": "/models/blender/locations/ai-research-center.glb"
+    },
+    {
+      "id": "bus-stop-0--240",
+      "kind": "location",
+      "status": "OK",
+      "file": "bus-stop-0--240.glb",
+      "meshes": 11,
+      "sizeKB": 366.5,
+      "dims": [
+        56,
+        9.02,
+        34
+      ],
+      "minY": -0.18,
+      "name": "Central Bus Terminal Stop",
+      "source": "civic",
+      "url": "/models/blender/locations/bus-stop-0--240.glb"
+    },
+    {
+      "id": "city-grocery",
+      "kind": "location",
+      "status": "OK",
+      "file": "city-grocery.glb",
+      "meshes": 18,
+      "sizeKB": 732.7,
+      "dims": [
+        56,
+        9.02,
+        34
+      ],
+      "minY": -0.18,
+      "name": "City Grocery",
+      "source": "civic",
+      "url": "/models/blender/locations/city-grocery.glb"
+    },
+    {
+      "id": "cafe-0--480",
+      "kind": "location",
+      "status": "OK",
+      "file": "cafe-0--480.glb",
+      "meshes": 18,
+      "sizeKB": 499.6,
+      "dims": [
+        56,
+        9.02,
+        34
+      ],
+      "minY": -0.18,
+      "name": "Corner Coffee House",
+      "source": "civic",
+      "url": "/models/blender/locations/cafe-0--480.glb"
+    },
+    {
+      "id": "bank--360--240",
+      "kind": "location",
+      "status": "OK",
+      "file": "bank--360--240.glb",
+      "meshes": 13,
+      "sizeKB": 1053.1,
+      "dims": [
+        56,
+        12.63,
+        34
+      ],
+      "minY": -0.18,
+      "name": "First Civic Bank",
+      "source": "civic",
+      "url": "/models/blender/locations/bank--360--240.glb"
+    },
+    {
+      "id": "apartments-360--480",
+      "kind": "location",
+      "status": "OK",
+      "file": "apartments-360--480.glb",
+      "meshes": 14,
+      "sizeKB": 1050.4,
+      "dims": [
+        56,
+        12.63,
+        34
+      ],
+      "minY": -0.18,
+      "name": "Linden Court Apartments",
+      "source": "civic",
+      "url": "/models/blender/locations/apartments-360--480.glb"
+    },
+    {
+      "id": "fac-air-cargo-terminal",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-air-cargo-terminal.glb",
+      "meshes": 78,
+      "sizeKB": 471.3,
+      "dims": [
+        42,
+        8.96,
+        28
+      ],
+      "minY": -0.26,
+      "name": "Airport Cargo Terminal",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-air-cargo-terminal.glb"
+    },
+    {
+      "id": "fac-academic-apartments",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-academic-apartments.glb",
+      "meshes": 2,
+      "sizeKB": 913.7,
+      "dims": [
+        34.01,
+        37.54,
+        28.106
+      ],
+      "minY": 0,
+      "name": "Academic Row Faculty Apartments",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-academic-apartments.glb"
+    },
+    {
+      "id": "fac-ambulance-station",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-ambulance-station.glb",
+      "meshes": 2,
+      "sizeKB": 264.4,
+      "dims": [
+        26.973,
+        8.29,
+        26.725
+      ],
+      "minY": 0,
+      "name": "Rapid Response Ambulance Station",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-ambulance-station.glb"
+    },
+    {
+      "id": "fac-airport-ground-ops",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-airport-ground-ops.glb",
+      "meshes": 74,
+      "sizeKB": 594.4,
+      "dims": [
+        13,
+        11.29,
+        12
+      ],
+      "minY": -0.26,
+      "name": "Airport Ground Operations Center",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-airport-ground-ops.glb"
+    },
+    {
+      "id": "fac-academic-cafe",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-academic-cafe.glb",
+      "meshes": 2,
+      "sizeKB": 337.9,
+      "dims": [
+        21.608,
+        5.04,
+        20.709
+      ],
+      "minY": 0,
+      "name": "Academic Row Cafe & Tea House",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-academic-cafe.glb"
+    },
+    {
+      "id": "fac-airport-terminal-2",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-airport-terminal-2.glb",
+      "meshes": 127,
+      "sizeKB": 705.9,
+      "dims": [
+        54,
+        12.56,
+        37
+      ],
+      "minY": -0.26,
+      "name": "FreeCity International Airport Terminal 2",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-airport-terminal-2.glb"
+    },
+    {
+      "id": "fac-apex-coaching",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-apex-coaching.glb",
+      "meshes": 2,
+      "sizeKB": 318.1,
+      "dims": [
+        35.731,
+        9.848,
+        34.585
+      ],
+      "minY": 0,
+      "name": "Apex Competitive Coaching Centre",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-apex-coaching.glb"
+    },
+    {
+      "id": "fac-apex-electronics",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-apex-electronics.glb",
+      "meshes": 2,
+      "sizeKB": 245.5,
+      "dims": [
+        17.991,
+        5.04,
+        21.415
+      ],
+      "minY": 0,
+      "name": "Apex Electronics Emporium",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-apex-electronics.glb"
+    },
+    {
+      "id": "fac-apex-multispeciality",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-apex-multispeciality.glb",
+      "meshes": 2,
+      "sizeKB": 543.2,
+      "dims": [
+        35.47,
+        21.29,
+        34.473
+      ],
+      "minY": 0,
+      "name": "Apex Multi-Speciality Hospital",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-apex-multispeciality.glb"
+    },
+    {
+      "id": "fac-apex-financial",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-apex-financial.glb",
+      "meshes": 2,
+      "sizeKB": 590.9,
+      "dims": [
+        28.912,
+        27.79,
+        28.507
+      ],
+      "minY": 0,
+      "name": "Apex Financial Holdings",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-apex-financial.glb"
+    },
+    {
+      "id": "fac-apex-training-centre",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-apex-training-centre.glb",
+      "meshes": 2,
+      "sizeKB": 296,
+      "dims": [
+        29.856,
+        10.866,
+        30.527
+      ],
+      "minY": 0,
+      "name": "Apex Skill & Coding Training Centre",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-apex-training-centre.glb"
+    },
+    {
+      "id": "fac-apex-vehicle-showroom",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-apex-vehicle-showroom.glb",
+      "meshes": 2,
+      "sizeKB": 240.2,
+      "dims": [
+        19.526,
+        5.04,
+        23.035
+      ],
+      "minY": 0,
+      "name": "Apex Motors Vehicle Showroom",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-apex-vehicle-showroom.glb"
+    },
+    {
+      "id": "fac-archaeology-center",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-archaeology-center.glb",
+      "meshes": 112,
+      "sizeKB": 1242.8,
+      "dims": [
+        26,
+        8.96,
+        23
+      ],
+      "minY": -0.26,
+      "name": "Old Town Archaeological Discovery Center",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-archaeology-center.glb"
+    },
+    {
+      "id": "fac-atc-tower",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-atc-tower.glb",
+      "meshes": 29,
+      "sizeKB": 436.9,
+      "dims": [
+        13,
+        22.26,
+        13
+      ],
+      "minY": -0.26,
+      "name": "Airport Air Traffic Control Tower",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-atc-tower.glb"
+    },
+    {
+      "id": "fac-aviation-hangar",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-aviation-hangar.glb",
+      "meshes": 76,
+      "sizeKB": 552.5,
+      "dims": [
+        38,
+        8.96,
+        25
+      ],
+      "minY": -0.26,
+      "name": "Aviation Maintenance Hangar",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-aviation-hangar.glb"
+    },
+    {
+      "id": "fac-artisan-clothing",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-artisan-clothing.glb",
+      "meshes": 2,
+      "sizeKB": 257.8,
+      "dims": [
+        23.421,
+        5.04,
+        24.418
+      ],
+      "minY": 0,
+      "name": "Artisan Avenue Clothing Store",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-artisan-clothing.glb"
+    },
+    {
+      "id": "fac-artisan-bistro",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-artisan-bistro.glb",
+      "meshes": 2,
+      "sizeKB": 293,
+      "dims": [
+        18.44,
+        5.04,
+        21.335
+      ],
+      "minY": 0,
+      "name": "Artisan Bistro & Restaurant",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-artisan-bistro.glb"
+    },
+    {
+      "id": "fac-artisan-bakery",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-artisan-bakery.glb",
+      "meshes": 2,
+      "sizeKB": 345.4,
+      "dims": [
+        23.451,
+        5.04,
+        22.829
+      ],
+      "minY": 0,
+      "name": "Artisan Roast Bakery & Patisserie",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-artisan-bakery.glb"
+    },
+    {
+      "id": "fac-bank-atm-hub",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-bank-atm-hub.glb",
+      "meshes": 15,
+      "sizeKB": 274.8,
+      "dims": [
+        4.5,
+        3.65,
+        4.7
+      ],
+      "minY": -0.26,
+      "name": "First Civic 24x7 ATM Center",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-bank-atm-hub.glb"
+    },
+    {
+      "id": "fac-aviation-heritage-gallery",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-aviation-heritage-gallery.glb",
+      "meshes": 112,
+      "sizeKB": 1020.1,
+      "dims": [
+        26,
+        8.96,
+        23
+      ],
+      "minY": -0.26,
+      "name": "City Aviation Heritage Gallery",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-aviation-heritage-gallery.glb"
+    },
+    {
+      "id": "fac-bayview-festival-grounds",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-bayview-festival-grounds.glb",
+      "meshes": 62,
+      "sizeKB": 641.6,
+      "dims": [
+        23,
+        6.26,
+        20
+      ],
+      "minY": -0.26,
+      "name": "Bayview Beachfront Festival Grounds",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-bayview-festival-grounds.glb"
+    },
+    {
+      "id": "fac-bayview-island-resort",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-bayview-island-resort.glb",
+      "meshes": 2,
+      "sizeKB": 290.1,
+      "dims": [
+        18.686,
+        8.907,
+        24.323
+      ],
+      "minY": 0,
+      "name": "Bayview Key Island Resort",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-bayview-island-resort.glb"
+    },
+    {
+      "id": "fac-bayview-amusement-park",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-bayview-amusement-park.glb",
+      "meshes": 2,
+      "sizeKB": 384.8,
+      "dims": [
+        28.5,
+        4.454,
+        25.725
+      ],
+      "minY": 0,
+      "name": "Bayview WonderLand Amusement Park",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-bayview-amusement-park.glb"
+    },
+    {
+      "id": "fac-bayview-island-villa",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-bayview-island-villa.glb",
+      "meshes": 2,
+      "sizeKB": 357.1,
+      "dims": [
+        22.275,
+        8.475,
+        23.211
+      ],
+      "minY": 0,
+      "name": "Bayview Key Emerald Villa",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-bayview-island-villa.glb"
+    },
+    {
+      "id": "fac-bayview-nature-reserve",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-bayview-nature-reserve.glb",
+      "meshes": 67,
+      "sizeKB": 635.7,
+      "dims": [
+        23,
+        5.54,
+        20
+      ],
+      "minY": -0.26,
+      "name": "Bayview Island Nature Reserve",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-bayview-nature-reserve.glb"
+    },
+    {
+      "id": "fac-bella-italia",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-bella-italia.glb",
+      "meshes": 96,
+      "sizeKB": 602.6,
+      "dims": [
+        14,
+        5.66,
+        17.6
+      ],
+      "minY": -0.26,
+      "name": "Bella Italia Trattoria",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-bella-italia.glb"
+    },
+    {
+      "id": "fac-blackstone-roastery",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-blackstone-roastery.glb",
+      "meshes": 92,
+      "sizeKB": 711.6,
+      "dims": [
+        20.4,
+        5.255,
+        14
+      ],
+      "minY": -0.26,
+      "name": "Blackstone Coffee Roastery",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-blackstone-roastery.glb"
+    },
+    {
+      "id": "fac-breakfast-club",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-breakfast-club.glb",
+      "meshes": 97,
+      "sizeKB": 604.3,
+      "dims": [
+        20.4,
+        5.255,
+        16.4
+      ],
+      "minY": -0.26,
+      "name": "The Breakfast Club",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-breakfast-club.glb"
+    },
+    {
+      "id": "fac-boardwalk-grand-hotel",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-boardwalk-grand-hotel.glb",
+      "meshes": 2,
+      "sizeKB": 997.7,
+      "dims": [
+        30.682,
+        47.29,
+        29.899
+      ],
+      "minY": 0,
+      "name": "Boardwalk Oceanfront Grand Hotel",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-boardwalk-grand-hotel.glb"
+    },
+    {
+      "id": "fac-bus-auto-stand",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-bus-auto-stand.glb",
+      "meshes": 40,
+      "sizeKB": 402.8,
+      "dims": [
+        21,
+        4.696,
+        12
+      ],
+      "minY": -0.26,
+      "name": "Central Terminal Auto Stand",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-bus-auto-stand.glb"
+    },
+    {
+      "id": "fac-bus-taxi-stand",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-bus-taxi-stand.glb",
+      "meshes": 40,
+      "sizeKB": 406.4,
+      "dims": [
+        21,
+        4.696,
+        12
+      ],
+      "minY": -0.26,
+      "name": "Central Terminal Taxi Stand",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-bus-taxi-stand.glb"
+    },
+    {
+      "id": "fac-bus-maintenance-depot",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-bus-maintenance-depot.glb",
+      "meshes": 76,
+      "sizeKB": 569.7,
+      "dims": [
+        38,
+        8.96,
+        25
+      ],
+      "minY": -0.26,
+      "name": "Westside Bus Maintenance Depot",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-bus-maintenance-depot.glb"
+    },
+    {
+      "id": "fac-cafe-tea-stall",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-cafe-tea-stall.glb",
+      "meshes": 23,
+      "sizeKB": 308.8,
+      "dims": [
+        5.3,
+        3.65,
+        5.3
+      ],
+      "minY": -0.26,
+      "name": "Harbor Line Tea Stall",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-cafe-tea-stall.glb"
+    },
+    {
+      "id": "fac-bytebite-fastfood",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-bytebite-fastfood.glb",
+      "meshes": 2,
+      "sizeKB": 310.7,
+      "dims": [
+        22.159,
+        5.04,
+        24.285
+      ],
+      "minY": 0,
+      "name": "ByteBite Fast-Food Outlet",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-bytebite-fastfood.glb"
+    },
+    {
+      "id": "fac-cafe-juice-bar",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-cafe-juice-bar.glb",
+      "meshes": 23,
+      "sizeKB": 349.2,
+      "dims": [
+        6.6,
+        3.65,
+        5.3
+      ],
+      "minY": -0.26,
+      "name": "Foundry Tropical Juice Bar",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-cafe-juice-bar.glb"
+    },
+    {
+      "id": "fac-campus-clinic",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-campus-clinic.glb",
+      "meshes": 2,
+      "sizeKB": 264.1,
+      "dims": [
+        26.443,
+        8.29,
+        26.725
+      ],
+      "minY": 0,
+      "name": "Campus Medical & Dental Clinic",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-campus-clinic.glb"
+    },
+    {
+      "id": "fac-campus-gym",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-campus-gym.glb",
+      "meshes": 2,
+      "sizeKB": 315.7,
+      "dims": [
+        37.414,
+        9.875,
+        29.357
+      ],
+      "minY": 0,
+      "name": "Campus Athletics & Gym Pavilion",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-campus-gym.glb"
+    },
+    {
+      "id": "fac-campus-hostel",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-campus-hostel.glb",
+      "meshes": 2,
+      "sizeKB": 733.3,
+      "dims": [
+        32.377,
+        27.79,
+        33.04
+      ],
+      "minY": 0,
+      "name": "Campus Crest Student Hostel",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-campus-hostel.glb"
+    },
+    {
+      "id": "fac-causeway-garden",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-causeway-garden.glb",
+      "meshes": 2,
+      "sizeKB": 326.2,
+      "dims": [
+        28.5,
+        4.611,
+        25.725
+      ],
+      "minY": 0,
+      "name": "Causeway Botanical Garden",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-causeway-garden.glb"
+    },
+    {
+      "id": "fac-careplus-pharmacy",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-careplus-pharmacy.glb",
+      "meshes": 2,
+      "sizeKB": 251.5,
+      "dims": [
+        19.613,
+        5.04,
+        23.594
+      ],
+      "minY": 0,
+      "name": "CarePlus 24x7 Pharmacy",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-careplus-pharmacy.glb"
+    },
+    {
+      "id": "fac-campus-library",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-campus-library.glb",
+      "meshes": 2,
+      "sizeKB": 428.2,
+      "dims": [
+        27.202,
+        14.79,
+        26.243
+      ],
+      "minY": 0,
+      "name": "Campus Press & Reference Library",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-campus-library.glb"
+    },
+    {
+      "id": "fac-causeway-playground",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-causeway-playground.glb",
+      "meshes": 2,
+      "sizeKB": 332.6,
+      "dims": [
+        28.5,
+        4.601,
+        25.725
+      ],
+      "minY": 0,
+      "name": "Causeway Family Playground",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-causeway-playground.glb"
+    },
+    {
+      "id": "fac-central-diagnostic",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-central-diagnostic.glb",
+      "meshes": 2,
+      "sizeKB": 264.9,
+      "dims": [
+        26.927,
+        8.29,
+        26.725
+      ],
+      "minY": 0,
+      "name": "Central Diagnostic Laboratory",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-central-diagnostic.glb"
+    },
+    {
+      "id": "fac-causeway-taxi-stand",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-causeway-taxi-stand.glb",
+      "meshes": 2,
+      "sizeKB": 303.9,
+      "dims": [
+        38.311,
+        8.29,
+        29.725
+      ],
+      "minY": 0,
+      "name": "Causeway Promenade Taxi Stand",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-causeway-taxi-stand.glb"
+    },
+    {
+      "id": "fac-central-market-meat",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-central-market-meat.glb",
+      "meshes": 92,
+      "sizeKB": 792.3,
+      "dims": [
+        20.4,
+        5.255,
+        17.6
+      ],
+      "minY": -0.26,
+      "name": "Central Market Meat & Seafood Shop",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-central-market-meat.glb"
+    },
+    {
+      "id": "fac-central-library",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-central-library.glb",
+      "meshes": 2,
+      "sizeKB": 404.7,
+      "dims": [
+        27.364,
+        14.79,
+        27.834
+      ],
+      "minY": 0,
+      "name": "Central Public Library",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-central-library.glb"
+    },
+    {
+      "id": "fac-central-metro",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-central-metro.glb",
+      "meshes": 2,
+      "sizeKB": 318.4,
+      "dims": [
+        35.654,
+        8.29,
+        29.725
+      ],
+      "minY": 0,
+      "name": "Central Plaza Train Station",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-central-metro.glb"
+    },
+    {
+      "id": "fac-central-playground",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-central-playground.glb",
+      "meshes": 13,
+      "sizeKB": 2241.2,
+      "dims": [
+        32,
+        5.91,
+        32
+      ],
+      "minY": -0.18,
+      "name": "Central Children's Playground",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-central-playground.glb"
+    },
+    {
+      "id": "fac-central-plaza-park",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-central-plaza-park.glb",
+      "meshes": 2,
+      "sizeKB": 347.8,
+      "dims": [
+        28.5,
+        4.494,
+        25.725
+      ],
+      "minY": 0,
+      "name": "Central Plaza Fountain Park",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-central-plaza-park.glb"
+    },
+    {
+      "id": "fac-central-post-office",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-central-post-office.glb",
+      "meshes": 2,
+      "sizeKB": 412.1,
+      "dims": [
+        32.172,
+        14.79,
+        27.218
+      ],
+      "minY": 0,
+      "name": "Central Post & Telegraph Office",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-central-post-office.glb"
+    },
+    {
+      "id": "fac-central-sewage-treatment",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-central-sewage-treatment.glb",
+      "meshes": 63,
+      "sizeKB": 798.8,
+      "dims": [
+        34,
+        4.765,
+        24
+      ],
+      "minY": -0.26,
+      "name": "Central Sewage Treatment Facility",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-central-sewage-treatment.glb"
+    },
+    {
+      "id": "fac-city-dental-hospital",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-city-dental-hospital.glb",
+      "meshes": 2,
+      "sizeKB": 285.5,
+      "dims": [
+        30.976,
+        8.29,
+        26.725
+      ],
+      "minY": 0,
+      "name": "City Dental & Implant Hospital",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-city-dental-hospital.glb"
+    },
+    {
+      "id": "fac-city-reservoir-dam",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-city-reservoir-dam.glb",
+      "meshes": 62,
+      "sizeKB": 432.6,
+      "dims": [
+        34,
+        5.18,
+        24
+      ],
+      "minY": -0.26,
+      "name": "FreeCity Reservoir & Dam",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-city-reservoir-dam.glb"
+    },
+    {
+      "id": "fac-city-history-museum",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-city-history-museum.glb",
+      "meshes": 2,
+      "sizeKB": 465.3,
+      "dims": [
+        31.498,
+        14.8,
+        28.109
+      ],
+      "minY": -0.01,
+      "name": "FreeCity Natural & Urban Museum",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-city-history-museum.glb"
+    },
+    {
+      "id": "fac-civic-disaster-centre",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-civic-disaster-centre.glb",
+      "meshes": 82,
+      "sizeKB": 732.3,
+      "dims": [
+        15,
+        11.29,
+        16.5
+      ],
+      "minY": -0.26,
+      "name": "Palmwood Disaster Management Centre",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-civic-disaster-centre.glb"
+    },
+    {
+      "id": "fac-civic-maintenance-depot",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-civic-maintenance-depot.glb",
+      "meshes": 76,
+      "sizeKB": 511.3,
+      "dims": [
+        42,
+        8.96,
+        22
+      ],
+      "minY": -0.26,
+      "name": "North Civic Maintenance Depot",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-civic-maintenance-depot.glb"
+    },
+    {
+      "id": "fac-coastal-coconut-kitchen",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-coastal-coconut-kitchen.glb",
+      "meshes": 99,
+      "sizeKB": 636,
+      "dims": [
+        14,
+        5.66,
+        16.4
+      ],
+      "minY": -0.26,
+      "name": "Coastal Coconut Kitchen",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-coastal-coconut-kitchen.glb"
+    },
+    {
+      "id": "fac-composting-facility",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-composting-facility.glb",
+      "meshes": 58,
+      "sizeKB": 590.3,
+      "dims": [
+        30,
+        8.96,
+        28
+      ],
+      "minY": -0.26,
+      "name": "Central District Composting Facility",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-composting-facility.glb"
+    },
+    {
+      "id": "fac-coastview-spa",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-coastview-spa.glb",
+      "meshes": 49,
+      "sizeKB": 511,
+      "dims": [
+        19,
+        5.61,
+        15
+      ],
+      "minY": -0.26,
+      "name": "Serenity Wellness & Ayurveda Spa",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-coastview-spa.glb"
+    },
+    {
+      "id": "fac-creambell-ice-cream",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-creambell-ice-cream.glb",
+      "meshes": 92,
+      "sizeKB": 687.6,
+      "dims": [
+        18.8,
+        5.255,
+        15.2
+      ],
+      "minY": -0.26,
+      "name": "CreamBell Ice Cream Parlour",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-creambell-ice-cream.glb"
+    },
+    {
+      "id": "fac-cultural-heritage-village",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-cultural-heritage-village.glb",
+      "meshes": 24,
+      "sizeKB": 465.5,
+      "dims": [
+        26,
+        5.06,
+        23
+      ],
+      "minY": -0.26,
+      "name": "FreeCity Cultural Heritage Village",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-cultural-heritage-village.glb"
+    },
+    {
+      "id": "fac-cultural-pavilion",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-cultural-pavilion.glb",
+      "meshes": 112,
+      "sizeKB": 1164,
+      "dims": [
+        26,
+        8.96,
+        23
+      ],
+      "minY": -0.26,
+      "name": "FreeCity International Cultural Pavilion",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-cultural-pavilion.glb"
+    },
+    {
+      "id": "fac-cypress-apartments",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-cypress-apartments.glb",
+      "meshes": 2,
+      "sizeKB": 657,
+      "dims": [
+        32.334,
+        24.54,
+        28.873
+      ],
+      "minY": 0,
+      "name": "Cypress Brick Apartments",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-cypress-apartments.glb"
+    },
+    {
+      "id": "fac-cypress-community",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-cypress-community.glb",
+      "meshes": 2,
+      "sizeKB": 410.6,
+      "dims": [
+        30.817,
+        14.79,
+        26.582
+      ],
+      "minY": 0,
+      "name": "Cypress Community Centre",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-cypress-community.glb"
+    },
+    {
+      "id": "fac-cypress-furniture",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-cypress-furniture.glb",
+      "meshes": 2,
+      "sizeKB": 245.7,
+      "dims": [
+        17.329,
+        5.04,
+        25.005
+      ],
+      "minY": 0,
+      "name": "Cypress Home Furniture Store",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-cypress-furniture.glb"
+    },
+    {
+      "id": "fac-cypress-govt-office",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-cypress-govt-office.glb",
+      "meshes": 2,
+      "sizeKB": 445.4,
+      "dims": [
+        31.219,
+        14.79,
+        28.863
+      ],
+      "minY": 0,
+      "name": "Cypress Grove Government Office",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-cypress-govt-office.glb"
+    },
+    {
+      "id": "fac-cypress-house-2",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-cypress-house-2.glb",
+      "meshes": 2,
+      "sizeKB": 308.8,
+      "dims": [
+        21.812,
+        5.293,
+        23.175
+      ],
+      "minY": 0,
+      "name": "Cypress Street Residence 16",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-cypress-house-2.glb"
+    },
+    {
+      "id": "fac-cypress-house-1",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-cypress-house-1.glb",
+      "meshes": 2,
+      "sizeKB": 340.2,
+      "dims": [
+        19.155,
+        8.941,
+        22.829
+      ],
+      "minY": 0,
+      "name": "Cypress Street Residence 14",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-cypress-house-1.glb"
+    },
+    {
+      "id": "fac-cypress-reading-hall",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-cypress-reading-hall.glb",
+      "meshes": 2,
+      "sizeKB": 341.5,
+      "dims": [
+        27.951,
+        8.29,
+        29.513
+      ],
+      "minY": 0,
+      "name": "Cypress Corner Reading Archive",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-cypress-reading-hall.glb"
+    },
+    {
+      "id": "fac-cypress-villa-1",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-cypress-villa-1.glb",
+      "meshes": 2,
+      "sizeKB": 348.6,
+      "dims": [
+        21.603,
+        9.047,
+        24.928
+      ],
+      "minY": 0,
+      "name": "Cypress Grove Villa 1",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-cypress-villa-1.glb"
+    },
+    {
+      "id": "fac-cypress-villa-2",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-cypress-villa-2.glb",
+      "meshes": 2,
+      "sizeKB": 356.5,
+      "dims": [
+        22.125,
+        9.045,
+        24.073
+      ],
+      "minY": 0,
+      "name": "Cypress Grove Villa 2",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-cypress-villa-2.glb"
+    },
+    {
+      "id": "fac-desalination-plant",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-desalination-plant.glb",
+      "meshes": 63,
+      "sizeKB": 759.3,
+      "dims": [
+        34,
+        4.765,
+        24
+      ],
+      "minY": -0.26,
+      "name": "East Harbor Desalination Plant",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-desalination-plant.glb"
+    },
+    {
+      "id": "fac-drainage-pump-house",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-drainage-pump-house.glb",
+      "meshes": 63,
+      "sizeKB": 835.7,
+      "dims": [
+        34,
+        4.765,
+        24
+      ],
+      "minY": -0.26,
+      "name": "Central District Drainage Pump House",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-drainage-pump-house.glb"
+    },
+    {
+      "id": "fac-downtown-reserve-bank",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-downtown-reserve-bank.glb",
+      "meshes": 2,
+      "sizeKB": 380,
+      "dims": [
+        29.578,
+        11.55,
+        27.765
+      ],
+      "minY": -0.01,
+      "name": "Downtown Reserve Bank & Vault",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-downtown-reserve-bank.glb"
+    },
+    {
+      "id": "fac-district-court",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-district-court.glb",
+      "meshes": 2,
+      "sizeKB": 409.7,
+      "dims": [
+        28.974,
+        11.55,
+        28.173
+      ],
+      "minY": -0.01,
+      "name": "Sector 01 District Court",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-district-court.glb"
+    },
+    {
+      "id": "fac-driving-test-centre",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-driving-test-centre.glb",
+      "meshes": 75,
+      "sizeKB": 517.9,
+      "dims": [
+        19,
+        7.94,
+        13.5
+      ],
+      "minY": -0.26,
+      "name": "FreeCity Driving Test Centre",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-driving-test-centre.glb"
+    },
+    {
+      "id": "fac-dumpling-house",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-dumpling-house.glb",
+      "meshes": 92,
+      "sizeKB": 571.5,
+      "dims": [
+        18.8,
+        6.46,
+        14
+      ],
+      "minY": -0.26,
+      "name": "The Dumpling House",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-dumpling-house.glb"
+    },
+    {
+      "id": "fac-east-beach-resort",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-east-beach-resort.glb",
+      "meshes": 2,
+      "sizeKB": 297.6,
+      "dims": [
+        19.122,
+        8.939,
+        23.018
+      ],
+      "minY": 0,
+      "name": "East Beach Coastal Resort & Spa",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-east-beach-resort.glb"
+    },
+    {
+      "id": "fac-east-harbor-truck-terminal",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-east-harbor-truck-terminal.glb",
+      "meshes": 60,
+      "sizeKB": 447.8,
+      "dims": [
+        30,
+        8.96,
+        25
+      ],
+      "minY": -0.26,
+      "name": "East Harbor Truck Terminal",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-east-harbor-truck-terminal.glb"
+    },
+    {
+      "id": "fac-east-car-service",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-east-car-service.glb",
+      "meshes": 2,
+      "sizeKB": 181.7,
+      "dims": [
+        26.146,
+        4.82,
+        23.778
+      ],
+      "minY": 0,
+      "name": "East Perimeter Car Service Centre",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-east-car-service.glb"
+    },
+    {
+      "id": "fac-east-engineering-college",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-east-engineering-college.glb",
+      "meshes": 2,
+      "sizeKB": 296,
+      "dims": [
+        29.853,
+        9.641,
+        29.041
+      ],
+      "minY": 0,
+      "name": "East Corridor Engineering College",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-east-engineering-college.glb"
+    },
+    {
+      "id": "fac-east-industrial-estate",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-east-industrial-estate.glb",
+      "meshes": 78,
+      "sizeKB": 540,
+      "dims": [
+        38,
+        8.96,
+        22
+      ],
+      "minY": -0.26,
+      "name": "East Harbor Industrial Estate",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-east-industrial-estate.glb"
+    },
+    {
+      "id": "fac-east-meridian-complex",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-east-meridian-complex.glb",
+      "meshes": 2,
+      "sizeKB": 311.4,
+      "dims": [
+        27.326,
+        8.29,
+        24.087
+      ],
+      "minY": 0,
+      "name": "East Meridian Entertainment Complex",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-east-meridian-complex.glb"
+    },
+    {
+      "id": "fac-east-pier-attraction",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-east-pier-attraction.glb",
+      "meshes": 2,
+      "sizeKB": 345.2,
+      "dims": [
+        27.492,
+        8.3,
+        28.763
+      ],
+      "minY": -0.01,
+      "name": "Boardwalk Coastal Aquarium & Tower",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-east-pier-attraction.glb"
+    },
+    {
+      "id": "fac-east-substation",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-east-substation.glb",
+      "meshes": 2,
+      "sizeKB": 180.4,
+      "dims": [
+        25.5,
+        7,
+        22.778
+      ],
+      "minY": 0,
+      "name": "Eastside Electricity Substation",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-east-substation.glb"
+    },
+    {
+      "id": "fac-eastside-metro",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-eastside-metro.glb",
+      "meshes": 2,
+      "sizeKB": 306.9,
+      "dims": [
+        34.077,
+        8.29,
+        29.725
+      ],
+      "minY": 0,
+      "name": "Eastside Tech Train Station",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-eastside-metro.glb"
+    },
+    {
+      "id": "fac-east-pier-villa",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-east-pier-villa.glb",
+      "meshes": 2,
+      "sizeKB": 329.8,
+      "dims": [
+        18.78,
+        8.561,
+        22.792
+      ],
+      "minY": 0,
+      "name": "East Pier Oceanfront Villa",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-east-pier-villa.glb"
+    },
+    {
+      "id": "fac-eclipse-vip-plaza",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-eclipse-vip-plaza.glb",
+      "meshes": 79,
+      "sizeKB": 511.2,
+      "dims": [
+        21,
+        7.94,
+        13.5
+      ],
+      "minY": -0.26,
+      "name": "Eclipse VIP Lounge & Valet",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-eclipse-vip-plaza.glb"
+    },
+    {
+      "id": "fac-express-sandwich-wraps",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-express-sandwich-wraps.glb",
+      "meshes": 92,
+      "sizeKB": 638.6,
+      "dims": [
+        15.6,
+        5.255,
+        14
+      ],
+      "minY": -0.26,
+      "name": "Express Sandwich & Wraps",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-express-sandwich-wraps.glb"
+    },
+    {
+      "id": "fac-expressway-toll-plaza",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-expressway-toll-plaza.glb",
+      "meshes": 50,
+      "sizeKB": 412.5,
+      "dims": [
+        21,
+        4.696,
+        12
+      ],
+      "minY": -0.26,
+      "name": "FreeCity Expressway Toll Plaza",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-expressway-toll-plaza.glb"
+    },
+    {
+      "id": "fac-fire-street-food",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-fire-street-food.glb",
+      "meshes": 90,
+      "sizeKB": 818.7,
+      "dims": [
+        23,
+        6.26,
+        20
+      ],
+      "minY": -0.26,
+      "name": "Harbor Line Street-Food Plaza",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-fire-street-food.glb"
+    },
+    {
+      "id": "fac-freecity-drift-circuit",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-freecity-drift-circuit.glb",
+      "meshes": 48,
+      "sizeKB": 334,
+      "dims": [
+        40,
+        1.7,
+        29
+      ],
+      "minY": -0.26,
+      "name": "FreeCity Drift Raceway",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-freecity-drift-circuit.glb"
+    },
+    {
+      "id": "fac-founders-monument",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-founders-monument.glb",
+      "meshes": 61,
+      "sizeKB": 604.7,
+      "dims": [
+        23,
+        5.69,
+        20
+      ],
+      "minY": -0.26,
+      "name": "City Founders Heritage Monument",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-founders-monument.glb"
+    },
+    {
+      "id": "fac-flood-control-station",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-flood-control-station.glb",
+      "meshes": 63,
+      "sizeKB": 739.4,
+      "dims": [
+        34,
+        4.765,
+        24
+      ],
+      "minY": -0.26,
+      "name": "Eastside Flood Control Station",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-flood-control-station.glb"
+    },
+    {
+      "id": "fac-freecity-intl-airport",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-freecity-intl-airport.glb",
+      "meshes": 127,
+      "sizeKB": 690.2,
+      "dims": [
+        54,
+        12.56,
+        37
+      ],
+      "minY": -0.26,
+      "name": "FreeCity International Mega-Airport",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-freecity-intl-airport.glb"
+    },
+    {
+      "id": "fac-fresh-farm-salad",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-fresh-farm-salad.glb",
+      "meshes": 92,
+      "sizeKB": 637.2,
+      "dims": [
+        20.4,
+        5.255,
+        15.2
+      ],
+      "minY": -0.26,
+      "name": "Fresh Farm Salad Bar",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-fresh-farm-salad.glb"
+    },
+    {
+      "id": "fac-gas-distribution-depot",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-gas-distribution-depot.glb",
+      "meshes": 63,
+      "sizeKB": 738.8,
+      "dims": [
+        34,
+        4.765,
+        24
+      ],
+      "minY": -0.26,
+      "name": "FreeCity Gas Distribution Depot",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-gas-distribution-depot.glb"
+    },
+    {
+      "id": "fac-golden-bay-promenade",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-golden-bay-promenade.glb",
+      "meshes": 67,
+      "sizeKB": 685.4,
+      "dims": [
+        23,
+        5.54,
+        20
+      ],
+      "minY": -0.26,
+      "name": "Golden Bay Coastal Promenade",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-golden-bay-promenade.glb"
+    },
+    {
+      "id": "fac-gis-research-inst",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-gis-research-inst.glb",
+      "meshes": 2,
+      "sizeKB": 631.9,
+      "dims": [
+        30.97,
+        31.04,
+        29.641
+      ],
+      "minY": 0,
+      "name": "Institute of Urban GIS Research",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-gis-research-inst.glb"
+    },
+    {
+      "id": "fac-goldcrest-hotel",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-goldcrest-hotel.glb",
+      "meshes": 2,
+      "sizeKB": 724.5,
+      "dims": [
+        31.336,
+        27.79,
+        27.912
+      ],
+      "minY": 0,
+      "name": "Goldcrest Luxury Hotel",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-goldcrest-hotel.glb"
+    },
+    {
+      "id": "fac-govt-hospital",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-govt-hospital.glb",
+      "meshes": 2,
+      "sizeKB": 530.1,
+      "dims": [
+        35.649,
+        21.29,
+        29.912
+      ],
+      "minY": 0,
+      "name": "FreeCity Government Hospital",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-govt-hospital.glb"
+    },
+    {
+      "id": "fac-grand-meridian-complex",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-grand-meridian-complex.glb",
+      "meshes": 2,
+      "sizeKB": 341.8,
+      "dims": [
+        29.877,
+        8.29,
+        30.152
+      ],
+      "minY": 0,
+      "name": "Grand Meridian Shopping Complex",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-grand-meridian-complex.glb"
+    },
+    {
+      "id": "fac-grand-sculpture-park",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-grand-sculpture-park.glb",
+      "meshes": 70,
+      "sizeKB": 617.4,
+      "dims": [
+        23,
+        5.69,
+        20
+      ],
+      "minY": -0.26,
+      "name": "FreeCity Grand Sculpture Park",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-grand-sculpture-park.glb"
+    },
+    {
+      "id": "fac-grand-meridian-dining",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-grand-meridian-dining.glb",
+      "meshes": 92,
+      "sizeKB": 651.1,
+      "dims": [
+        14,
+        5.255,
+        16.4
+      ],
+      "minY": -0.26,
+      "name": "The Grand Meridian Fine Dining",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-grand-meridian-dining.glb"
+    },
+    {
+      "id": "fac-greenfork-vegetarian",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-greenfork-vegetarian.glb",
+      "meshes": 92,
+      "sizeKB": 690.3,
+      "dims": [
+        17.2,
+        5.255,
+        16.4
+      ],
+      "minY": -0.26,
+      "name": "GreenFork Vegetarian Kitchen",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-greenfork-vegetarian.glb"
+    },
+    {
+      "id": "fac-grocery-atm",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-grocery-atm.glb",
+      "meshes": 15,
+      "sizeKB": 266.7,
+      "dims": [
+        4.5,
+        3.65,
+        4.7
+      ],
+      "minY": -0.26,
+      "name": "City Grocery 24x7 ATM Kiosk",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-grocery-atm.glb"
+    },
+    {
+      "id": "fac-grid-control-center",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-grid-control-center.glb",
+      "meshes": 63,
+      "sizeKB": 602.2,
+      "dims": [
+        17,
+        7.94,
+        16.5
+      ],
+      "minY": -0.26,
+      "name": "Northside Electricity Grid Control Center",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-grid-control-center.glb"
+    },
+    {
+      "id": "fac-grocery-tea-stall",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-grocery-tea-stall.glb",
+      "meshes": 23,
+      "sizeKB": 418.8,
+      "dims": [
+        6.6,
+        3.65,
+        5.3
+      ],
+      "minY": -0.26,
+      "name": "Midtown Corner Chai & Tea Stall",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-grocery-tea-stall.glb"
+    },
+    {
+      "id": "fac-harbor-car-showroom",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-harbor-car-showroom.glb",
+      "meshes": 45,
+      "sizeKB": 474.6,
+      "dims": [
+        13,
+        4.59,
+        13.85
+      ],
+      "minY": -0.26,
+      "name": "Meridian Motors Car Showroom",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-harbor-car-showroom.glb"
+    },
+    {
+      "id": "fac-harbor-event-venue",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-harbor-event-venue.glb",
+      "meshes": 2,
+      "sizeKB": 314.1,
+      "dims": [
+        37.376,
+        10.79,
+        28.267
+      ],
+      "minY": 0,
+      "name": "Harborfront Gala Event Venue",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-harbor-event-venue.glb"
+    },
+    {
+      "id": "fac-harbor-factory",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-harbor-factory.glb",
+      "meshes": 2,
+      "sizeKB": 218.5,
+      "dims": [
+        25.5,
+        7.5,
+        22.778
+      ],
+      "minY": 0,
+      "name": "Harbor Heavy Manufacturing Factory",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-harbor-factory.glb"
+    },
+    {
+      "id": "fac-harbor-fish-chips",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-harbor-fish-chips.glb",
+      "meshes": 99,
+      "sizeKB": 615.4,
+      "dims": [
+        18.8,
+        5.66,
+        16.4
+      ],
+      "minY": -0.26,
+      "name": "Harbor Fish & Chips",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-harbor-fish-chips.glb"
+    },
+    {
+      "id": "fac-harbor-floating-restaurant",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-harbor-floating-restaurant.glb",
+      "meshes": 97,
+      "sizeKB": 729.7,
+      "dims": [
+        18.8,
+        5.62,
+        16.4
+      ],
+      "minY": -0.625,
+      "name": "Harbor Floating Restaurant",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-harbor-floating-restaurant.glb"
+    },
+    {
+      "id": "fac-harbor-lodge",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-harbor-lodge.glb",
+      "meshes": 76,
+      "sizeKB": 581.7,
+      "dims": [
+        21,
+        8.96,
+        16.5
+      ],
+      "minY": -0.26,
+      "name": "Harbor Breeze Travellers Lodge",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-harbor-lodge.glb"
+    },
+    {
+      "id": "fac-harbor-warehouse",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-harbor-warehouse.glb",
+      "meshes": 69,
+      "sizeKB": 625.9,
+      "dims": [
+        34,
+        8.96,
+        28
+      ],
+      "minY": -0.26,
+      "name": "Harbor Logistics Warehouse Terminal",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-harbor-warehouse.glb"
+    },
+    {
+      "id": "fac-heritage-quarter",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-heritage-quarter.glb",
+      "meshes": 24,
+      "sizeKB": 433.9,
+      "dims": [
+        26,
+        5.06,
+        23
+      ],
+      "minY": -0.26,
+      "name": "Old Meridian Heritage Quarter",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-heritage-quarter.glb"
+    },
+    {
+      "id": "fac-highway-rest-plaza",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-highway-rest-plaza.glb",
+      "meshes": 82,
+      "sizeKB": 572.5,
+      "dims": [
+        15,
+        11.29,
+        16.5
+      ],
+      "minY": -0.26,
+      "name": "Highway Rest & Travel Plaza",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-highway-rest-plaza.glb"
+    },
+    {
+      "id": "fac-hive-coworking",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-hive-coworking.glb",
+      "meshes": 2,
+      "sizeKB": 643.4,
+      "dims": [
+        27.27,
+        37.54,
+        29.354
+      ],
+      "minY": 0,
+      "name": "The Hive Coworking Hub",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-hive-coworking.glb"
+    },
+    {
+      "id": "fac-horizon-multiplex",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-horizon-multiplex.glb",
+      "meshes": 2,
+      "sizeKB": 326.3,
+      "dims": [
+        33.411,
+        9.682,
+        27.832
+      ],
+      "minY": 0,
+      "name": "Horizon Multiplex Cinema",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-horizon-multiplex.glb"
+    },
+    {
+      "id": "fac-hospital-juice-shop",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-hospital-juice-shop.glb",
+      "meshes": 23,
+      "sizeKB": 407.4,
+      "dims": [
+        5.95,
+        3.65,
+        5.3
+      ],
+      "minY": -0.26,
+      "name": "FreshPress Citrus Juice Shop",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-hospital-juice-shop.glb"
+    },
+    {
+      "id": "fac-hospital-pharmacy-kiosk",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-hospital-pharmacy-kiosk.glb",
+      "meshes": 52,
+      "sizeKB": 507.9,
+      "dims": [
+        19,
+        4.59,
+        13.5
+      ],
+      "minY": -0.26,
+      "name": "Northgate Medical Pharmacy",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-hospital-pharmacy-kiosk.glb"
+    },
+    {
+      "id": "fac-hwy1-car-wash",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-hwy1-car-wash.glb",
+      "meshes": 76,
+      "sizeKB": 503.8,
+      "dims": [
+        42,
+        8.96,
+        22
+      ],
+      "minY": -0.26,
+      "name": "HydroJet Automatic Car Wash",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-hwy1-car-wash.glb"
+    },
+    {
+      "id": "fac-hwy1-bike-showroom",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-hwy1-bike-showroom.glb",
+      "meshes": 53,
+      "sizeKB": 494.4,
+      "dims": [
+        21,
+        4.59,
+        12.35
+      ],
+      "minY": -0.26,
+      "name": "Apex Moto & Superbike Showroom",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-hwy1-bike-showroom.glb"
+    },
+    {
+      "id": "fac-innovation-ev-hub",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-innovation-ev-hub.glb",
+      "meshes": 2,
+      "sizeKB": 170.1,
+      "dims": [
+        24.206,
+        4.82,
+        23.778
+      ],
+      "minY": 0,
+      "name": "Innovation Way EV Supercharging Hub",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-innovation-ev-hub.glb"
+    },
+    {
+      "id": "fac-imperial-buffet-house",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-imperial-buffet-house.glb",
+      "meshes": 92,
+      "sizeKB": 627.2,
+      "dims": [
+        18.8,
+        5.255,
+        15.2
+      ],
+      "minY": -0.26,
+      "name": "The Imperial Buffet House",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-imperial-buffet-house.glb"
+    },
+    {
+      "id": "fac-innovation-pg",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-innovation-pg.glb",
+      "meshes": 2,
+      "sizeKB": 762.8,
+      "dims": [
+        30.856,
+        34.29,
+        28.61
+      ],
+      "minY": 0,
+      "name": "Innovation PG Accommodation",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-innovation-pg.glb"
+    },
+    {
+      "id": "fac-inspection-centre",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-inspection-centre.glb",
+      "meshes": 76,
+      "sizeKB": 549.9,
+      "dims": [
+        38,
+        8.96,
+        22
+      ],
+      "minY": -0.26,
+      "name": "Central Vehicle Inspection Centre",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-inspection-centre.glb"
+    },
+    {
+      "id": "fac-interstate-bus-complex",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-interstate-bus-complex.glb",
+      "meshes": 40,
+      "sizeKB": 458.6,
+      "dims": [
+        21,
+        4.696,
+        12
+      ],
+      "minY": -0.26,
+      "name": "Meridian Interstate Bus Complex",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-interstate-bus-complex.glb"
+    },
+    {
+      "id": "fac-international-art-gallery",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-international-art-gallery.glb",
+      "meshes": 112,
+      "sizeKB": 1029.4,
+      "dims": [
+        26,
+        8.96,
+        23
+      ],
+      "minY": -0.26,
+      "name": "FreeCity International Art Gallery",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-international-art-gallery.glb"
+    },
+    {
+      "id": "fac-intl-ferry-terminal",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-intl-ferry-terminal.glb",
+      "meshes": 40,
+      "sizeKB": 502.5,
+      "dims": [
+        30,
+        1.585,
+        24
+      ],
+      "minY": -0.26,
+      "name": "FreeCity International Ferry Terminal",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-intl-ferry-terminal.glb"
+    },
+    {
+      "id": "fac-juice-factory",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-juice-factory.glb",
+      "meshes": 92,
+      "sizeKB": 527.6,
+      "dims": [
+        17.2,
+        5.255,
+        15.2
+      ],
+      "minY": -0.26,
+      "name": "The Juice Factory",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-juice-factory.glb"
+    },
+    {
+      "id": "fac-lakeside-barbecue",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-lakeside-barbecue.glb",
+      "meshes": 90,
+      "sizeKB": 833.5,
+      "dims": [
+        23,
+        6.26,
+        20
+      ],
+      "minY": -0.26,
+      "name": "Lakeside Barbecue Garden",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-lakeside-barbecue.glb"
+    },
+    {
+      "id": "fac-mall-atm",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-mall-atm.glb",
+      "meshes": 15,
+      "sizeKB": 286,
+      "dims": [
+        4.5,
+        3.65,
+        4.7
+      ],
+      "minY": -0.26,
+      "name": "Riverside Mall ATM Booth",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-mall-atm.glb"
+    },
+    {
+      "id": "fac-luxury-car-rental",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-luxury-car-rental.glb",
+      "meshes": 80,
+      "sizeKB": 503.7,
+      "dims": [
+        21,
+        7.94,
+        13.85
+      ],
+      "minY": -0.26,
+      "name": "Meridian Luxury Car Rental",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-luxury-car-rental.glb"
+    },
+    {
+      "id": "fac-madras-heritage-meals",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-madras-heritage-meals.glb",
+      "meshes": 92,
+      "sizeKB": 633.8,
+      "dims": [
+        14,
+        5.66,
+        14
+      ],
+      "minY": -0.26,
+      "name": "Madras Heritage Meals",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-madras-heritage-meals.glb"
+    },
+    {
+      "id": "fac-mall-street-food",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-mall-street-food.glb",
+      "meshes": 23,
+      "sizeKB": 414.5,
+      "dims": [
+        6.6,
+        3.65,
+        5.3
+      ],
+      "minY": -0.26,
+      "name": "Riverside Chaat & Grill Cart",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-mall-street-food.glb"
+    },
+    {
+      "id": "fac-maple-pet-shop",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-maple-pet-shop.glb",
+      "meshes": 44,
+      "sizeKB": 403,
+      "dims": [
+        13,
+        4.59,
+        16.5
+      ],
+      "minY": -0.26,
+      "name": "Paws & Claws Pet Shop",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-maple-pet-shop.glb"
+    },
+    {
+      "id": "fac-maple-preschool",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-maple-preschool.glb",
+      "meshes": 103,
+      "sizeKB": 694.3,
+      "dims": [
+        21,
+        12.31,
+        15
+      ],
+      "minY": -0.26,
+      "name": "Little Oaks Preschool & Montessori",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-maple-preschool.glb"
+    },
+    {
+      "id": "fac-marine-observatory",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-marine-observatory.glb",
+      "meshes": 29,
+      "sizeKB": 626,
+      "dims": [
+        13,
+        22.26,
+        13
+      ],
+      "minY": -0.26,
+      "name": "Oceanfront Marine Research Observatory",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-marine-observatory.glb"
+    },
+    {
+      "id": "fac-marina-convention",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-marina-convention.glb",
+      "meshes": 2,
+      "sizeKB": 295.2,
+      "dims": [
+        32.864,
+        10.531,
+        29.139
+      ],
+      "minY": 0,
+      "name": "Marina Convention & Expo Centre",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-marina-convention.glb"
+    },
+    {
+      "id": "fac-maritime-history-museum",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-maritime-history-museum.glb",
+      "meshes": 112,
+      "sizeKB": 1023.5,
+      "dims": [
+        26,
+        8.96,
+        23
+      ],
+      "minY": -0.26,
+      "name": "FreeCity Maritime History Museum",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-maritime-history-museum.glb"
+    },
+    {
+      "id": "fac-marquee-bakery",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-marquee-bakery.glb",
+      "meshes": 2,
+      "sizeKB": 346.2,
+      "dims": [
+        22.919,
+        5.04,
+        25.333
+      ],
+      "minY": 0,
+      "name": "Marquee Bakery & Gelato",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-marquee-bakery.glb"
+    },
+    {
+      "id": "fac-marquee-food-court",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-marquee-food-court.glb",
+      "meshes": 2,
+      "sizeKB": 300.8,
+      "dims": [
+        20.811,
+        5.04,
+        23.299
+      ],
+      "minY": 0,
+      "name": "Marquee Plaza Food Court",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-marquee-food-court.glb"
+    },
+    {
+      "id": "fac-marquee-multiplex",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-marquee-multiplex.glb",
+      "meshes": 2,
+      "sizeKB": 328.8,
+      "dims": [
+        35.14,
+        10.616,
+        30.357
+      ],
+      "minY": 0,
+      "name": "Marquee Multiplex Theatre",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-marquee-multiplex.glb"
+    },
+    {
+      "id": "fac-marquee-parking",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-marquee-parking.glb",
+      "meshes": 2,
+      "sizeKB": 203.1,
+      "dims": [
+        24.581,
+        12.7,
+        23.778
+      ],
+      "minY": 0,
+      "name": "Marquee Public Parking Building",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-marquee-parking.glb"
+    },
+    {
+      "id": "fac-memorial-reflection-garden",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-memorial-reflection-garden.glb",
+      "meshes": 70,
+      "sizeKB": 726.3,
+      "dims": [
+        23,
+        5.69,
+        20
+      ],
+      "minY": -0.26,
+      "name": "FreeCity Memorial & Reflection Garden",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-memorial-reflection-garden.glb"
+    },
+    {
+      "id": "fac-marquee-pg",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-marquee-pg.glb",
+      "meshes": 2,
+      "sizeKB": 693.3,
+      "dims": [
+        26.607,
+        34.29,
+        32.873
+      ],
+      "minY": 0,
+      "name": "Marquee Co-Living PG",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-marquee-pg.glb"
+    },
+    {
+      "id": "fac-meridian-blood-bank",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-meridian-blood-bank.glb",
+      "meshes": 63,
+      "sizeKB": 553.5,
+      "dims": [
+        17,
+        7.94,
+        12
+      ],
+      "minY": -0.26,
+      "name": "Northside Red Cross Blood Bank",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-meridian-blood-bank.glb"
+    },
+    {
+      "id": "fac-meridian-arts-college",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-meridian-arts-college.glb",
+      "meshes": 2,
+      "sizeKB": 282,
+      "dims": [
+        28.968,
+        9.133,
+        32.509
+      ],
+      "minY": 0,
+      "name": "Meridian Arts & Science College",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-meridian-arts-college.glb"
+    },
+    {
+      "id": "fac-meridian-clock-tower",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-meridian-clock-tower.glb",
+      "meshes": 20,
+      "sizeKB": 381.9,
+      "dims": [
+        13,
+        18.06,
+        13
+      ],
+      "minY": -0.26,
+      "name": "Meridian Historical Clock Tower",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-meridian-clock-tower.glb"
+    },
+    {
+      "id": "fac-meridian-corporate",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-meridian-corporate.glb",
+      "meshes": 2,
+      "sizeKB": 684.4,
+      "dims": [
+        32.297,
+        31.04,
+        29.28
+      ],
+      "minY": 0,
+      "name": "Meridian Corporate Plaza",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-meridian-corporate.glb"
+    },
+    {
+      "id": "fac-meridian-emergency",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-meridian-emergency.glb",
+      "meshes": 2,
+      "sizeKB": 283.3,
+      "dims": [
+        29.524,
+        8.29,
+        26.725
+      ],
+      "minY": 0,
+      "name": "Meridian Emergency Care Centre",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-meridian-emergency.glb"
+    },
+    {
+      "id": "fac-meridian-departmental",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-meridian-departmental.glb",
+      "meshes": 2,
+      "sizeKB": 245.7,
+      "dims": [
+        17.379,
+        5.04,
+        25.048
+      ],
+      "minY": 0,
+      "name": "Meridian Departmental Store",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-meridian-departmental.glb"
+    },
+    {
+      "id": "fac-meridian-rail-junction",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-meridian-rail-junction.glb",
+      "meshes": 141,
+      "sizeKB": 1126.7,
+      "dims": [
+        46,
+        5.31,
+        19
+      ],
+      "minY": -0.26,
+      "name": "Meridian Central Railway Junction",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-meridian-rail-junction.glb"
+    },
+    {
+      "id": "fac-meridian-gym",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-meridian-gym.glb",
+      "meshes": 2,
+      "sizeKB": 308.3,
+      "dims": [
+        35.91,
+        10.919,
+        33.184
+      ],
+      "minY": 0,
+      "name": "Meridian Fitness & Gym Club",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-meridian-gym.glb"
+    },
+    {
+      "id": "fac-meridian-solar-farm",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-meridian-solar-farm.glb",
+      "meshes": 66,
+      "sizeKB": 492.7,
+      "dims": [
+        34,
+        2.451,
+        24
+      ],
+      "minY": -0.26,
+      "name": "Meridian Solar Energy Farm",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-meridian-solar-farm.glb"
+    },
+    {
+      "id": "fac-metro-ops-depot",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-metro-ops-depot.glb",
+      "meshes": 67,
+      "sizeKB": 538.5,
+      "dims": [
+        34,
+        8.96,
+        22
+      ],
+      "minY": -0.26,
+      "name": "Central Train Operations Depot",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-metro-ops-depot.glb"
+    },
+    {
+      "id": "fac-metro-interchange",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-metro-interchange.glb",
+      "meshes": 104,
+      "sizeKB": 925.7,
+      "dims": [
+        30,
+        5.31,
+        19
+      ],
+      "minY": -0.26,
+      "name": "FreeCity Train Interchange",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-metro-interchange.glb"
+    },
+    {
+      "id": "fac-midnight-biryani",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-midnight-biryani.glb",
+      "meshes": 92,
+      "sizeKB": 613.4,
+      "dims": [
+        15.6,
+        5.66,
+        17.6
+      ],
+      "minY": -0.26,
+      "name": "Midnight Biryani Express",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-midnight-biryani.glb"
+    },
+    {
+      "id": "fac-midtown-botanical-garden",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-midtown-botanical-garden.glb",
+      "meshes": 2,
+      "sizeKB": 347.8,
+      "dims": [
+        28.5,
+        4.522,
+        25.725
+      ],
+      "minY": 0,
+      "name": "Midtown Botanical Pond Garden",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-midtown-botanical-garden.glb"
+    },
+    {
+      "id": "fac-midtown-creator-cowork",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-midtown-creator-cowork.glb",
+      "meshes": 2,
+      "sizeKB": 748.4,
+      "dims": [
+        30.629,
+        40.79,
+        28.391
+      ],
+      "minY": 0,
+      "name": "Westside Creator Coworking Studio",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-midtown-creator-cowork.glb"
+    },
+    {
+      "id": "fac-midtown-cultural-hall",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-midtown-cultural-hall.glb",
+      "meshes": 2,
+      "sizeKB": 270.6,
+      "dims": [
+        28.952,
+        10.074,
+        34.855
+      ],
+      "minY": 0,
+      "name": "Midtown Public Cultural Hall",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-midtown-cultural-hall.glb"
+    },
+    {
+      "id": "fac-midtown-family-clinic",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-midtown-family-clinic.glb",
+      "meshes": 2,
+      "sizeKB": 266.6,
+      "dims": [
+        28.414,
+        8.29,
+        26.725
+      ],
+      "minY": 0,
+      "name": "Midtown Family Wellness Clinic",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-midtown-family-clinic.glb"
+    },
+    {
+      "id": "fac-midtown-govt-service",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-midtown-govt-service.glb",
+      "meshes": 2,
+      "sizeKB": 378.3,
+      "dims": [
+        32.597,
+        11.54,
+        26.157
+      ],
+      "minY": 0,
+      "name": "Midtown Citizen Service Centre",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-midtown-govt-service.glb"
+    },
+    {
+      "id": "fac-midtown-digital-library",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-midtown-digital-library.glb",
+      "meshes": 2,
+      "sizeKB": 401.5,
+      "dims": [
+        30.07,
+        11.54,
+        25.84
+      ],
+      "minY": 0,
+      "name": "West Midtown Public Reading Library",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-midtown-digital-library.glb"
+    },
+    {
+      "id": "fac-midtown-intl-school",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-midtown-intl-school.glb",
+      "meshes": 2,
+      "sizeKB": 309.9,
+      "dims": [
+        34.803,
+        10.322,
+        31.59
+      ],
+      "minY": 0,
+      "name": "Midtown International School",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-midtown-intl-school.glb"
+    },
+    {
+      "id": "fac-midtown-local-market",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-midtown-local-market.glb",
+      "meshes": 2,
+      "sizeKB": 256.6,
+      "dims": [
+        17.431,
+        5.04,
+        23.569
+      ],
+      "minY": 0,
+      "name": "Midtown Open Local Market",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-midtown-local-market.glb"
+    },
+    {
+      "id": "fac-midtown-showroom",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-midtown-showroom.glb",
+      "meshes": 2,
+      "sizeKB": 241.1,
+      "dims": [
+        19.282,
+        5.04,
+        22.046
+      ],
+      "minY": 0,
+      "name": "Midtown Design & Living Showroom",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-midtown-showroom.glb"
+    },
+    {
+      "id": "fac-mumbai-street-food",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-mumbai-street-food.glb",
+      "meshes": 90,
+      "sizeKB": 802,
+      "dims": [
+        23,
+        6.26,
+        20
+      ],
+      "minY": -0.26,
+      "name": "Mumbai Street Food Junction",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-mumbai-street-food.glb"
+    },
+    {
+      "id": "fac-motorcycle-rental",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-motorcycle-rental.glb",
+      "meshes": 60,
+      "sizeKB": 490.2,
+      "dims": [
+        13,
+        7.94,
+        15.35
+      ],
+      "minY": -0.26,
+      "name": "Central Motorcycle Rental Hub",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-motorcycle-rental.glb"
+    },
+    {
+      "id": "fac-midtown-society",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-midtown-society.glb",
+      "meshes": 2,
+      "sizeKB": 974.4,
+      "dims": [
+        33.05,
+        40.79,
+        29.454
+      ],
+      "minY": 0,
+      "name": "Midtown Cooperative Housing Society",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-midtown-society.glb"
+    },
+    {
+      "id": "fac-municipal-data-center",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-municipal-data-center.glb",
+      "meshes": 82,
+      "sizeKB": 679.2,
+      "dims": [
+        15,
+        11.29,
+        15
+      ],
+      "minY": -0.26,
+      "name": "Central Municipal Data & Network Center",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-municipal-data-center.glb"
+    },
+    {
+      "id": "fac-neon-arcade",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-neon-arcade.glb",
+      "meshes": 2,
+      "sizeKB": 352.2,
+      "dims": [
+        34.1,
+        8.29,
+        24.769
+      ],
+      "minY": 0,
+      "name": "Neon Arcade Gaming Lounge",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-neon-arcade.glb"
+    },
+    {
+      "id": "fac-municipal-corp",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-municipal-corp.glb",
+      "meshes": 2,
+      "sizeKB": 354.5,
+      "dims": [
+        29.058,
+        8.29,
+        27.088
+      ],
+      "minY": 0,
+      "name": "FreeCity Municipal Corporation",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-municipal-corp.glb"
+    },
+    {
+      "id": "fac-neon-street-food-market",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-neon-street-food-market.glb",
+      "meshes": 90,
+      "sizeKB": 748.4,
+      "dims": [
+        23,
+        6.26,
+        20
+      ],
+      "minY": -0.26,
+      "name": "Neon Street Food Market",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-neon-street-food-market.glb"
+    },
+    {
+      "id": "fac-neon-shopping-mall",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-neon-shopping-mall.glb",
+      "meshes": 2,
+      "sizeKB": 331.5,
+      "dims": [
+        28.081,
+        8.29,
+        26.651
+      ],
+      "minY": 0,
+      "name": "Neon Mile Shopping Mall",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-neon-shopping-mall.glb"
+    },
+    {
+      "id": "fac-north-car-service",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-north-car-service.glb",
+      "meshes": 2,
+      "sizeKB": 184.2,
+      "dims": [
+        28.354,
+        4.82,
+        23.778
+      ],
+      "minY": 0,
+      "name": "Foundry Fleet Car & Truck Service",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-north-car-service.glb"
+    },
+    {
+      "id": "fac-oakwood-laundry",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-oakwood-laundry.glb",
+      "meshes": 44,
+      "sizeKB": 435.4,
+      "dims": [
+        15,
+        4.59,
+        12
+      ],
+      "minY": -0.26,
+      "name": "Sparkle Dryclean & Laundry",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-oakwood-laundry.glb"
+    },
+    {
+      "id": "fac-north-petrol-pump",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-north-petrol-pump.glb",
+      "meshes": 2,
+      "sizeKB": 173.2,
+      "dims": [
+        26.978,
+        4.82,
+        23.778
+      ],
+      "minY": 0,
+      "name": "North Freight Highway Petrol Pump",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-north-petrol-pump.glb"
+    },
+    {
+      "id": "fac-north-courier-office",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-north-courier-office.glb",
+      "meshes": 75,
+      "sizeKB": 568.6,
+      "dims": [
+        19,
+        7.94,
+        13.5
+      ],
+      "minY": -0.26,
+      "name": "BlueDart Express Courier Office",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-north-courier-office.glb"
+    },
+    {
+      "id": "fac-oakwood-salon",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-oakwood-salon.glb",
+      "meshes": 44,
+      "sizeKB": 491.5,
+      "dims": [
+        17,
+        4.59,
+        13.5
+      ],
+      "minY": -0.26,
+      "name": "Studio Luxe Hair & Beauty Salon",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-oakwood-salon.glb"
+    },
+    {
+      "id": "fac-ocean-drive-resort",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-ocean-drive-resort.glb",
+      "meshes": 2,
+      "sizeKB": 328.8,
+      "dims": [
+        19.275,
+        8.681,
+        23.104
+      ],
+      "minY": 0,
+      "name": "Ocean Drive Luxury Beach Resort",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-ocean-drive-resort.glb"
+    },
+    {
+      "id": "fac-ocean-pearl-seafood",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-ocean-pearl-seafood.glb",
+      "meshes": 99,
+      "sizeKB": 709.7,
+      "dims": [
+        17.2,
+        5.66,
+        15.2
+      ],
+      "minY": -0.26,
+      "name": "Ocean Pearl Seafood House",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-ocean-pearl-seafood.glb"
+    },
+    {
+      "id": "fac-oceanfront-ev",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-oceanfront-ev.glb",
+      "meshes": 2,
+      "sizeKB": 174.8,
+      "dims": [
+        28.059,
+        4.82,
+        23.778
+      ],
+      "minY": 0,
+      "name": "Oceanfront EV & Fuel Plaza",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-oceanfront-ev.glb"
+    },
+    {
+      "id": "fac-ocean-sunset-viewpoint",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-ocean-sunset-viewpoint.glb",
+      "meshes": 2,
+      "sizeKB": 326.2,
+      "dims": [
+        28.5,
+        4.586,
+        25.725
+      ],
+      "minY": 0,
+      "name": "Bayview Sunset Lookout Point",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-ocean-sunset-viewpoint.glb"
+    },
+    {
+      "id": "fac-oceanfront-metro",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-oceanfront-metro.glb",
+      "meshes": 2,
+      "sizeKB": 300.9,
+      "dims": [
+        31.937,
+        8.29,
+        29.725
+      ],
+      "minY": 0,
+      "name": "Oceanfront Train Station",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-oceanfront-metro.glb"
+    },
+    {
+      "id": "fac-old-meridian-lighthouse",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-old-meridian-lighthouse.glb",
+      "meshes": 33,
+      "sizeKB": 430.6,
+      "dims": [
+        13,
+        16.335,
+        13
+      ],
+      "minY": -0.26,
+      "name": "Old Meridian Lighthouse",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-old-meridian-lighthouse.glb"
+    },
+    {
+      "id": "fac-old-harbor-fishing-village",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-old-harbor-fishing-village.glb",
+      "meshes": 24,
+      "sizeKB": 386,
+      "dims": [
+        26,
+        5.06,
+        23
+      ],
+      "minY": -0.26,
+      "name": "Old Harbor Fishing Village",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-old-harbor-fishing-village.glb"
+    },
+    {
+      "id": "fac-old-customs-heritage",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-old-customs-heritage.glb",
+      "meshes": 2,
+      "sizeKB": 391.7,
+      "dims": [
+        31.075,
+        8.3,
+        26.024
+      ],
+      "minY": -0.01,
+      "name": "Old Harbor Customs Heritage Site",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-old-customs-heritage.glb"
+    },
+    {
+      "id": "fac-old-town-sweet-shop",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-old-town-sweet-shop.glb",
+      "meshes": 92,
+      "sizeKB": 541.3,
+      "dims": [
+        17.2,
+        5.66,
+        14
+      ],
+      "minY": -0.26,
+      "name": "Old Town Sweet Shop",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-old-town-sweet-shop.glb"
+    },
+    {
+      "id": "fac-open-city-engineering",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-open-city-engineering.glb",
+      "meshes": 2,
+      "sizeKB": 308.3,
+      "dims": [
+        33.974,
+        10.249,
+        30.077
+      ],
+      "minY": 0,
+      "name": "FreeCity College of Engineering",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-open-city-engineering.glb"
+    },
+    {
+      "id": "fac-palmcrest-gated",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-palmcrest-gated.glb",
+      "meshes": 2,
+      "sizeKB": 978.6,
+      "dims": [
+        31.161,
+        40.79,
+        30.913
+      ],
+      "minY": 0,
+      "name": "Palmcrest Gated Community",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-palmcrest-gated.glb"
+    },
+    {
+      "id": "fac-palmwood-garage",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-palmwood-garage.glb",
+      "meshes": 76,
+      "sizeKB": 544.1,
+      "dims": [
+        38,
+        8.96,
+        28
+      ],
+      "minY": -0.26,
+      "name": "Westside Wrench Auto Garage",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-palmwood-garage.glb"
+    },
+    {
+      "id": "fac-palmwood-guest-house",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-palmwood-guest-house.glb",
+      "meshes": 71,
+      "sizeKB": 531.3,
+      "dims": [
+        13,
+        12.31,
+        12
+      ],
+      "minY": -0.26,
+      "name": "Palmwood Maple Guest House",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-palmwood-guest-house.glb"
+    },
+    {
+      "id": "fac-palmwood-house-1",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-palmwood-house-1.glb",
+      "meshes": 2,
+      "sizeKB": 345.3,
+      "dims": [
+        20.555,
+        8.965,
+        24.864
+      ],
+      "minY": 0,
+      "name": "Palmwood Villa Homestead A",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-palmwood-house-1.glb"
+    },
+    {
+      "id": "fac-palmwood-house-2",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-palmwood-house-2.glb",
+      "meshes": 2,
+      "sizeKB": 317.4,
+      "dims": [
+        21.338,
+        5.697,
+        25.541
+      ],
+      "minY": 0,
+      "name": "Palmwood Villa Homestead B",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-palmwood-house-2.glb"
+    },
+    {
+      "id": "fac-palmwood-house-3",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-palmwood-house-3.glb",
+      "meshes": 2,
+      "sizeKB": 308,
+      "dims": [
+        18.438,
+        5.793,
+        23.686
+      ],
+      "minY": 0,
+      "name": "Palmwood Villa Homestead C",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-palmwood-house-3.glb"
+    },
+    {
+      "id": "fac-palmwood-house-4",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-palmwood-house-4.glb",
+      "meshes": 2,
+      "sizeKB": 341.1,
+      "dims": [
+        20.181,
+        9.319,
+        23.475
+      ],
+      "minY": 0,
+      "name": "Palmwood Villa Homestead D",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-palmwood-house-4.glb"
+    },
+    {
+      "id": "fac-palmwood-pond-park",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-palmwood-pond-park.glb",
+      "meshes": 58,
+      "sizeKB": 562,
+      "dims": [
+        23,
+        5.54,
+        20
+      ],
+      "minY": -0.26,
+      "name": "Palmwood Lakeside Pond Park",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-palmwood-pond-park.glb"
+    },
+    {
+      "id": "fac-palmwood-housing-society",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-palmwood-housing-society.glb",
+      "meshes": 2,
+      "sizeKB": 657.9,
+      "dims": [
+        30.696,
+        27.79,
+        29.53
+      ],
+      "minY": 0,
+      "name": "Palmwood Green Housing Society",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-palmwood-housing-society.glb"
+    },
+    {
+      "id": "fac-palmwood-street",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-palmwood-street.glb",
+      "meshes": 60,
+      "sizeKB": 597.6,
+      "dims": [
+        17,
+        8.96,
+        16.5
+      ],
+      "minY": -0.26,
+      "name": "Palmwood Crest Residential Street",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-palmwood-street.glb"
+    },
+    {
+      "id": "fac-park-public-toilet",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-park-public-toilet.glb",
+      "meshes": 22,
+      "sizeKB": 358.1,
+      "dims": [
+        6.2,
+        3.65,
+        5.83
+      ],
+      "minY": -0.26,
+      "name": "Lakeside Park Public Toilet",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-park-public-toilet.glb"
+    },
+    {
+      "id": "fac-park-tea-stall",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-park-tea-stall.glb",
+      "meshes": 23,
+      "sizeKB": 438,
+      "dims": [
+        5.3,
+        3.65,
+        5.3
+      ],
+      "minY": -0.26,
+      "name": "Lakeside Chai & Snacks Stall",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-park-tea-stall.glb"
+    },
+    {
+      "id": "fac-parking-street-shop",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-parking-street-shop.glb",
+      "meshes": 23,
+      "sizeKB": 415.5,
+      "dims": [
+        6.6,
+        3.65,
+        5.3
+      ],
+      "minY": -0.26,
+      "name": "Market Street Convenience Kiosk",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-parking-street-shop.glb"
+    },
+    {
+      "id": "fac-passport-office",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-passport-office.glb",
+      "meshes": 2,
+      "sizeKB": 420.5,
+      "dims": [
+        33.04,
+        14.79,
+        28.299
+      ],
+      "minY": 0,
+      "name": "Sector 01 Passport Seva Kendra",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-passport-office.glb"
+    },
+    {
+      "id": "fac-plaza-food-court",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-plaza-food-court.glb",
+      "meshes": 2,
+      "sizeKB": 289.2,
+      "dims": [
+        17.97,
+        5.04,
+        20.878
+      ],
+      "minY": 0,
+      "name": "Plaza Grand Food Court",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-plaza-food-court.glb"
+    },
+    {
+      "id": "fac-police-hq",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-police-hq.glb",
+      "meshes": 2,
+      "sizeKB": 353.7,
+      "dims": [
+        28.206,
+        8.29,
+        27.108
+      ],
+      "minY": 0,
+      "name": "FreeCity Police Headquarters",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-police-hq.glb"
+    },
+    {
+      "id": "fac-police-public-toilet",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-police-public-toilet.glb",
+      "meshes": 22,
+      "sizeKB": 301.5,
+      "dims": [
+        6.2,
+        3.65,
+        5.83
+      ],
+      "minY": -0.26,
+      "name": "North Civic Public Toilet",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-police-public-toilet.glb"
+    },
+    {
+      "id": "fac-public-toilet-complex",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-public-toilet-complex.glb",
+      "meshes": 22,
+      "sizeKB": 362.8,
+      "dims": [
+        7.8,
+        3.65,
+        7.03
+      ],
+      "minY": -0.26,
+      "name": "FreeCity Public Toilet Complex",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-public-toilet-complex.glb"
+    },
+    {
+      "id": "fac-police-street-shop",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-police-street-shop.glb",
+      "meshes": 23,
+      "sizeKB": 382.1,
+      "dims": [
+        5.3,
+        3.65,
+        5.3
+      ],
+      "minY": -0.26,
+      "name": "Stationery & Street Shop",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-police-street-shop.glb"
+    },
+    {
+      "id": "fac-quantum-it-park",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-quantum-it-park.glb",
+      "meshes": 2,
+      "sizeKB": 679.5,
+      "dims": [
+        28.2,
+        34.29,
+        31.796
+      ],
+      "minY": 0,
+      "name": "Quantum Cloud IT Park",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-quantum-it-park.glb"
+    },
+    {
+      "id": "fac-rail-platform-yard",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-rail-platform-yard.glb",
+      "meshes": 104,
+      "sizeKB": 1059.2,
+      "dims": [
+        30,
+        5.31,
+        19
+      ],
+      "minY": -0.26,
+      "name": "Union Rail Station Platforms & Tracks",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-rail-platform-yard.glb"
+    },
+    {
+      "id": "fac-railway-heritage-museum",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-railway-heritage-museum.glb",
+      "meshes": 112,
+      "sizeKB": 1146.2,
+      "dims": [
+        26,
+        8.96,
+        23
+      ],
+      "minY": -0.26,
+      "name": "Meridian Railway Heritage Museum",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-railway-heritage-museum.glb"
+    },
+    {
+      "id": "fac-recycling-depot",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-recycling-depot.glb",
+      "meshes": 78,
+      "sizeKB": 601.9,
+      "dims": [
+        42,
+        8.96,
+        25
+      ],
+      "minY": -0.26,
+      "name": "Westside Recycling Collection Depot",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-recycling-depot.glb"
+    },
+    {
+      "id": "fac-riverfront-heritage-walk",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-riverfront-heritage-walk.glb",
+      "meshes": 67,
+      "sizeKB": 679.8,
+      "dims": [
+        23,
+        5.54,
+        20
+      ],
+      "minY": -0.26,
+      "name": "Meridian Riverfront Heritage Walk",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-riverfront-heritage-walk.glb"
+    },
+    {
+      "id": "fac-riverside-sanitation",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-riverside-sanitation.glb",
+      "meshes": 22,
+      "sizeKB": 478.4,
+      "dims": [
+        7.8,
+        3.65,
+        7.03
+      ],
+      "minY": -0.26,
+      "name": "Riverside Public Sanitation Center",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-riverside-sanitation.glb"
+    },
+    {
+      "id": "fac-royal-botanical-gardens",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-royal-botanical-gardens.glb",
+      "meshes": 68,
+      "sizeKB": 703.3,
+      "dims": [
+        23,
+        5.54,
+        20
+      ],
+      "minY": -0.26,
+      "name": "FreeCity Royal Botanical Gardens",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-royal-botanical-gardens.glb"
+    },
+    {
+      "id": "fac-route-66-diner",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-route-66-diner.glb",
+      "meshes": 97,
+      "sizeKB": 655.1,
+      "dims": [
+        20.4,
+        5.255,
+        17.6
+      ],
+      "minY": -0.26,
+      "name": "Route 66 American Diner",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-route-66-diner.glb"
+    },
+    {
+      "id": "fac-royal-palace-museum",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-royal-palace-museum.glb",
+      "meshes": 112,
+      "sizeKB": 1036.2,
+      "dims": [
+        26,
+        8.96,
+        23
+      ],
+      "minY": -0.26,
+      "name": "Meridian Royal Palace Museum",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-royal-palace-museum.glb"
+    },
+    {
+      "id": "fac-royal-palm-hotel-dining",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-royal-palm-hotel-dining.glb",
+      "meshes": 79,
+      "sizeKB": 521.2,
+      "dims": [
+        15,
+        12.31,
+        15
+      ],
+      "minY": -0.26,
+      "name": "Royal Palm Hotel & Kitchen",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-royal-palm-hotel-dining.glb"
+    },
+    {
+      "id": "fac-royal-spice-palace",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-royal-spice-palace.glb",
+      "meshes": 92,
+      "sizeKB": 575,
+      "dims": [
+        15.6,
+        5.66,
+        17.6
+      ],
+      "minY": -0.26,
+      "name": "Royal Spice Palace",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-royal-spice-palace.glb"
+    },
+    {
+      "id": "fac-royal-theatre",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-royal-theatre.glb",
+      "meshes": 2,
+      "sizeKB": 300.9,
+      "dims": [
+        28.792,
+        9.542,
+        33.369
+      ],
+      "minY": 0,
+      "name": "Grand Meridian Repertory Theatre",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-royal-theatre.glb"
+    },
+    {
+      "id": "fac-rto-office",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-rto-office.glb",
+      "meshes": 2,
+      "sizeKB": 449.7,
+      "dims": [
+        31.857,
+        14.79,
+        28.984
+      ],
+      "minY": 0,
+      "name": "Sector 01 RTO & Vehicle Licensing Office",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-rto-office.glb"
+    },
+    {
+      "id": "fac-sakura-japanese",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-sakura-japanese.glb",
+      "meshes": 92,
+      "sizeKB": 681.9,
+      "dims": [
+        20.4,
+        6.46,
+        16.4
+      ],
+      "minY": -0.26,
+      "name": "Sakura Japanese Kitchen",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-sakura-japanese.glb"
+    },
+    {
+      "id": "fac-scholars-hostel",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-scholars-hostel.glb",
+      "meshes": 2,
+      "sizeKB": 657.7,
+      "dims": [
+        30.267,
+        27.79,
+        28.799
+      ],
+      "minY": 0,
+      "name": "Scholars Block B Hostel",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-scholars-hostel.glb"
+    },
+    {
+      "id": "fac-school-bus-stop",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-school-bus-stop.glb",
+      "meshes": 30,
+      "sizeKB": 413.4,
+      "dims": [
+        13,
+        4.696,
+        9
+      ],
+      "minY": -0.26,
+      "name": "Maple Street School Bus Stop",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-school-bus-stop.glb"
+    },
+    {
+      "id": "fac-sector-convention",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-sector-convention.glb",
+      "meshes": 2,
+      "sizeKB": 284.6,
+      "dims": [
+        30.048,
+        9.108,
+        34.069
+      ],
+      "minY": 0,
+      "name": "Sector 01 Convention Centre",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-sector-convention.glb"
+    },
+    {
+      "id": "fac-seoul-korean-bbq",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-seoul-korean-bbq.glb",
+      "meshes": 92,
+      "sizeKB": 634.4,
+      "dims": [
+        17.2,
+        6.46,
+        14
+      ],
+      "minY": -0.26,
+      "name": "Seoul Street Korean BBQ",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-seoul-korean-bbq.glb"
+    },
+    {
+      "id": "fac-serenity-cemetery",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-serenity-cemetery.glb",
+      "meshes": 2,
+      "sizeKB": 365.7,
+      "dims": [
+        28.5,
+        4.617,
+        25.725
+      ],
+      "minY": 0,
+      "name": "West Coast Serenity Cemetery",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-serenity-cemetery.glb"
+    },
+    {
+      "id": "fac-seva-ngo",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-seva-ngo.glb",
+      "meshes": 2,
+      "sizeKB": 358.4,
+      "dims": [
+        28.169,
+        11.54,
+        29.152
+      ],
+      "minY": 0,
+      "name": "Seva Civic NGO & Relief Trust",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-seva-ngo.glb"
+    },
+    {
+      "id": "fac-skyline-nightclub",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-skyline-nightclub.glb",
+      "meshes": 2,
+      "sizeKB": 339.1,
+      "dims": [
+        31.778,
+        8.29,
+        26.106
+      ],
+      "minY": 0,
+      "name": "Echelon Lounge & Night Club",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-skyline-nightclub.glb"
+    },
+    {
+      "id": "fac-skyline-rooftop",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-skyline-rooftop.glb",
+      "meshes": 81,
+      "sizeKB": 569.7,
+      "dims": [
+        15.6,
+        13.2,
+        14
+      ],
+      "minY": -0.26,
+      "name": "Skyline Rooftop Restaurant",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-skyline-rooftop.glb"
+    },
+    {
+      "id": "fac-skyline-tower-a",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-skyline-tower-a.glb",
+      "meshes": 2,
+      "sizeKB": 774.2,
+      "dims": [
+        28.622,
+        34.29,
+        33.641
+      ],
+      "minY": 0,
+      "name": "Skyline Residential Tower",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-skyline-tower-a.glb"
+    },
+    {
+      "id": "fac-solar-charging-park",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-solar-charging-park.glb",
+      "meshes": 66,
+      "sizeKB": 576.3,
+      "dims": [
+        34,
+        2.451,
+        24
+      ],
+      "minY": -0.26,
+      "name": "Westside Solar Charging Park",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-solar-charging-park.glb"
+    },
+    {
+      "id": "fac-south-community-hall",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-south-community-hall.glb",
+      "meshes": 2,
+      "sizeKB": 420.5,
+      "dims": [
+        33.064,
+        14.79,
+        27.813
+      ],
+      "minY": 0,
+      "name": "South Plaza Community Centre",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-south-community-hall.glb"
+    },
+    {
+      "id": "fac-south-bank",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-south-bank.glb",
+      "meshes": 2,
+      "sizeKB": 409.7,
+      "dims": [
+        28.794,
+        11.55,
+        28.056
+      ],
+      "minY": -0.01,
+      "name": "South Central Bank & FX",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-south-bank.glb"
+    },
+    {
+      "id": "fac-south-pharmacy",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-south-pharmacy.glb",
+      "meshes": 2,
+      "sizeKB": 234.6,
+      "dims": [
+        18.09,
+        5.04,
+        21.122
+      ],
+      "minY": 0,
+      "name": "South Plaza Pharmacy",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-south-pharmacy.glb"
+    },
+    {
+      "id": "fac-st-jude-private-hospital",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-st-jude-private-hospital.glb",
+      "meshes": 2,
+      "sizeKB": 544.9,
+      "dims": [
+        40.207,
+        18.04,
+        35.414
+      ],
+      "minY": 0,
+      "name": "St. Jude Private Hospital",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-st-jude-private-hospital.glb"
+    },
+    {
+      "id": "fac-streetlight-control",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-streetlight-control.glb",
+      "meshes": 63,
+      "sizeKB": 592.2,
+      "dims": [
+        15,
+        7.94,
+        12
+      ],
+      "minY": -0.26,
+      "name": "Central Streetlight Control Center",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-streetlight-control.glb"
+    },
+    {
+      "id": "fac-studio-showroom",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-studio-showroom.glb",
+      "meshes": 2,
+      "sizeKB": 253.5,
+      "dims": [
+        22.164,
+        5.04,
+        22.787
+      ],
+      "minY": 0,
+      "name": "Studio Row Flagship Showroom",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-studio-showroom.glb"
+    },
+    {
+      "id": "fac-sugarcraft-atelier",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-sugarcraft-atelier.glb",
+      "meshes": 92,
+      "sizeKB": 684.2,
+      "dims": [
+        15.6,
+        5.255,
+        15.2
+      ],
+      "minY": -0.26,
+      "name": "SugarCraft Dessert Atelier",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-sugarcraft-atelier.glb"
+    },
+    {
+      "id": "fac-taco-street-kitchen",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-taco-street-kitchen.glb",
+      "meshes": 92,
+      "sizeKB": 606.6,
+      "dims": [
+        17.2,
+        5.255,
+        17.6
+      ],
+      "minY": -0.26,
+      "name": "Taco Bell Street Kitchen",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-taco-street-kitchen.glb"
+    },
+    {
+      "id": "fac-tech-clinic",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-tech-clinic.glb",
+      "meshes": 2,
+      "sizeKB": 264.9,
+      "dims": [
+        26.77,
+        8.29,
+        26.725
+      ],
+      "minY": 0,
+      "name": "Tech Corridor Medical Clinic",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-tech-clinic.glb"
+    },
+    {
+      "id": "fac-tech-parking-deck",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-tech-parking-deck.glb",
+      "meshes": 2,
+      "sizeKB": 205.5,
+      "dims": [
+        26.27,
+        12.7,
+        23.778
+      ],
+      "minY": 0,
+      "name": "Tech Park Multi-Level Parking",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-tech-parking-deck.glb"
+    },
+    {
+      "id": "fac-thermal-power-station",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-thermal-power-station.glb",
+      "meshes": 9,
+      "sizeKB": 376.2,
+      "dims": [
+        34,
+        16.26,
+        24
+      ],
+      "minY": -0.26,
+      "name": "FreeCity Thermal Power Station",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-thermal-power-station.glb"
+    },
+    {
+      "id": "fac-telecom-exchange",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-telecom-exchange.glb",
+      "meshes": 79,
+      "sizeKB": 674.5,
+      "dims": [
+        21,
+        7.94,
+        15
+      ],
+      "minY": -0.26,
+      "name": "FreeCity Telecommunications Exchange",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-telecom-exchange.glb"
+    },
+    {
+      "id": "fac-university-stadium",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-university-stadium.glb",
+      "meshes": 38,
+      "sizeKB": 506.5,
+      "dims": [
+        43,
+        9.335,
+        32
+      ],
+      "minY": -0.26,
+      "name": "Open University Stadium",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-university-stadium.glb"
+    },
+    {
+      "id": "fac-university-quad-park",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-university-quad-park.glb",
+      "meshes": 68,
+      "sizeKB": 622.2,
+      "dims": [
+        23,
+        5.54,
+        20
+      ],
+      "minY": -0.26,
+      "name": "Academic Quad Green Park",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-university-quad-park.glb"
+    },
+    {
+      "id": "fac-vanguard-software",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-vanguard-software.glb",
+      "meshes": 2,
+      "sizeKB": 900.1,
+      "dims": [
+        31.488,
+        47.29,
+        28.826
+      ],
+      "minY": 0,
+      "name": "Vanguard Software Labs",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-vanguard-software.glb"
+    },
+    {
+      "id": "fac-vehicle-rental-centre",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-vehicle-rental-centre.glb",
+      "meshes": 80,
+      "sizeKB": 544.1,
+      "dims": [
+        21,
+        7.94,
+        12.35
+      ],
+      "minY": -0.26,
+      "name": "FreeCity Vehicle Rental Center",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-vehicle-rental-centre.glb"
+    },
+    {
+      "id": "fac-waffle-pancake-corner",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-waffle-pancake-corner.glb",
+      "meshes": 93,
+      "sizeKB": 615.8,
+      "dims": [
+        14,
+        5.255,
+        15.2
+      ],
+      "minY": -0.26,
+      "name": "Waffle & Pancake Corner",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-waffle-pancake-corner.glb"
+    },
+    {
+      "id": "fac-waste-management",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-waste-management.glb",
+      "meshes": 2,
+      "sizeKB": 218.5,
+      "dims": [
+        25.5,
+        7.5,
+        22.778
+      ],
+      "minY": 0,
+      "name": "Sector 01 Waste Management & Recycling",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-waste-management.glb"
+    },
+    {
+      "id": "fac-waste-to-energy",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-waste-to-energy.glb",
+      "meshes": 9,
+      "sizeKB": 382.3,
+      "dims": [
+        34,
+        16.26,
+        24
+      ],
+      "minY": -0.26,
+      "name": "FreeCity Waste-to-Energy Plant",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-waste-to-energy.glb"
+    },
+    {
+      "id": "fac-water-pumping-station",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-water-pumping-station.glb",
+      "meshes": 63,
+      "sizeKB": 758.5,
+      "dims": [
+        34,
+        4.765,
+        24
+      ],
+      "minY": -0.26,
+      "name": "Central Water Pumping Station",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-water-pumping-station.glb"
+    },
+    {
+      "id": "fac-water-taxi-station",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-water-taxi-station.glb",
+      "meshes": 40,
+      "sizeKB": 393.3,
+      "dims": [
+        21,
+        4.696,
+        12
+      ],
+      "minY": -0.26,
+      "name": "Harbor Water Taxi Station",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-water-taxi-station.glb"
+    },
+    {
+      "id": "fac-water-treatment-plant",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-water-treatment-plant.glb",
+      "meshes": 2,
+      "sizeKB": 204.2,
+      "dims": [
+        25.5,
+        5.8,
+        22.778
+      ],
+      "minY": 0,
+      "name": "South Coast Water Treatment Plant",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-water-treatment-plant.glb"
+    },
+    {
+      "id": "fac-west-animal-hospital",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-west-animal-hospital.glb",
+      "meshes": 2,
+      "sizeKB": 284.6,
+      "dims": [
+        29.957,
+        8.29,
+        26.725
+      ],
+      "minY": 0,
+      "name": "Westside Animal Hospital",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-west-animal-hospital.glb"
+    },
+    {
+      "id": "fac-west-auto-stand",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-west-auto-stand.glb",
+      "meshes": 2,
+      "sizeKB": 288.3,
+      "dims": [
+        32.24,
+        8.29,
+        29.725
+      ],
+      "minY": 0,
+      "name": "Westside Junction Auto Stand",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-west-auto-stand.glb"
+    },
+    {
+      "id": "fac-west-boulevard-bistro",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-west-boulevard-bistro.glb",
+      "meshes": 2,
+      "sizeKB": 324.4,
+      "dims": [
+        19.175,
+        5.04,
+        20.238
+      ],
+      "minY": 0,
+      "name": "West Boulevard Espresso & Bistro",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-west-boulevard-bistro.glb"
+    },
+    {
+      "id": "fac-west-bus-terminal",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-west-bus-terminal.glb",
+      "meshes": 2,
+      "sizeKB": 289.1,
+      "dims": [
+        32.839,
+        8.29,
+        29.725
+      ],
+      "minY": 0,
+      "name": "Westside Intercity Bus Terminal",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-west-bus-terminal.glb"
+    },
+    {
+      "id": "fac-west-grocery-shop",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-west-grocery-shop.glb",
+      "meshes": 2,
+      "sizeKB": 232.9,
+      "dims": [
+        16.846,
+        5.04,
+        22.084
+      ],
+      "minY": 0,
+      "name": "West Meridian Grocery Shop",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-west-grocery-shop.glb"
+    },
+    {
+      "id": "fac-west-metro",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-west-metro.glb",
+      "meshes": 2,
+      "sizeKB": 308.1,
+      "dims": [
+        35.363,
+        8.29,
+        29.725
+      ],
+      "minY": 0,
+      "name": "Westside Bayview Train Station",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-west-metro.glb"
+    },
+    {
+      "id": "fac-west-residential-tower",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-west-residential-tower.glb",
+      "meshes": 2,
+      "sizeKB": 996.5,
+      "dims": [
+        33.65,
+        40.79,
+        33.269
+      ],
+      "minY": 0,
+      "name": "Westside Vista Residential Tower",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-west-residential-tower.glb"
+    },
+    {
+      "id": "fac-west-sports-complex",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-west-sports-complex.glb",
+      "meshes": 2,
+      "sizeKB": 298.4,
+      "dims": [
+        33.531,
+        9.851,
+        31.356
+      ],
+      "minY": 0,
+      "name": "Westside Indoor Sports Complex",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-west-sports-complex.glb"
+    },
+    {
+      "id": "fac-west-swimming-pool",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-west-swimming-pool.glb",
+      "meshes": 2,
+      "sizeKB": 326.1,
+      "dims": [
+        28.5,
+        4.68,
+        25.725
+      ],
+      "minY": 0,
+      "name": "Westside Aquatic Swimming Pool",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-west-swimming-pool.glb"
+    },
+    {
+      "id": "fac-west-taxi-stand",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-west-taxi-stand.glb",
+      "meshes": 2,
+      "sizeKB": 291.6,
+      "dims": [
+        34.483,
+        8.29,
+        29.725
+      ],
+      "minY": 0,
+      "name": "Westside Central Taxi Stand",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-west-taxi-stand.glb"
+    },
+    {
+      "id": "fac-west-vet-clinic",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-west-vet-clinic.glb",
+      "meshes": 2,
+      "sizeKB": 263.3,
+      "dims": [
+        25.928,
+        8.29,
+        26.725
+      ],
+      "minY": 0,
+      "name": "Westside Veterinary Clinic",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-west-vet-clinic.glb"
+    },
+    {
+      "id": "fac-west-water-tank",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-west-water-tank.glb",
+      "meshes": 2,
+      "sizeKB": 194.7,
+      "dims": [
+        25.5,
+        10.55,
+        22.778
+      ],
+      "minY": 0,
+      "name": "Westside Overhead Water Tank",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-west-water-tank.glb"
+    },
+    {
+      "id": "fac-yacht-marina",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-yacht-marina.glb",
+      "meshes": 40,
+      "sizeKB": 390.4,
+      "dims": [
+        30,
+        1.585,
+        24
+      ],
+      "minY": -0.26,
+      "name": "Meridian Yacht Marina",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-yacht-marina.glb"
+    },
+    {
+      "id": "fac-westside-craft-showroom",
+      "kind": "location",
+      "status": "OK",
+      "file": "fac-westside-craft-showroom.glb",
+      "meshes": 2,
+      "sizeKB": 402.1,
+      "dims": [
+        31.758,
+        11.55,
+        28.599
+      ],
+      "minY": -0.01,
+      "name": "Midtown Design & Craft Gallery",
+      "source": "facility",
+      "url": "/models/blender/locations/fac-westside-craft-showroom.glb"
+    },
+    {
+      "id": "gaming-center",
+      "kind": "location",
+      "status": "OK",
+      "file": "gaming-center.glb",
+      "meshes": 13,
+      "sizeKB": 313.7,
+      "dims": [
+        44,
+        16.87,
+        35
+      ],
+      "minY": -0.32,
+      "name": "Gaming Center",
+      "source": "landmark",
+      "url": "/models/blender/locations/gaming-center.glb"
+    },
+    {
+      "id": "fire-station--240--480",
+      "kind": "location",
+      "status": "OK",
+      "file": "fire-station--240--480.glb",
+      "meshes": 18,
+      "sizeKB": 421.9,
+      "dims": [
+        56,
+        9.02,
+        34
+      ],
+      "minY": -0.18,
+      "name": "Station 4 Fire House",
+      "source": "civic",
+      "url": "/models/blender/locations/fire-station--240--480.glb"
+    },
+    {
+      "id": "grand-cinema",
+      "kind": "location",
+      "status": "OK",
+      "file": "grand-cinema.glb",
+      "meshes": 13,
+      "sizeKB": 359.8,
+      "dims": [
+        61,
+        20.68,
+        49
+      ],
+      "minY": -0.32,
+      "name": "Grand Cinema",
+      "source": "landmark",
+      "url": "/models/blender/locations/grand-cinema.glb"
+    },
+    {
+      "id": "harbor-commerce",
+      "kind": "location",
+      "status": "OK",
+      "file": "harbor-commerce.glb",
+      "meshes": 13,
+      "sizeKB": 970.7,
+      "dims": [
+        82,
+        18.19,
+        54
+      ],
+      "minY": -0.32,
+      "name": "Harbor Commerce Center",
+      "source": "landmark",
+      "url": "/models/blender/locations/harbor-commerce.glb"
+    },
+    {
+      "id": "hospital--480--480",
+      "kind": "location",
+      "status": "OK",
+      "file": "hospital--480--480.glb",
+      "meshes": 14,
+      "sizeKB": 973,
+      "dims": [
+        56,
+        12.63,
+        34
+      ],
+      "minY": -0.18,
+      "name": "City General Hospital",
+      "source": "civic",
+      "url": "/models/blender/locations/hospital--480--480.glb"
+    },
+    {
+      "id": "hotel-480--480",
+      "kind": "location",
+      "status": "OK",
+      "file": "hotel-480--480.glb",
+      "meshes": 13,
+      "sizeKB": 1083,
+      "dims": [
+        56,
+        12.63,
+        34
+      ],
+      "minY": -0.18,
+      "name": "Bayview Grand Hotel",
+      "source": "civic",
+      "url": "/models/blender/locations/hotel-480--480.glb"
+    },
+    {
+      "id": "industrial-480--240",
+      "kind": "location",
+      "status": "OK",
+      "file": "industrial-480--240.glb",
+      "meshes": 17,
+      "sizeKB": 390.6,
+      "dims": [
+        56,
+        9.02,
+        34
+      ],
+      "minY": -0.18,
+      "name": "Northside Works",
+      "source": "civic",
+      "url": "/models/blender/locations/industrial-480--240.glb"
+    },
+    {
+      "id": "nightclub-240--240",
+      "kind": "location",
+      "status": "OK",
+      "file": "nightclub-240--240.glb",
+      "meshes": 17,
+      "sizeKB": 498.7,
+      "dims": [
+        56,
+        9.02,
+        34
+      ],
+      "minY": -0.18,
+      "name": "Midnight Lounge",
+      "source": "civic",
+      "url": "/models/blender/locations/nightclub-240--240.glb"
+    },
+    {
+      "id": "open-university",
+      "kind": "location",
+      "status": "OK",
+      "file": "open-university.glb",
+      "meshes": 13,
+      "sizeKB": 1633.4,
+      "dims": [
+        86,
+        14.454,
+        60
+      ],
+      "minY": -0.32,
+      "name": "Open University",
+      "source": "landmark",
+      "url": "/models/blender/locations/open-university.glb"
+    },
+    {
+      "id": "office--480--240",
+      "kind": "location",
+      "status": "OK",
+      "file": "office--480--240.glb",
+      "meshes": 12,
+      "sizeKB": 1035.3,
+      "dims": [
+        56,
+        12.63,
+        34
+      ],
+      "minY": -0.18,
+      "name": "Meridian Office Tower",
+      "source": "civic",
+      "url": "/models/blender/locations/office--480--240.glb"
+    },
+    {
+      "id": "park--120--240",
+      "kind": "location",
+      "status": "OK",
+      "file": "park--120--240.glb",
+      "meshes": 10,
+      "sizeKB": 4290.8,
+      "dims": [
+        56,
+        6.617,
+        34
+      ],
+      "minY": -0.18,
+      "name": "Lakeside Park",
+      "source": "civic",
+      "url": "/models/blender/locations/park--120--240.glb"
+    },
+    {
+      "id": "parking-garage-360--240",
+      "kind": "location",
+      "status": "OK",
+      "file": "parking-garage-360--240.glb",
+      "meshes": 15,
+      "sizeKB": 671.7,
+      "dims": [
+        56,
+        12.63,
+        34
+      ],
+      "minY": -0.18,
+      "name": "Market Street Parking",
+      "source": "civic",
+      "url": "/models/blender/locations/parking-garage-360--240.glb"
+    },
+    {
+      "id": "personal-hq",
+      "kind": "location",
+      "status": "OK",
+      "file": "personal-hq.glb",
+      "meshes": 13,
+      "sizeKB": 7983.5,
+      "dims": [
+        92,
+        529.5,
+        74
+      ],
+      "minY": -0.32,
+      "name": "Developer Dream House",
+      "source": "landmark",
+      "url": "/models/blender/locations/personal-hq.glb"
+    },
+    {
+      "id": "petrol-station--240--240",
+      "kind": "location",
+      "status": "OK",
+      "file": "petrol-station--240--240.glb",
+      "meshes": 9,
+      "sizeKB": 112,
+      "dims": [
+        56,
+        5.055,
+        34
+      ],
+      "minY": -0.18,
+      "name": "Quick Fuel Stop",
+      "source": "civic",
+      "url": "/models/blender/locations/petrol-station--240--240.glb"
+    },
+    {
+      "id": "project-lab",
+      "kind": "location",
+      "status": "OK",
+      "file": "project-lab.glb",
+      "meshes": 12,
+      "sizeKB": 741.9,
+      "dims": [
+        44,
+        17.9,
+        38
+      ],
+      "minY": -0.32,
+      "name": "Project Lab",
+      "source": "landmark",
+      "url": "/models/blender/locations/project-lab.glb"
+    },
+    {
+      "id": "police-station--360--480",
+      "kind": "location",
+      "status": "OK",
+      "file": "police-station--360--480.glb",
+      "meshes": 14,
+      "sizeKB": 1067.7,
+      "dims": [
+        56,
+        12.63,
+        34
+      ],
+      "minY": -0.18,
+      "name": "Central Police Station",
+      "source": "civic",
+      "url": "/models/blender/locations/police-station--360--480.glb"
+    },
+    {
+      "id": "railway-station-120--240",
+      "kind": "location",
+      "status": "OK",
+      "file": "railway-station-120--240.glb",
+      "meshes": 11,
+      "sizeKB": 402,
+      "dims": [
+        56,
+        9.02,
+        34
+      ],
+      "minY": -0.18,
+      "name": "Union Rail Station",
+      "source": "civic",
+      "url": "/models/blender/locations/railway-station-120--240.glb"
+    },
+    {
+      "id": "restaurant--120--480",
+      "kind": "location",
+      "status": "OK",
+      "file": "restaurant--120--480.glb",
+      "meshes": 18,
+      "sizeKB": 530.3,
+      "dims": [
+        56,
+        9.02,
+        34
+      ],
+      "minY": -0.18,
+      "name": "Harbor Kitchen",
+      "source": "civic",
+      "url": "/models/blender/locations/restaurant--120--480.glb"
+    },
+    {
+      "id": "shopping-mall-120--480",
+      "kind": "location",
+      "status": "OK",
+      "file": "shopping-mall-120--480.glb",
+      "meshes": 18,
+      "sizeKB": 1365.5,
+      "dims": [
+        56,
+        12.63,
+        34
+      ],
+      "minY": -0.18,
+      "name": "Riverside Mall",
+      "source": "civic",
+      "url": "/models/blender/locations/shopping-mall-120--480.glb"
+    },
+    {
+      "id": "school-240--480",
+      "kind": "location",
+      "status": "OK",
+      "file": "school-240--480.glb",
+      "meshes": 13,
+      "sizeKB": 1062.5,
+      "dims": [
+        56,
+        12.63,
+        34
+      ],
+      "minY": -0.18,
+      "name": "Maple Street School",
+      "source": "civic",
+      "url": "/models/blender/locations/school-240--480.glb"
+    },
+    {
+      "id": "social-hub",
+      "kind": "location",
+      "status": "OK",
+      "file": "social-hub.glb",
+      "meshes": 14,
+      "sizeKB": 1399.1,
+      "dims": [
+        51,
+        33.02,
+        44
+      ],
+      "minY": -0.32,
+      "name": "Social Media Hub",
+      "source": "landmark",
+      "url": "/models/blender/locations/social-hub.glb"
+    },
+    {
+      "id": "soundstage",
+      "kind": "location",
+      "status": "OK",
+      "file": "soundstage.glb",
+      "meshes": 10,
+      "sizeKB": 343.3,
+      "dims": [
+        62,
+        19.72,
+        47
+      ],
+      "minY": -0.32,
+      "name": "Audio Soundstage",
+      "source": "landmark",
+      "url": "/models/blender/locations/soundstage.glb"
+    },
+    {
+      "id": "tech-campus",
+      "kind": "location",
+      "status": "OK",
+      "file": "tech-campus.glb",
+      "meshes": 14,
+      "sizeKB": 2146.3,
+      "dims": [
+        85,
+        21.45,
+        62
+      ],
+      "minY": -0.32,
+      "name": "Tech Innovation Campus",
+      "source": "landmark",
+      "url": "/models/blender/locations/tech-campus.glb"
+    },
+    {
+      "id": "youtube-studio",
+      "kind": "location",
+      "status": "OK",
+      "file": "youtube-studio.glb",
+      "meshes": 14,
+      "sizeKB": 746.3,
+      "dims": [
+        51,
+        16.903,
+        37
+      ],
+      "minY": -0.32,
+      "name": "YouTube Studio",
+      "source": "landmark",
+      "url": "/models/blender/locations/youtube-studio.glb"
+    },
+    {
+      "id": "002_youtube_studio_interior",
+      "kind": "interior",
+      "status": "OK",
+      "file": "002_youtube_studio_interior.glb",
+      "meshes": 18,
+      "sizeKB": 1573.7,
+      "dims": [
+        18.2,
+        4.075,
+        12.2
+      ],
+      "minY": -0.26,
+      "name": "002_youtube_studio_interior",
+      "source": "hero-interior",
+      "url": "/models/blender/interiors/002_youtube_studio_interior.glb"
+    },
+    {
+      "id": "001_developer_dream_house_interior",
+      "kind": "interior",
+      "status": "OK",
+      "file": "001_developer_dream_house_interior.glb",
+      "meshes": 17,
+      "sizeKB": 1574.1,
+      "dims": [
+        17.218,
+        3.41,
+        12.2
+      ],
+      "minY": -0.26,
+      "name": "001_developer_dream_house_interior",
+      "source": "hero-interior",
+      "url": "/models/blender/interiors/001_developer_dream_house_interior.glb"
+    },
+    {
+      "id": "004_project_lab_interior",
+      "kind": "interior",
+      "status": "OK",
+      "file": "004_project_lab_interior.glb",
+      "meshes": 224,
+      "sizeKB": 481.5,
+      "dims": [
+        14.5,
+        3.46,
+        10.9
+      ],
+      "minY": -0.24,
+      "name": "004_project_lab_interior",
+      "source": "hero-interior",
+      "url": "/models/blender/interiors/004_project_lab_interior.glb"
+    },
+    {
+      "id": "003_ai_research_center_interior",
+      "kind": "interior",
+      "status": "OK",
+      "file": "003_ai_research_center_interior.glb",
+      "meshes": 339,
+      "sizeKB": 714.3,
+      "dims": [
+        13.9,
+        3.46,
+        10.525
+      ],
+      "minY": -0.24,
+      "name": "003_ai_research_center_interior",
+      "source": "hero-interior",
+      "url": "/models/blender/interiors/003_ai_research_center_interior.glb"
+    },
+    {
+      "id": "005_tech_innovation_campus_interior",
+      "kind": "interior",
+      "status": "OK",
+      "file": "005_tech_innovation_campus_interior.glb",
+      "meshes": 206,
+      "sizeKB": 930.5,
+      "dims": [
+        14.02,
+        6.36,
+        12.01
+      ],
+      "minY": -0.26,
+      "name": "005_tech_innovation_campus_interior",
+      "source": "hero-interior",
+      "url": "/models/blender/interiors/005_tech_innovation_campus_interior.glb"
+    },
+    {
+      "id": "006_gaming_center_interior",
+      "kind": "interior",
+      "status": "OK",
+      "file": "006_gaming_center_interior.glb",
+      "meshes": 295,
+      "sizeKB": 1391.7,
+      "dims": [
+        12,
+        3.88,
+        10
+      ],
+      "minY": -0.24,
+      "name": "006_gaming_center_interior",
+      "source": "hero-interior",
+      "url": "/models/blender/interiors/006_gaming_center_interior.glb"
+    },
+    {
+      "id": "007_grand_cinema_HERO_auditorium",
+      "kind": "interior",
+      "status": "OK",
+      "file": "007_grand_cinema_HERO_auditorium.glb",
+      "meshes": 189,
+      "sizeKB": 447.2,
+      "dims": [
+        17.5,
+        9.88,
+        25.6
+      ],
+      "minY": -0.38,
+      "name": "007_grand_cinema_HERO_auditorium",
+      "source": "hero-interior",
+      "url": "/models/blender/interiors/007_grand_cinema_HERO_auditorium.glb"
+    },
+    {
+      "id": "008_social_media_hub_interior",
+      "kind": "interior",
+      "status": "OK",
+      "file": "008_social_media_hub_interior.glb",
+      "meshes": 468,
+      "sizeKB": 2046.9,
+      "dims": [
+        12,
+        3.33,
+        9.071
+      ],
+      "minY": -0.23,
+      "name": "008_social_media_hub_interior",
+      "source": "hero-interior",
+      "url": "/models/blender/interiors/008_social_media_hub_interior.glb"
+    },
+    {
+      "id": "010_open_university_interior",
+      "kind": "interior",
+      "status": "OK",
+      "file": "010_open_university_interior.glb",
+      "meshes": 391,
+      "sizeKB": 2180.6,
+      "dims": [
+        17.07,
+        4.01,
+        12.06
+      ],
+      "minY": -0.36,
+      "name": "010_open_university_interior",
+      "source": "hero-interior",
+      "url": "/models/blender/interiors/010_open_university_interior.glb"
+    },
+    {
+      "id": "009_audio_soundstage_interior",
+      "kind": "interior",
+      "status": "OK",
+      "file": "009_audio_soundstage_interior.glb",
+      "meshes": 667,
+      "sizeKB": 1939.3,
+      "dims": [
+        12,
+        3.33,
+        9.071
+      ],
+      "minY": -0.23,
+      "name": "009_audio_soundstage_interior",
+      "source": "hero-interior",
+      "url": "/models/blender/interiors/009_audio_soundstage_interior.glb"
+    },
+    {
+      "id": "355_detailed_four_way_road_junction",
+      "kind": "kit",
+      "status": "OK",
+      "file": "355_detailed_four_way_road_junction.glb",
+      "meshes": 7,
+      "sizeKB": 650.7,
+      "dims": [
+        36,
+        0.36,
+        36
+      ],
+      "minY": -0.12,
+      "name": "355_detailed_four_way_road_junction",
+      "source": "env-kit",
+      "url": "/models/blender/kits/355_detailed_four_way_road_junction.glb"
+    },
+    {
+      "id": "011_harbor_commerce_center_interior",
+      "kind": "interior",
+      "status": "OK",
+      "file": "011_harbor_commerce_center_interior.glb",
+      "meshes": 346,
+      "sizeKB": 2225.7,
+      "dims": [
+        20.07,
+        4.66,
+        14.06
+      ],
+      "minY": -0.36,
+      "name": "011_harbor_commerce_center_interior",
+      "source": "hero-interior",
+      "url": "/models/blender/interiors/011_harbor_commerce_center_interior.glb"
+    },
+    {
+      "id": "356_organic_leaf_canopy_tree_variants",
+      "kind": "kit",
+      "status": "OK",
+      "file": "356_organic_leaf_canopy_tree_variants.glb",
+      "meshes": 4,
+      "sizeKB": 3218.4,
+      "dims": [
+        19.134,
+        11.115,
+        14.076
+      ],
+      "minY": -0.004,
+      "name": "356_organic_leaf_canopy_tree_variants",
+      "source": "env-kit",
+      "url": "/models/blender/kits/356_organic_leaf_canopy_tree_variants.glb"
+    },
+    {
+      "id": "357_street_storefront_and_shopfront_modules",
+      "kind": "kit",
+      "status": "OK",
+      "file": "357_street_storefront_and_shopfront_modules.glb",
+      "meshes": 7,
+      "sizeKB": 368.6,
+      "dims": [
+        12,
+        3.8,
+        2.6
+      ],
+      "minY": 0,
+      "name": "357_street_storefront_and_shopfront_modules",
+      "source": "env-kit",
+      "url": "/models/blender/kits/357_street_storefront_and_shopfront_modules.glb"
+    },
+    {
+      "id": "358_multi_floor_stair_and_elevator_core",
+      "kind": "kit",
+      "status": "OK",
+      "file": "358_multi_floor_stair_and_elevator_core.glb",
+      "meshes": 5,
+      "sizeKB": 267,
+      "dims": [
+        12,
+        3.22,
+        10
+      ],
+      "minY": 0,
+      "name": "358_multi_floor_stair_and_elevator_core",
+      "source": "env-kit",
+      "url": "/models/blender/kits/358_multi_floor_stair_and_elevator_core.glb"
+    },
+    {
+      "id": "359_utility_cabinets_street_lamps_and_drainage",
+      "kind": "kit",
+      "status": "OK",
+      "file": "359_utility_cabinets_street_lamps_and_drainage.glb",
+      "meshes": 5,
+      "sizeKB": 216.4,
+      "dims": [
+        9,
+        3.455,
+        5
+      ],
+      "minY": 0,
+      "name": "359_utility_cabinets_street_lamps_and_drainage",
+      "source": "env-kit",
+      "url": "/models/blender/kits/359_utility_cabinets_street_lamps_and_drainage.glb"
+    },
+    {
+      "id": "360_furnished_retail_and_office_prop_kit",
+      "kind": "kit",
+      "status": "OK",
+      "file": "360_furnished_retail_and_office_prop_kit.glb",
+      "meshes": 9,
+      "sizeKB": 354.9,
+      "dims": [
+        10.65,
+        1.93,
+        8.59
+      ],
+      "minY": 0,
+      "name": "360_furnished_retail_and_office_prop_kit",
+      "source": "env-kit",
+      "url": "/models/blender/kits/360_furnished_retail_and_office_prop_kit.glb"
+    }
+  ]
+}

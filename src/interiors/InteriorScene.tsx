@@ -48,6 +48,7 @@ import { FIRE_STATION_PLACE_ID } from './fire/fireStationLayout';
 import { buildFireStationStations } from './fire/fireStationStations';
 import { getFoodPlan } from './food/foodServiceConfigs';
 import { buildFoodServiceStations } from './food/foodServiceStations';
+import { HeroInteriorGltfLayer } from './HeroInteriorGltfLayer';
 const PLAYER_RADIUS = 0.38;
 const cameraScratch = new THREE.Vector3();
 const aislePickCursor = new Map<string, number>();
@@ -1724,6 +1725,7 @@ export function InteriorScene() {
           </mesh>))}
 
       {dest ? (dest.id === 'personal-hq' ? (<PersonalHQInterior floor={personalHqFloor} hologramMode={hologramMode}/>) : dest.id === 'social-hub' ? (<SocialHubInterior />) : SIGNATURE_LANDMARK_IDS.has(dest.id) ? (<SignatureLandmarkInterior dest={dest} floor={landmarkFloor}/>) : (<SpecializedInteriors dest={dest} playerPos={uniRoomPos}/>)) : facilityPlace ? (facilityPlace.id === 'fac-luxury-car-rental' ? <MeridianInterior /> : <FacilityInteriorScene place={facilityPlace}/>) : null}
+      {(dest || facilityPlace) && <HeroInteriorGltfLayer placeId={dest ? dest.id : facilityPlace!.id} />}
 
       <PlayerAvatar visible={cameraPerspective !== 'first-person'} speedRef={speedRef} groundedRef={groundedRef} yawRef={yawRef} posRef={posRef} crouching={isCrouching} seated={seatedPose.seated} seatHeight={seatedPose.seatHeight}/>
       <InteriorSpeechBubbles />

@@ -6,6 +6,7 @@ import { getSurfaceHeight, SIDEWALK_HEIGHT, WEST_AIRPORT_BOUNDS } from '../confi
 import { getCityPlaceById } from '../config/cityPlaces';
 import { CITY_FACILITIES, type CityFacilitySpec } from '../config/cityPlacesData';
 import { useGameStore } from '../store/useGameStore';
+import { useIsBlenderReplaced } from './blenderCityStore';
 import { PlazaFoodCourtScene } from './PlazaFoodCourtScene';
 import { AirplaneModel } from './AirplaneMesh';
 import { AirCargoTerminalModel, EvChargingKioskModel, FittedBuildingGltfModel, ModernBusShelterModel, ModernOfficeBuildingModel, WaterfrontObservatoryModel, getFittedBuildingMetrics, resolveFacilityBuildingModelKey } from './CityGltfModels';
@@ -1964,6 +1965,12 @@ export function shouldRenderFacilityAtDistance(dx: number, dz: number, facW: num
     const maxDist = effectiveRange + Math.max(facW, facD) * 0.55;
     return dx * dx + dz * dz <= maxDist * maxDist;
 }
+function FacilitySlot({ fac }: { fac: CityFacilitySpec }) {
+    const replaced = useIsBlenderReplaced(fac.id);
+    if (replaced) return null;
+    return <FacilityArchitecture fac={fac} />;
+}
+
 export function CityFacilities() {
     const selectedPlaceId = useGameStore((s) => s.selectedPlaceId);
     const gpsDestinationId = useGameStore((s) => s.gpsDestinationId);
@@ -2005,7 +2012,7 @@ export function CityFacilities() {
       {CITY_FACILITIES.map((fac, idx) => (<group key={fac.id} ref={(el) => {
                 facilityGroupRefs.current[idx] = el;
             }}>
-          <FacilityArchitecture fac={fac}/>
+          <FacilitySlot fac={fac}/>
         </group>))}
 
       {selectedPlace && (<group position={[selectedPlace.position[0], 0.28, selectedPlace.position[2]]}>

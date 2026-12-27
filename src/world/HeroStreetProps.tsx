@@ -121,6 +121,21 @@ export function HeroStreetProps() {
         { x: 25.0, y: SIDEWALK_HEIGHT, z: 70.7, scale: 1.0 },
     ], []);
 
+    // Poly Haven CC0 reusable props exported from FreeCity_Meridian_HighStreet_PHOTOREAL.blend
+    const phCoffeeCarts = useMemo<PropTransform[]>(() => [
+        { x: -18.5, y: SIDEWALK_HEIGHT, z: 45.2, rotY: 0 },
+    ], []);
+
+    const phCafeTables = useMemo<PropTransform[]>(() => [
+        { x: -15.5, y: SIDEWALK_HEIGHT, z: 45.0, rotY: 0.15 },
+        { x: -21.5, y: SIDEWALK_HEIGHT, z: 45.0, rotY: -0.1 },
+    ], []);
+
+    const phPlanterBoxes = useMemo<PropTransform[]>(() => [
+        { x: -4.0, y: SIDEWALK_HEIGHT, z: 45.4, rotY: 0 },
+        { x: 6.0, y: SIDEWALK_HEIGHT, z: 45.4, rotY: 0 },
+    ], []);
+
     return (
         <group name="freecity.hero-street-props">
             <PropGltfInstancer
@@ -218,6 +233,24 @@ export function HeroStreetProps() {
                 url="/models/trees/juniper_shrub.glb"
                 targetHeight={1.15}
                 instances={shrubs}
+            />
+            <PropGltfInstancer
+                name="freecity.props.ph-coffee-carts"
+                url="/models/showcase/prop_coffee_cart.glb"
+                targetHeight={2.15}
+                instances={phCoffeeCarts}
+            />
+            <PropGltfInstancer
+                name="freecity.props.ph-cafe-tables"
+                url="/models/showcase/prop_cafe_table_set.glb"
+                targetHeight={0.78}
+                instances={phCafeTables}
+            />
+            <PropGltfInstancer
+                name="freecity.props.ph-planter-boxes"
+                url="/models/showcase/prop_planter_box.glb"
+                targetHeight={0.72}
+                instances={phPlanterBoxes}
             />
         </group>
     );

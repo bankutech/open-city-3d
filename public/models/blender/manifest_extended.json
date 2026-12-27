@@ -1,0 +1,1376 @@
+{
+  "generatedAt": "2026-12-27T09:23:50.609Z",
+  "totalJobs": 75,
+  "okCount": 75,
+  "failCount": 0,
+  "totalSizeMB": 71.2,
+  "entries": [
+    {
+      "id": "cat-281",
+      "name": "Airport Terminal",
+      "category": "Extra City Buildings & Structures (281–287)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/281_airport_terminal.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "281_airport_terminal.glb",
+      "meshes": 127,
+      "sizeKB": 474.3,
+      "dims": [
+        54,
+        12.56,
+        37
+      ],
+      "minY": -0.26
+    },
+    {
+      "id": "cat-282",
+      "name": "Apartment Block",
+      "category": "Extra City Buildings & Structures (281–287)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/282_apartment_block.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "282_apartment_block.glb",
+      "meshes": 120,
+      "sizeKB": 541.8,
+      "dims": [
+        17,
+        17.99,
+        15
+      ],
+      "minY": -0.26
+    },
+    {
+      "id": "cat-283",
+      "name": "Corner Shop Block",
+      "category": "Extra City Buildings & Structures (281–287)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/283_corner_shop_block.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "283_corner_shop_block.glb",
+      "meshes": 72,
+      "sizeKB": 417.7,
+      "dims": [
+        19,
+        8.96,
+        16.5
+      ],
+      "minY": -0.26
+    },
+    {
+      "id": "cat-284",
+      "name": "Modern Office Building",
+      "category": "Extra City Buildings & Structures (281–287)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/284_modern_office_building.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "284_modern_office_building.glb",
+      "meshes": 160,
+      "sizeKB": 714.5,
+      "dims": [
+        21,
+        17.99,
+        12
+      ],
+      "minY": -0.26
+    },
+    {
+      "id": "cat-285",
+      "name": "Police Station",
+      "category": "Extra City Buildings & Structures (281–287)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/285_police_station.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "285_police_station.glb",
+      "meshes": 71,
+      "sizeKB": 410.2,
+      "dims": [
+        13,
+        12.31,
+        13.5
+      ],
+      "minY": -0.26
+    },
+    {
+      "id": "cat-286",
+      "name": "Waterfront Observatory",
+      "category": "Extra City Buildings & Structures (281–287)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/286_waterfront_observatory.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "286_waterfront_observatory.glb",
+      "meshes": 29,
+      "sizeKB": 416.6,
+      "dims": [
+        13,
+        22.26,
+        13
+      ],
+      "minY": -0.26
+    },
+    {
+      "id": "cat-287",
+      "name": "ATM Kiosk",
+      "category": "Extra City Buildings & Structures (281–287)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/287_atm_kiosk.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "287_atm_kiosk.glb",
+      "meshes": 15,
+      "sizeKB": 138.6,
+      "dims": [
+        4.5,
+        3.65,
+        4.7
+      ],
+      "minY": -0.26
+    },
+    {
+      "id": "cat-288",
+      "name": "Boxy Off-Roader",
+      "category": "Vehicles & Transport (288–308)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/288_boxy_off_roader.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "288_boxy_off_roader.glb",
+      "meshes": 152,
+      "sizeKB": 1129.7,
+      "dims": [
+        2.3,
+        2.071,
+        4.737
+      ],
+      "minY": -0.004
+    },
+    {
+      "id": "cat-289",
+      "name": "Electric Fastback",
+      "category": "Vehicles & Transport (288–308)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/289_electric_fastback.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "289_electric_fastback.glb",
+      "meshes": 149,
+      "sizeKB": 1115.7,
+      "dims": [
+        2.278,
+        1.495,
+        4.947
+      ],
+      "minY": -0.004
+    },
+    {
+      "id": "cat-290",
+      "name": "Executive Sedan",
+      "category": "Vehicles & Transport (288–308)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/290_executive_sedan.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "290_executive_sedan.glb",
+      "meshes": 149,
+      "sizeKB": 1112.7,
+      "dims": [
+        2.267,
+        1.545,
+        5.087
+      ],
+      "minY": -0.004
+    },
+    {
+      "id": "cat-291",
+      "name": "Grand Tourer",
+      "category": "Vehicles & Transport (288–308)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/291_grand_tourer.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "291_grand_tourer.glb",
+      "meshes": 143,
+      "sizeKB": 1097.6,
+      "dims": [
+        2.332,
+        1.355,
+        4.837
+      ],
+      "minY": -0.004
+    },
+    {
+      "id": "cat-292",
+      "name": "Hot Hatchback",
+      "category": "Vehicles & Transport (288–308)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/292_hot_hatchback.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "292_hot_hatchback.glb",
+      "meshes": 149,
+      "sizeKB": 1139.8,
+      "dims": [
+        2.16,
+        1.525,
+        4.158
+      ],
+      "minY": -0.004
+    },
+    {
+      "id": "cat-293",
+      "name": "Luxury Limousine",
+      "category": "Vehicles & Transport (288–308)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/293_luxury_limousine.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "293_luxury_limousine.glb",
+      "meshes": 149,
+      "sizeKB": 1114.9,
+      "dims": [
+        2.332,
+        1.595,
+        6.268
+      ],
+      "minY": -0.004
+    },
+    {
+      "id": "cat-294",
+      "name": "Luxury SUV",
+      "category": "Vehicles & Transport (288–308)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/294_luxury_suv.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "294_luxury_suv.glb",
+      "meshes": 151,
+      "sizeKB": 1123.5,
+      "dims": [
+        2.386,
+        2.01,
+        5.197
+      ],
+      "minY": -0.004
+    },
+    {
+      "id": "cat-295",
+      "name": "Mid-Engine Supercar",
+      "category": "Vehicles & Transport (288–308)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/295_mid_engine_supercar.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "295_mid_engine_supercar.glb",
+      "meshes": 146,
+      "sizeKB": 1103.8,
+      "dims": [
+        2.418,
+        1.235,
+        4.627
+      ],
+      "minY": -0.004
+    },
+    {
+      "id": "cat-296",
+      "name": "Muscle Coupe",
+      "category": "Vehicles & Transport (288–308)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/296_muscle_coupe.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "296_muscle_coupe.glb",
+      "meshes": 143,
+      "sizeKB": 1098.8,
+      "dims": [
+        2.31,
+        1.455,
+        5.027
+      ],
+      "minY": -0.004
+    },
+    {
+      "id": "cat-297",
+      "name": "Rear-Engine Sports Coupe",
+      "category": "Vehicles & Transport (288–308)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/297_rear_engine_sports_coupe.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "297_rear_engine_sports_coupe.glb",
+      "meshes": 143,
+      "sizeKB": 1099.1,
+      "dims": [
+        2.181,
+        1.355,
+        4.547
+      ],
+      "minY": -0.004
+    },
+    {
+      "id": "cat-298",
+      "name": "Retro City Car",
+      "category": "Vehicles & Transport (288–308)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/298_retro_city_car.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "298_retro_city_car.glb",
+      "meshes": 147,
+      "sizeKB": 1177.3,
+      "dims": [
+        1.913,
+        1.525,
+        3.577
+      ],
+      "minY": -0.004
+    },
+    {
+      "id": "cat-299",
+      "name": "Sport Sedan",
+      "category": "Vehicles & Transport (288–308)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/299_sport_sedan.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "299_sport_sedan.glb",
+      "meshes": 149,
+      "sizeKB": 1113.1,
+      "dims": [
+        2.257,
+        1.475,
+        4.768
+      ],
+      "minY": -0.004
+    },
+    {
+      "id": "cat-300",
+      "name": "City Bus",
+      "category": "Vehicles & Transport (288–308)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/300_city_bus.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "300_city_bus.glb",
+      "meshes": 159,
+      "sizeKB": 946.2,
+      "dims": [
+        3.26,
+        3.424,
+        10.922
+      ],
+      "minY": -0.004
+    },
+    {
+      "id": "cat-301",
+      "name": "Delivery Van",
+      "category": "Vehicles & Transport (288–308)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/301_delivery_van.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "301_delivery_van.glb",
+      "meshes": 126,
+      "sizeKB": 896.8,
+      "dims": [
+        2.77,
+        2.624,
+        6.022
+      ],
+      "minY": -0.004
+    },
+    {
+      "id": "cat-302",
+      "name": "Yellow Taxi",
+      "category": "Vehicles & Transport (288–308)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/302_yellow_taxi.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "302_yellow_taxi.glb",
+      "meshes": 150,
+      "sizeKB": 1114.4,
+      "dims": [
+        2.203,
+        1.664,
+        4.797
+      ],
+      "minY": -0.004
+    },
+    {
+      "id": "cat-303",
+      "name": "Police Car",
+      "category": "Vehicles & Transport (288–308)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/303_police_car.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "303_police_car.glb",
+      "meshes": 152,
+      "sizeKB": 1117.7,
+      "dims": [
+        2.278,
+        1.676,
+        4.928
+      ],
+      "minY": -0.004
+    },
+    {
+      "id": "cat-304",
+      "name": "Ambulance",
+      "category": "Vehicles & Transport (288–308)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/304_ambulance.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "304_ambulance.glb",
+      "meshes": 129,
+      "sizeKB": 901.1,
+      "dims": [
+        2.95,
+        2.969,
+        6.222
+      ],
+      "minY": -0.004
+    },
+    {
+      "id": "cat-305",
+      "name": "Fire Engine",
+      "category": "Vehicles & Transport (288–308)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/305_fire_engine.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "305_fire_engine.glb",
+      "meshes": 244,
+      "sizeKB": 1412,
+      "dims": [
+        3.19,
+        3.439,
+        8.522
+      ],
+      "minY": -0.004
+    },
+    {
+      "id": "cat-306",
+      "name": "Express Rail Train",
+      "category": "Vehicles & Transport (288–308)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/306_express_rail_train.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "306_express_rail_train.glb",
+      "meshes": 130,
+      "sizeKB": 331.7,
+      "dims": [
+        2.915,
+        3.75,
+        39.93
+      ],
+      "minY": 0
+    },
+    {
+      "id": "cat-307",
+      "name": "Helicopter",
+      "category": "Vehicles & Transport (288–308)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/307_helicopter.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "307_helicopter.glb",
+      "meshes": 37,
+      "sizeKB": 204.1,
+      "dims": [
+        7.75,
+        3.05,
+        11.505
+      ],
+      "minY": 0.07
+    },
+    {
+      "id": "cat-308",
+      "name": "Speedboat",
+      "category": "Vehicles & Transport (288–308)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/308_speedboat.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "308_speedboat.glb",
+      "meshes": 20,
+      "sizeKB": 155.7,
+      "dims": [
+        2.64,
+        2.075,
+        8.21
+      ],
+      "minY": 0.05
+    },
+    {
+      "id": "cat-309",
+      "name": "Player Character (Istra)",
+      "category": "Characters & People (309–314)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/309_player_character_istra.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "309_player_character_istra.glb",
+      "meshes": 112,
+      "sizeKB": 608.4,
+      "dims": [
+        0.551,
+        1.813,
+        0.601
+      ],
+      "minY": 0.047
+    },
+    {
+      "id": "cat-310",
+      "name": "Casual Walker",
+      "category": "Characters & People (309–314)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/310_casual_walker.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "310_casual_walker.glb",
+      "meshes": 102,
+      "sizeKB": 565.9,
+      "dims": [
+        0.551,
+        1.817,
+        0.561
+      ],
+      "minY": 0.047
+    },
+    {
+      "id": "cat-311",
+      "name": "Dog Walker",
+      "category": "Characters & People (309–314)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/311_dog_walker.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "311_dog_walker.glb",
+      "meshes": 124,
+      "sizeKB": 711.3,
+      "dims": [
+        1.041,
+        1.846,
+        0.919
+      ],
+      "minY": 0.021
+    },
+    {
+      "id": "cat-312",
+      "name": "Road Worker",
+      "category": "Characters & People (309–314)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/312_road_worker.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "312_road_worker.glb",
+      "meshes": 100,
+      "sizeKB": 642.9,
+      "dims": [
+        0.551,
+        1.85,
+        0.561
+      ],
+      "minY": 0.047
+    },
+    {
+      "id": "cat-313",
+      "name": "Cyclist",
+      "category": "Characters & People (309–314)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/313_cyclist.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "313_cyclist.glb",
+      "meshes": 147,
+      "sizeKB": 798.7,
+      "dims": [
+        0.551,
+        1.866,
+        1.99
+      ],
+      "minY": -0.01
+    },
+    {
+      "id": "cat-314",
+      "name": "Background Crowd Pedestrians",
+      "category": "Characters & People (309–314)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/314_background_crowd_pedestrians.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "314_background_crowd_pedestrians.glb",
+      "meshes": 416,
+      "sizeKB": 2157.1,
+      "dims": [
+        1.281,
+        1.92,
+        1.206
+      ],
+      "minY": 0.044
+    },
+    {
+      "id": "cat-315",
+      "name": "Modern Bus Shelter",
+      "category": "Street Furniture & Road Infrastructure (315–329)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/315_modern_bus_shelter.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "315_modern_bus_shelter.glb",
+      "meshes": 48,
+      "sizeKB": 347.5,
+      "dims": [
+        3.45,
+        2.55,
+        1.5
+      ],
+      "minY": 0
+    },
+    {
+      "id": "cat-316",
+      "name": "EV Charging Kiosk",
+      "category": "Street Furniture & Road Infrastructure (315–329)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/316_ev_charging_kiosk.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "316_ev_charging_kiosk.glb",
+      "meshes": 27,
+      "sizeKB": 168.9,
+      "dims": [
+        0.833,
+        1.625,
+        0.5
+      ],
+      "minY": 0
+    },
+    {
+      "id": "cat-317",
+      "name": "Street Bench",
+      "category": "Street Furniture & Road Infrastructure (315–329)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/317_street_bench.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "317_street_bench.glb",
+      "meshes": 51,
+      "sizeKB": 126.2,
+      "dims": [
+        1.72,
+        0.889,
+        0.54
+      ],
+      "minY": -0.001
+    },
+    {
+      "id": "cat-318",
+      "name": "Street Bin",
+      "category": "Street Furniture & Road Infrastructure (315–329)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/318_street_bin.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "318_street_bin.glb",
+      "meshes": 26,
+      "sizeKB": 147.8,
+      "dims": [
+        0.516,
+        0.912,
+        0.516
+      ],
+      "minY": 0.048
+    },
+    {
+      "id": "cat-319",
+      "name": "Street Bollard",
+      "category": "Street Furniture & Road Infrastructure (315–329)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/319_street_bollard.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "319_street_bollard.glb",
+      "meshes": 9,
+      "sizeKB": 68.5,
+      "dims": [
+        0.3,
+        0.954,
+        0.3
+      ],
+      "minY": 0
+    },
+    {
+      "id": "cat-320",
+      "name": "Concrete Planter",
+      "category": "Street Furniture & Road Infrastructure (315–329)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/320_concrete_planter.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "320_concrete_planter.glb",
+      "meshes": 21,
+      "sizeKB": 146.6,
+      "dims": [
+        0.96,
+        1.001,
+        0.96
+      ],
+      "minY": 0
+    },
+    {
+      "id": "cat-321",
+      "name": "Street Lamp",
+      "category": "Street Furniture & Road Infrastructure (315–329)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/321_street_lamp.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "321_street_lamp.glb",
+      "meshes": 24,
+      "sizeKB": 129.4,
+      "dims": [
+        0.42,
+        4.91,
+        1.26
+      ],
+      "minY": 0
+    },
+    {
+      "id": "cat-322",
+      "name": "Traffic Light",
+      "category": "Street Furniture & Road Infrastructure (315–329)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/322_traffic_light.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "322_traffic_light.glb",
+      "meshes": 22,
+      "sizeKB": 124,
+      "dims": [
+        0.34,
+        3.54,
+        0.57
+      ],
+      "minY": 0
+    },
+    {
+      "id": "cat-323",
+      "name": "Walk Signal",
+      "category": "Street Furniture & Road Infrastructure (315–329)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/323_walk_signal.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "323_walk_signal.glb",
+      "meshes": 23,
+      "sizeKB": 141.6,
+      "dims": [
+        0.34,
+        2.3,
+        0.414
+      ],
+      "minY": 0
+    },
+    {
+      "id": "cat-324",
+      "name": "Fire Hydrant",
+      "category": "Street Furniture & Road Infrastructure (315–329)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/324_fire_hydrant.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "324_fire_hydrant.glb",
+      "meshes": 24,
+      "sizeKB": 106.1,
+      "dims": [
+        0.54,
+        0.72,
+        0.49
+      ],
+      "minY": 0.05
+    },
+    {
+      "id": "cat-325",
+      "name": "Stop Sign",
+      "category": "Street Furniture & Road Infrastructure (315–329)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/325_stop_sign.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "325_stop_sign.glb",
+      "meshes": 17,
+      "sizeKB": 119.2,
+      "dims": [
+        0.68,
+        2.46,
+        0.24
+      ],
+      "minY": 0
+    },
+    {
+      "id": "cat-326",
+      "name": "Speed Limit Sign",
+      "category": "Street Furniture & Road Infrastructure (315–329)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/326_speed_limit_sign.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "326_speed_limit_sign.glb",
+      "meshes": 18,
+      "sizeKB": 115,
+      "dims": [
+        0.68,
+        2.46,
+        0.24
+      ],
+      "minY": 0
+    },
+    {
+      "id": "cat-327",
+      "name": "Junction Utility Cabinet",
+      "category": "Street Furniture & Road Infrastructure (315–329)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/327_junction_utility_cabinet.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "327_junction_utility_cabinet.glb",
+      "meshes": 23,
+      "sizeKB": 95.6,
+      "dims": [
+        1.05,
+        1.43,
+        0.573
+      ],
+      "minY": 0
+    },
+    {
+      "id": "cat-328",
+      "name": "Parking Meter",
+      "category": "Street Furniture & Road Infrastructure (315–329)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/328_parking_meter.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "328_parking_meter.glb",
+      "meshes": 16,
+      "sizeKB": 115.3,
+      "dims": [
+        0.38,
+        1.59,
+        0.269
+      ],
+      "minY": 0
+    },
+    {
+      "id": "cat-329",
+      "name": "Road Barrier",
+      "category": "Street Furniture & Road Infrastructure (315–329)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/329_road_barrier.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "329_road_barrier.glb",
+      "meshes": 24,
+      "sizeKB": 119.6,
+      "dims": [
+        1.94,
+        1.02,
+        0.68
+      ],
+      "minY": 0
+    },
+    {
+      "id": "cat-330",
+      "name": "Oak / Plane Tree",
+      "category": "Trees & Vegetation (330–334)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/330_oak_plane_tree.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "330_oak_plane_tree.glb",
+      "meshes": 91,
+      "sizeKB": 723.4,
+      "dims": [
+        5.464,
+        5.907,
+        5.293
+      ],
+      "minY": -0.005
+    },
+    {
+      "id": "cat-331",
+      "name": "Palm / Coastal Cypress Tree",
+      "category": "Trees & Vegetation (330–334)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/331_palm_coastal_cypress_tree.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "331_palm_coastal_cypress_tree.glb",
+      "meshes": 206,
+      "sizeKB": 1123.3,
+      "dims": [
+        3.698,
+        4.907,
+        3.718
+      ],
+      "minY": -0.005
+    },
+    {
+      "id": "cat-332",
+      "name": "Scots Pine Tree",
+      "category": "Trees & Vegetation (330–334)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/332_scots_pine_tree.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "332_scots_pine_tree.glb",
+      "meshes": 94,
+      "sizeKB": 754.1,
+      "dims": [
+        3.616,
+        5.295,
+        3.797
+      ],
+      "minY": 0
+    },
+    {
+      "id": "cat-333",
+      "name": "Clipped Hedge",
+      "category": "Trees & Vegetation (330–334)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/333_clipped_hedge.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "333_clipped_hedge.glb",
+      "meshes": 44,
+      "sizeKB": 466.7,
+      "dims": [
+        3.178,
+        1.443,
+        1.248
+      ],
+      "minY": -0.145
+    },
+    {
+      "id": "cat-334",
+      "name": "Juniper Shrub",
+      "category": "Trees & Vegetation (330–334)",
+      "kind": "catalog",
+      "url": "/models/blender/catalog/334_juniper_shrub.glb",
+      "mode": "all",
+      "status": "OK",
+      "file": "334_juniper_shrub.glb",
+      "meshes": 34,
+      "sizeKB": 304.4,
+      "dims": [
+        1.99,
+        1.259,
+        1.753
+      ],
+      "minY": 0.004
+    },
+    {
+      "id": "district-meridian-boulevard-street",
+      "name": "Meridian Boulevard Street & Landscaping",
+      "category": "District Showcase",
+      "kind": "district",
+      "url": "/models/blender/districts/meridian_boulevard_street.glb",
+      "mode": "collection:FC | road, sidewalk and landscaping",
+      "status": "OK",
+      "file": "meridian_boulevard_street.glb",
+      "meshes": 232,
+      "sizeKB": 626.1,
+      "dims": [
+        175,
+        1.38,
+        180
+      ],
+      "minY": -1.15
+    },
+    {
+      "id": "gf-apartments-360--480",
+      "runtimeId": "apartments-360--480",
+      "name": "Linden Court Apartments (Ground Floor)",
+      "category": "Ground Floor Furnishing",
+      "kind": "ground-floor",
+      "url": "/models/blender/ground-floors/apartments-360--480.glb",
+      "mode": "collection:FC_343 Ground floor furnishing",
+      "status": "OK",
+      "file": "apartments-360--480.glb",
+      "meshes": 5,
+      "sizeKB": 252.9,
+      "dims": [
+        33.689,
+        2.753,
+        18.694
+      ],
+      "minY": 0
+    },
+    {
+      "id": "gf-bank--360--240",
+      "runtimeId": "bank--360--240",
+      "name": "First Civic Bank (Ground Floor)",
+      "category": "Ground Floor Furnishing",
+      "kind": "ground-floor",
+      "url": "/models/blender/ground-floors/bank--360--240.glb",
+      "mode": "collection:FC_346 Ground floor furnishing",
+      "status": "OK",
+      "file": "bank--360--240.glb",
+      "meshes": 5,
+      "sizeKB": 289.8,
+      "dims": [
+        33.689,
+        2.753,
+        16.157
+      ],
+      "minY": 0
+    },
+    {
+      "id": "gf-bus-stop-0--240",
+      "runtimeId": "bus-stop-0--240",
+      "name": "Central Bus Terminal Stop (Ground Floor)",
+      "category": "Ground Floor Furnishing",
+      "kind": "ground-floor",
+      "url": "/models/blender/ground-floors/bus-stop-0--240.glb",
+      "mode": "collection:FC_349 Ground floor furnishing",
+      "status": "OK",
+      "file": "bus-stop-0--240.glb",
+      "meshes": 4,
+      "sizeKB": 220.3,
+      "dims": [
+        33.689,
+        3.16,
+        13.38
+      ],
+      "minY": 0
+    },
+    {
+      "id": "gf-cafe-0--480",
+      "runtimeId": "cafe-0--480",
+      "name": "Corner Coffee House (Ground Floor)",
+      "category": "Ground Floor Furnishing",
+      "kind": "ground-floor",
+      "url": "/models/blender/ground-floors/cafe-0--480.glb",
+      "mode": "collection:FC_340 Ground floor furnishing",
+      "status": "OK",
+      "file": "cafe-0--480.glb",
+      "meshes": 9,
+      "sizeKB": 385,
+      "dims": [
+        33.689,
+        3.16,
+        17.518
+      ],
+      "minY": 0
+    },
+    {
+      "id": "gf-city-grocery",
+      "runtimeId": "city-grocery",
+      "name": "City Grocery (Ground Floor)",
+      "category": "Ground Floor Furnishing",
+      "kind": "ground-floor",
+      "url": "/models/blender/ground-floors/city-grocery.glb",
+      "mode": "collection:FC_335 Ground floor furnishing",
+      "status": "OK",
+      "file": "city-grocery.glb",
+      "meshes": 9,
+      "sizeKB": 564.8,
+      "dims": [
+        33.689,
+        3.16,
+        15.311
+      ],
+      "minY": 0
+    },
+    {
+      "id": "gf-fire-station--240--480",
+      "runtimeId": "fire-station--240--480",
+      "name": "Station 4 Fire House (Ground Floor)",
+      "category": "Ground Floor Furnishing",
+      "kind": "ground-floor",
+      "url": "/models/blender/ground-floors/fire-station--240--480.glb",
+      "mode": "collection:FC_338 Ground floor furnishing",
+      "status": "OK",
+      "file": "fire-station--240--480.glb",
+      "meshes": 9,
+      "sizeKB": 235.9,
+      "dims": [
+        41.874,
+        3.162,
+        18.094
+      ],
+      "minY": -0.002
+    },
+    {
+      "id": "gf-hospital--480--480",
+      "runtimeId": "hospital--480--480",
+      "name": "City General Hospital (Ground Floor)",
+      "category": "Ground Floor Furnishing",
+      "kind": "ground-floor",
+      "url": "/models/blender/ground-floors/hospital--480--480.glb",
+      "mode": "collection:FC_336 Ground floor furnishing",
+      "status": "OK",
+      "file": "hospital--480--480.glb",
+      "meshes": 5,
+      "sizeKB": 139.5,
+      "dims": [
+        33.689,
+        2.753,
+        13.38
+      ],
+      "minY": 0
+    },
+    {
+      "id": "gf-hotel-480--480",
+      "runtimeId": "hotel-480--480",
+      "name": "Bayview Grand Hotel (Ground Floor)",
+      "category": "Ground Floor Furnishing",
+      "kind": "ground-floor",
+      "url": "/models/blender/ground-floors/hotel-480--480.glb",
+      "mode": "collection:FC_344 Ground floor furnishing",
+      "status": "OK",
+      "file": "hotel-480--480.glb",
+      "meshes": 5,
+      "sizeKB": 301.3,
+      "dims": [
+        33.689,
+        2.753,
+        17.928
+      ],
+      "minY": 0
+    },
+    {
+      "id": "gf-industrial-480--240",
+      "runtimeId": "industrial-480--240",
+      "name": "Northside Works (Ground Floor)",
+      "category": "Ground Floor Furnishing",
+      "kind": "ground-floor",
+      "url": "/models/blender/ground-floors/industrial-480--240.glb",
+      "mode": "collection:FC_353 Ground floor furnishing",
+      "status": "OK",
+      "file": "industrial-480--240.glb",
+      "meshes": 9,
+      "sizeKB": 235.9,
+      "dims": [
+        41.874,
+        3.162,
+        18.094
+      ],
+      "minY": -0.002
+    },
+    {
+      "id": "gf-nightclub-240--240",
+      "runtimeId": "nightclub-240--240",
+      "name": "Midnight Lounge (Ground Floor)",
+      "category": "Ground Floor Furnishing",
+      "kind": "ground-floor",
+      "url": "/models/blender/ground-floors/nightclub-240--240.glb",
+      "mode": "collection:FC_351 Ground floor furnishing",
+      "status": "OK",
+      "file": "nightclub-240--240.glb",
+      "meshes": 9,
+      "sizeKB": 385,
+      "dims": [
+        33.689,
+        3.16,
+        17.518
+      ],
+      "minY": 0
+    },
+    {
+      "id": "gf-office--480--240",
+      "runtimeId": "office--480--240",
+      "name": "Meridian Office Tower (Ground Floor)",
+      "category": "Ground Floor Furnishing",
+      "kind": "ground-floor",
+      "url": "/models/blender/ground-floors/office--480--240.glb",
+      "mode": "collection:FC_345 Ground floor furnishing",
+      "status": "OK",
+      "file": "office--480--240.glb",
+      "meshes": 5,
+      "sizeKB": 289.8,
+      "dims": [
+        33.689,
+        2.753,
+        16.157
+      ],
+      "minY": 0
+    },
+    {
+      "id": "gf-parking-garage-360--240",
+      "runtimeId": "parking-garage-360--240",
+      "name": "Market Street Parking (Ground Floor)",
+      "category": "Ground Floor Furnishing",
+      "kind": "ground-floor",
+      "url": "/models/blender/ground-floors/parking-garage-360--240.glb",
+      "mode": "collection:FC_352 Ground floor furnishing",
+      "status": "OK",
+      "file": "parking-garage-360--240.glb",
+      "meshes": 9,
+      "sizeKB": 235.9,
+      "dims": [
+        41.874,
+        2.754,
+        18.094
+      ],
+      "minY": -0.002
+    },
+    {
+      "id": "gf-police-station--360--480",
+      "runtimeId": "police-station--360--480",
+      "name": "Central Police Station (Ground Floor)",
+      "category": "Ground Floor Furnishing",
+      "kind": "ground-floor",
+      "url": "/models/blender/ground-floors/police-station--360--480.glb",
+      "mode": "collection:FC_337 Ground floor furnishing",
+      "status": "OK",
+      "file": "police-station--360--480.glb",
+      "meshes": 5,
+      "sizeKB": 289.8,
+      "dims": [
+        33.689,
+        2.753,
+        16.157
+      ],
+      "minY": 0
+    },
+    {
+      "id": "gf-railway-station-120--240",
+      "runtimeId": "railway-station-120--240",
+      "name": "Union Rail Station (Ground Floor)",
+      "category": "Ground Floor Furnishing",
+      "kind": "ground-floor",
+      "url": "/models/blender/ground-floors/railway-station-120--240.glb",
+      "mode": "collection:FC_350 Ground floor furnishing",
+      "status": "OK",
+      "file": "railway-station-120--240.glb",
+      "meshes": 4,
+      "sizeKB": 220.3,
+      "dims": [
+        33.689,
+        3.16,
+        13.38
+      ],
+      "minY": 0
+    },
+    {
+      "id": "gf-restaurant--120--480",
+      "runtimeId": "restaurant--120--480",
+      "name": "Harbor Kitchen (Ground Floor)",
+      "category": "Ground Floor Furnishing",
+      "kind": "ground-floor",
+      "url": "/models/blender/ground-floors/restaurant--120--480.glb",
+      "mode": "collection:FC_339 Ground floor furnishing",
+      "status": "OK",
+      "file": "restaurant--120--480.glb",
+      "meshes": 9,
+      "sizeKB": 385,
+      "dims": [
+        33.689,
+        3.16,
+        17.518
+      ],
+      "minY": 0
+    },
+    {
+      "id": "gf-school-240--480",
+      "runtimeId": "school-240--480",
+      "name": "Maple Street School (Ground Floor)",
+      "category": "Ground Floor Furnishing",
+      "kind": "ground-floor",
+      "url": "/models/blender/ground-floors/school-240--480.glb",
+      "mode": "collection:FC_342 Ground floor furnishing",
+      "status": "OK",
+      "file": "school-240--480.glb",
+      "meshes": 4,
+      "sizeKB": 284.4,
+      "dims": [
+        33.689,
+        2.753,
+        16.157
+      ],
+      "minY": 0
+    },
+    {
+      "id": "gf-shopping-mall-120--480",
+      "runtimeId": "shopping-mall-120--480",
+      "name": "Riverside Mall (Ground Floor)",
+      "category": "Ground Floor Furnishing",
+      "kind": "ground-floor",
+      "url": "/models/blender/ground-floors/shopping-mall-120--480.glb",
+      "mode": "collection:FC_341 Ground floor furnishing",
+      "status": "OK",
+      "file": "shopping-mall-120--480.glb",
+      "meshes": 9,
+      "sizeKB": 564.8,
+      "dims": [
+        33.689,
+        2.753,
+        15.311
+      ],
+      "minY": 0
+    },
+    {
+      "id": "showcase-storefronts-furniture",
+      "name": "Meridian High Street Storefronts (furniture)",
+      "category": "Photoreal Showcase",
+      "kind": "showcase",
+      "url": "/models/showcase/storefronts_furniture.glb",
+      "mode": "sf:furniture",
+      "status": "OK",
+      "file": "storefronts_furniture.glb",
+      "meshes": 420,
+      "sizeKB": 2082.3,
+      "dims": [
+        74.366,
+        3.26,
+        33.7
+      ],
+      "minY": 0.18
+    },
+    {
+      "id": "showcase-storefronts-shells",
+      "name": "Meridian High Street Storefronts (shells)",
+      "category": "Photoreal Showcase",
+      "kind": "showcase",
+      "url": "/models/showcase/storefronts_shells.glb",
+      "mode": "sf:shells",
+      "status": "OK",
+      "file": "storefronts_shells.glb",
+      "meshes": 288,
+      "sizeKB": 27403.3,
+      "dims": [
+        76.685,
+        3.54,
+        36.92
+      ],
+      "minY": 0.08
+    },
+    {
+      "id": "showcase-storefronts-stock",
+      "name": "Meridian High Street Storefronts (stock)",
+      "category": "Photoreal Showcase",
+      "kind": "showcase",
+      "url": "/models/showcase/storefronts_stock.glb",
+      "mode": "sf:stock",
+      "status": "OK",
+      "file": "storefronts_stock.glb",
+      "meshes": 864,
+      "sizeKB": 2995.4,
+      "dims": [
+        74.24,
+        1.57,
+        25.75
+      ],
+      "minY": 0.515
+    }
+  ]
+}
