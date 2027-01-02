@@ -1,0 +1,17 @@
+flowchart TD
+    S([Start]) --> A[Initialize browser world renderer]
+    A --> B{WebGL 2 available?}
+    B -- No --> C[Show graphics fallback and retry option]
+    C --> A
+    B -- Yes --> D[Load player and world systems]
+    D --> E{Interior selected?}
+    E -- No --> F[Render outdoor terrain and city life]
+    E -- Yes --> G[Render selected interior scene]
+    F --> H[Handle player input and shared state]
+    G --> H
+    H --> I{Graphics context lost?}
+    I -- Yes --> J[Offer scene restore]
+    J --> A
+    I -- No --> K{Continue exploring?}
+    K -- Yes --> E
+    K -- No --> L([End])
