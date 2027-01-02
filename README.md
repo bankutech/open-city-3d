@@ -1,4 +1,8 @@
-# FreeCity
+# FreeCity / Open City 3D
+
+An interactive 3D coastal-city simulation with explorable urban environments, transport interfaces, React/Three.js scenes and a Node/SQLite backend.
+
+**Hosted website:** [https://open-city-3d.vercel.app](https://open-city-3d.vercel.app)
 
 An interactive 3D coastal metropolis and open-world simulation built with React, TypeScript, Three.js, React Three Fiber, Drei, Postprocessing, Cannon-es, Zustand, Tailwind CSS, Vite, and a Node/SQLite backend. Explore 300 buildings and facilities on foot, by road vehicle, watercraft, express rail, or helicopter, enter interior spaces, and interact with schedule-driven residents and systemic businesses.
 
