@@ -1,3 +1,4 @@
+import {floorPbr,wallPbr} from './pbrSurfaces';
 import { useLayoutEffect, useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { RoundedBox } from '@react-three/drei';
@@ -34,6 +35,7 @@ export function Wall({ start, end, height, color, openings = [], frameColor = '#
         color: '#ffffff',
         roughness: 0.92,
         metalness: 0,
+        ...wallPbr(),
     }), [color]);
     const frameMat = useMemo(() => new THREE.MeshStandardMaterial({ color: frameColor, roughness: 0.4, metalness: 0.6 }), [frameColor]);
     const glassMat = useMemo(() => new THREE.MeshPhysicalMaterial({
@@ -96,7 +98,8 @@ export function RoomShell({ width = ROOM_HALF * 2, depth = ROOM_HALF * 2, height
         map: floorMap,
         roughness: floor === 'marble' ? 0.22 : floor === 'carpet' ? 0.95 : 0.5,
         metalness: floor === 'marble' ? 0.08 : 0,
-    }), [floorMap, floor]);
+        ...floorPbr(floor,[width/floorTile,depth/floorTile]),
+    }), [floorMap, floor,width,depth,floorTile]);
     const ceilingMat = useMemo(() => new THREE.MeshStandardMaterial({ color: ceilingColor, roughness: 0.85, side: THREE.DoubleSide }), [ceilingColor]);
     return (<group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={floorMat}>
@@ -225,3 +228,4 @@ export function CityBackdrop() {
       </instancedMesh>
     </group>);
 }
+

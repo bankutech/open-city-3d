@@ -1,4 +1,4 @@
-import { ROAD_WIDTH } from '../config/cityLayout';
+import { ROAD_WIDTH, NORTH_SOUTH_NAMES, EAST_WEST_NAMES } from '../config/cityLayout';
 import { roadGrid } from './roadMarkingLayout';
 
 const HALF_ROAD = ROAD_WIDTH / 2;
@@ -78,16 +78,16 @@ export function buildTrafficControlLayout(): TrafficControlLayout {
                 normalX: 0,
                 normalZ: 1,
                 doubleSided: true,
-                text: `AVE ${nsRoads.indexOf(rx) + 1}`,
+                text: EAST_WEST_NAMES.get(rz)!,
             });
             signs.push({
                 kind: 'direction',
                 x: rx - SIDEWALK_POLE_OFFSET,
                 z: rz - SIDEWALK_POLE_OFFSET,
-                normalX: 0,
-                normalZ: -1,
+                normalX: 1,
+                normalZ: 0,
                 doubleSided: true,
-                text: `AVE ${nsRoads.indexOf(rx) + 1} | ST ${ewRoads.indexOf(rz) + 1}`,
+                text: NORTH_SOUTH_NAMES.get(rx)!,
             });
 
             const nsDirs = [-1, 1].filter((d) => !(rz === minZ && d === -1) && !(rz === maxZ && d === 1));

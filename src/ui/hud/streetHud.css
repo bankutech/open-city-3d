@@ -1,0 +1,31 @@
+/* Original FreeCity open-world street interface. No borrowed game artwork. */
+.street-status{display:flex;align-items:flex-start;justify-content:space-between;width:100%;gap:16px;color:#fff;pointer-events:none}
+.street-location{padding:4px 4px 12px;min-width:0;text-shadow:0 2px 8px #0009;max-width:min(58vw,440px)}
+.street-wordmark{display:flex;align-items:center;gap:10px;margin-bottom:11px;font:700 11px/1 "JetBrains Mono",monospace;letter-spacing:.18em;color:#fff}
+.street-wordmark>span{font-size:13px;letter-spacing:.13em}.street-wordmark>span>span{color:#f0ba75}.street-wordmark i,.street-time i{display:block;width:1px;height:11px;background:#ffffff70}
+.street-wordmark small{color:#e0ded4;font-size:9px;white-space:nowrap}
+.street-location-name{font:700 clamp(24px,3.6vw,47px)/1 "Oswald",sans-serif;letter-spacing:.025em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.street-sub{display:flex;align-items:center;gap:6px;font-size:13px;color:#f2d2a4;margin-top:7px;letter-spacing:.03em}
+.street-time{display:flex;align-items:center;gap:9px;font:500 10px/1.2 "JetBrains Mono",monospace;margin-top:10px;text-transform:uppercase;color:#f1f2eb}
+.street-account{min-width:215px;max-width:257px;padding:11px 13px 10px;background:linear-gradient(112deg,#0b1217ed,#141f25d9);border-left:3px solid #f0ba75;box-shadow:0 6px 24px #0005;border-radius:2px;pointer-events:auto}
+.street-account-eyebrow,.street-account-progress,.street-free{display:flex;align-items:center;justify-content:space-between;gap:9px;color:#c3c9c6;font:600 9px/1.2 "JetBrains Mono",monospace;letter-spacing:.07em;white-space:nowrap}
+.street-account strong{display:block;font:600 31px/1.05 "Oswald",sans-serif;letter-spacing:.035em;color:#c5e8aa;text-align:right;margin:5px 0 9px}
+.street-account-progress{color:#d6d8cc}.street-account-progress b{color:#fff}
+.street-account-bar{background:#344148;height:3px;overflow:hidden;margin:5px 0 12px}.street-account-bar i{display:block;height:100%;background:#f0ba75;transition:width .3s}
+.street-actions{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}.street-actions button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:42px;border:1px solid #ffffff23;border-radius:2px;background:#ffffff0a;font:600 9px/1.2 "JetBrains Mono",monospace;text-transform:uppercase;color:#f0f1e9;transition:background .2s,border .2s}.street-actions button:hover,.street-actions button:focus-visible{background:#f0ba7530;border-color:#f0ba75}.street-actions button svg{color:#f0ba75}
+.street-free{padding-top:8px;margin-top:7px;border-top:1px solid #ffffff1f}.street-free>span{display:flex;align-items:center;gap:4px}.street-free i{width:6px;height:6px;border-radius:50%;background:#c3e8a8}
+.street-pursuit{color:#ffb4a6;border-top:1px solid #ffffff20;margin-top:8px;padding:6px 0;display:grid;gap:4px;font:600 10px/1.2 "JetBrains Mono",monospace}.street-pursuit button{text-align:left;color:white}
+.street-hud .hud-widget[data-widget="Mission"]>div{top:213px;right:20px}
+.street-hud .hud-widget[data-widget="Mission"]>div>button,.street-hud .hud-widget[data-widget="Mission"]>div[role="status"]{border-left:2px solid #f0ba75;background:#121a20df;border-radius:2px}
+.street-radar{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px;border:0;background:transparent;box-shadow:none;color:#f5f4ef;text-shadow:0 1px 2px #000}
+.street-radar .street-radar-map{width:164px;height:164px;border:3px solid #deddd0;border-radius:50%;background:#162127;box-shadow:0 0 0 2px #111b22,0 6px 30px #0007}
+.street-radar:hover .street-radar-map,.street-radar:focus-visible .street-radar-map{border-color:#f0ba75}
+.street-radar-label{display:flex;align-items:center;gap:6px;font:600 10px/1 "JetBrains Mono",monospace;letter-spacing:.14em;color:#e5d8c3;background:#0e151bdc;padding:5px 9px;border-left:2px solid #f0ba75}
+.street-hud .hud-widget[data-widget="Hints"]>div{background:#121a20b3;border:1px solid #ffffff16;border-radius:2px;box-shadow:none}
+.street-hud .hud-widget[data-widget="Prompts"] .hud-arch{background:#0e171cdd;border-left:3px solid #f0ba75;border-radius:2px}
+@media(max-width:767px){.street-status{gap:5px}.street-location{max-width:52vw;padding:3px 1px}.street-wordmark{gap:5px;margin-bottom:8px}.street-wordmark small{display:none}.street-location-name{font-size:26px}.street-sub{font-size:10px;max-width:45vw;overflow:hidden;white-space:nowrap}.street-time{font-size:9px;gap:5px}.street-account{min-width:145px;padding:8px 8px 6px;max-width:46vw}.street-account-eyebrow{font-size:8px}.street-account-eyebrow span:first-child{display:none}.street-account strong{font-size:25px;margin:3px 0 7px}.street-account-progress{font-size:8px}.street-account-bar{margin:3px 0 6px}.street-actions{grid-template-columns:repeat(3,1fr)}.street-actions button{min-height:29px;font-size:8px}.street-free{display:none}.street-hud .hud-widget[data-widget="Mission"]>div{top:166px;right:10px}.street-radar .street-radar-map{width:94px;height:94px}.street-radar-label{font-size:8px}.street-hud .street-radar{bottom:120px}}
+@media(prefers-reduced-motion:reduce){.street-actions button,.street-account-bar i{transition:none}}
+
+.street-hud .hud-widget[data-widget="Mission"]>div:not([role="status"])>div{display:none}
+
+

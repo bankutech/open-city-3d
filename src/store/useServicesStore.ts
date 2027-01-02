@@ -1,3 +1,4 @@
+import { conditionAfterImpact } from '../vehicles/roadResponse';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { ALL_CITY_PLACES, type CityPlace } from '../config/cityPlaces';
@@ -86,6 +87,7 @@ export interface ServicesState {
         number,
         number
     ]) => boolean;
+    recordImpact: (vehicleId: string, strength: number) => void;
     burnAndWear: (vehicleId: string, metres: number) => void;
     checkInAndSleep: (placeName: string) => boolean;
     clearMessages: () => void;
@@ -302,6 +304,12 @@ export const useServicesStore = create<ServicesState>()(persist((set, get) => ({
         }));
         return true;
     },
+    recordImpact: (vehicleId, strength) => set((s) => ({
+        condition: {
+            ...s.condition,
+            [vehicleId]: conditionAfterImpact(s.condition[vehicleId] ?? 100, strength),
+        },
+    })),
     burnAndWear: (vehicleId, metres) => {
         if (metres <= 0)
             return;

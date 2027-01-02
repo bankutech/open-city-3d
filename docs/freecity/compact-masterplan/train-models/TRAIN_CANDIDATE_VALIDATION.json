@@ -1,0 +1,18 @@
+[
+  {
+    "mode": "metro",
+    "asset": "public/models/blender/compact-region/trains/metro-coach.glb",
+    "bytes": 218592,
+    "meshes": 38,
+    "source": "docs/freecity/compact-masterplan/train-models/metro-station-candidate.blend",
+    "status": "modeled candidate, actual compact route runtime pending"
+  },
+  {
+    "mode": "intercity",
+    "asset": "public/models/blender/compact-region/trains/intercity-coach.glb",
+    "bytes": 278580,
+    "meshes": 39,
+    "source": "docs/freecity/compact-masterplan/train-models/intercity-station-candidate.blend",
+    "status": "modeled candidate, actual compact route runtime pending"
+  }
+]

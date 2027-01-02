@@ -1,0 +1,11 @@
+.hud-widget { display: contents; }
+.hud-widget > * {
+    opacity: var(--hud-alpha);
+    translate: calc(var(--tw-translate-x, 0px) + var(--hud-x)) calc(var(--tw-translate-y, 0px) + var(--hud-y));
+    scale: var(--hud-scale);
+}
+.hud-widget[data-widget="Map"] > * { transform-origin: bottom left; }
+.hud-widget[data-widget="Instruments"] > * { transform-origin: bottom right; }
+.hud-widget[data-widget="Status"] > * { transform-origin: top center; }
+
+@media not (any-pointer: coarse) { .hud-touch-menu { display: none; } }

@@ -1,10 +1,10 @@
 {
   "ai-research-center": {
-    "sx": 1.2981,
-    "sy": 1.6956,
-    "sz": 1.0407,
-    "rotOffset": 1.5708,
-    "highRatio": true
+    "sx": 1,
+    "sy": 0.9996,
+    "sz": 0.9833,
+    "rotOffset": 0,
+    "highRatio": false
   },
   "bus-stop-0--240": {
     "sx": 0.94,
@@ -15,7 +15,7 @@
   },
   "city-grocery": {
     "sx": 0.94,
-    "sy": 1.3304,
+    "sy": 1,
     "sz": 0.94,
     "rotOffset": 0,
     "highRatio": false
@@ -1932,11 +1932,11 @@
     "highRatio": true
   },
   "gaming-center": {
-    "sx": 1.1964,
-    "sy": 1.8799,
-    "sz": 1.3966,
+    "sx": 0.9977,
+    "sy": 1.004,
+    "sz": 0.9911,
     "rotOffset": 0,
-    "highRatio": true
+    "highRatio": false
   },
   "fire-station--240--480": {
     "sx": 0.94,
@@ -1946,23 +1946,23 @@
     "highRatio": false
   },
   "grand-cinema": {
-    "sx": 0.8938,
-    "sy": 1.399,
-    "sz": 1.0359,
+    "sx": 1,
+    "sy": 1.0062,
+    "sz": 0.9819,
     "rotOffset": 0,
-    "highRatio": true
+    "highRatio": false
   },
   "harbor-commerce": {
-    "sx": 0.8483,
-    "sy": 1.347,
-    "sz": 1.0096,
+    "sx": 1,
+    "sy": 1,
+    "sz": 0.9997,
     "rotOffset": 0,
-    "highRatio": true
+    "highRatio": false
   },
   "hospital--480--480": {
-    "sx": 0.94,
-    "sy": 0.9501,
-    "sz": 0.94,
+    "sx": 1,
+    "sy": 1,
+    "sz": 1,
     "rotOffset": 0,
     "highRatio": false
   },
@@ -1988,11 +1988,11 @@
     "highRatio": false
   },
   "open-university": {
-    "sx": 0.7433,
-    "sy": 1.1977,
-    "sz": 0.9087,
+    "sx": 1,
+    "sy": 1,
+    "sz": 1,
     "rotOffset": 0,
-    "highRatio": true
+    "highRatio": false
   },
   "office--480--240": {
     "sx": 0.94,
@@ -2030,16 +2030,16 @@
     "highRatio": false
   },
   "project-lab": {
-    "sx": 1.2391,
-    "sy": 1.8668,
-    "sz": 1.3358,
+    "sx": 1,
+    "sy": 0.9994,
+    "sz": 1,
     "rotOffset": 0,
-    "highRatio": true
+    "highRatio": false
   },
   "police-station--360--480": {
-    "sx": 0.94,
-    "sy": 0.9501,
-    "sz": 0.94,
+    "sx": 1,
+    "sy": 1,
+    "sz": 1,
     "rotOffset": 0,
     "highRatio": false
   },
@@ -2072,31 +2072,31 @@
     "highRatio": false
   },
   "social-hub": {
-    "sx": 0.9584,
-    "sy": 1.5002,
-    "sz": 1.1109,
+    "sx": 0.9939,
+    "sy": 0.992,
+    "sz": 0.9869,
     "rotOffset": 0,
-    "highRatio": true
+    "highRatio": false
   },
   "soundstage": {
-    "sx": 0.8187,
-    "sy": 1.3476,
-    "sz": 1.04,
+    "sx": 0.9943,
+    "sy": 1,
+    "sz": 0.9923,
     "rotOffset": 0,
-    "highRatio": true
+    "highRatio": false
   },
   "tech-campus": {
-    "sx": 0.752,
-    "sy": 1.2706,
-    "sz": 1.0006,
+    "sx": 0.9955,
+    "sy": 1.0009,
+    "sz": 0.9994,
     "rotOffset": 0,
-    "highRatio": true
+    "highRatio": false
   },
   "youtube-studio": {
-    "sx": 1.069,
-    "sy": 1.7697,
-    "sz": 1.3719,
+    "sx": 1.0276,
+    "sy": 0.9998,
+    "sz": 1.0774,
     "rotOffset": 0,
-    "highRatio": true
+    "highRatio": false
   }
 }

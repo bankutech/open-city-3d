@@ -1,3 +1,4 @@
+import { StreetBlades } from './StreetBlades';
 import { useFrame } from '@react-three/fiber';
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
@@ -85,27 +86,6 @@ function drawPlate(kind: PlateKind): THREE.CanvasTexture {
             ctx.fillStyle = '#111111';
             ctx.font = '700 110px Arial, sans-serif';
             ctx.fillText('40', 128, 134);
-        }
-        else if (kind === 'street') {
-            ctx.fillStyle = '#1e3a8a';
-            ctx.fillRect(0, 0, 256, 256);
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 8;
-            ctx.strokeRect(10, 10, 236, 236);
-            ctx.fillStyle = '#ffffff';
-            ctx.font = '700 84px Arial, sans-serif';
-            ctx.fillText('AVE', 128, 128);
-        }
-        else if (kind === 'direction') {
-            ctx.fillStyle = '#166534';
-            ctx.fillRect(0, 0, 256, 256);
-            ctx.strokeStyle = '#ffffff';
-            ctx.lineWidth = 8;
-            ctx.strokeRect(10, 10, 236, 236);
-            ctx.fillStyle = '#ffffff';
-            ctx.font = '700 58px Arial, sans-serif';
-            ctx.fillText('AVE 1', 128, 98);
-            ctx.fillText('ST 1', 128, 168);
         }
         else if (kind === 'school') {
             ctx.fillStyle = '#d9f99d';
@@ -252,7 +232,7 @@ export function TrafficControls() {
             const height = plateHeightForKind(s.kind);
             const offset = isMastMountedKind(s.kind) ? 0.12 : 0.11;
             const p = new THREE.Vector3(s.x + nx * offset, groundY + height, s.z + nz * offset);
-            const scale = s.kind === 'stop' ? [0.8, 0.8] : s.kind === 'street' || s.kind === 'direction' ? [1.5, 0.42] : s.kind === 'parking' ? [0.56, 0.56] : [0.64, 0.64];
+            const scale = s.kind === 'stop' ? [0.8, 0.8] : s.kind === 'street' || s.kind === 'direction' ? [2.45, 0.46] : s.kind === 'parking' ? [0.56, 0.56] : [0.64, 0.64];
             out[s.kind].push(new THREE.Matrix4().compose(p, q, new THREE.Vector3(scale[0], scale[1], 1)));
         }
         return out;
@@ -284,9 +264,7 @@ export function TrafficControls() {
         stop: drawPlate('stop'),
         speed: drawPlate('speed'),
         pedestrian: drawPlate('pedestrian'),
-        street: drawPlate('street'),
         parking: drawPlate('parking'),
-        direction: drawPlate('direction'),
         school: drawPlate('school'),
     }), []);
 
@@ -297,10 +275,8 @@ export function TrafficControls() {
     const stopRef = useRef<THREE.InstancedMesh>(null);
     const speedRef = useRef<THREE.InstancedMesh>(null);
     const pedRef = useRef<THREE.InstancedMesh>(null);
-    const streetRef = useRef<THREE.InstancedMesh>(null);
     const parkingRef = useRef<THREE.InstancedMesh>(null);
     const grateRef = useRef<THREE.InstancedMesh>(null);
-    const directionRef = useRef<THREE.InstancedMesh>(null);
     const schoolRef = useRef<THREE.InstancedMesh>(null);
     const arrowRef = useRef<THREE.InstancedMesh>(null);
 
@@ -310,10 +286,8 @@ export function TrafficControls() {
     useInstances(stopRef, plateMatrices.stop);
     useInstances(speedRef, plateMatrices.speed);
     useInstances(pedRef, plateMatrices.pedestrian);
-    useInstances(streetRef, plateMatrices.street);
     useInstances(parkingRef, plateMatrices.parking);
     useInstances(grateRef, gratePlanes);
-    useInstances(directionRef, plateMatrices.direction);
     useInstances(schoolRef, plateMatrices.school);
     useInstances(arrowRef, arrowMatrices);
     useLayoutEffect(() => {
@@ -371,18 +345,12 @@ export function TrafficControls() {
         <planeGeometry args={[1, 1]}/>
         <meshStandardMaterial map={textures.pedestrian} side={THREE.DoubleSide} roughness={0.5}/>
       </instancedMesh>
-      <instancedMesh ref={streetRef} args={[undefined, undefined, plateMatrices.street.length]} frustumCulled={false}>
-        <planeGeometry args={[1, 1]}/>
-        <meshStandardMaterial map={textures.street} side={THREE.DoubleSide} roughness={0.5}/>
-      </instancedMesh>
+      <StreetBlades signs={layout.signs} matrices={plateMatrices} />
       <instancedMesh ref={parkingRef} args={[undefined, undefined, plateMatrices.parking.length]} frustumCulled={false}>
         <planeGeometry args={[1, 1]}/>
         <meshStandardMaterial map={textures.parking} side={THREE.DoubleSide} roughness={0.5}/>
       </instancedMesh>
-      <instancedMesh ref={directionRef} args={[undefined, undefined, plateMatrices.direction.length]} frustumCulled={false}>
-        <planeGeometry args={[1, 1]}/>
-        <meshStandardMaterial map={textures.direction} side={THREE.DoubleSide} roughness={0.5}/>
-      </instancedMesh>
+
       <instancedMesh ref={schoolRef} args={[undefined, undefined, plateMatrices.school.length]} frustumCulled={false}>
         <planeGeometry args={[1, 1]}/>
         <meshStandardMaterial map={textures.school} side={THREE.DoubleSide} roughness={0.5}/>

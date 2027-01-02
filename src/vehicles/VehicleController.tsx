@@ -1,3 +1,4 @@
+import { tractionFactor } from './roadResponse';
 import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -194,8 +195,9 @@ const DrivableVehicleEntity = memo(function DrivableVehicleEntity({ vehicleId, s
             const boostAccel = nitroHeld ? (turboUnlocked ? 1.48 : 1.24) : 1.0;
             let speed = speedRef.current;
             const dirtNow = services.dirt[spec.id] ?? 0;
-            const brakeF = dirtBrakeFactor(dirtNow);
-            const gripF = dirtGripFactor(dirtNow);
+            const traction = tractionFactor(store.weather, condition);
+            const brakeF = dirtBrakeFactor(dirtNow) * traction;
+            const gripF = dirtGripFactor(dirtNow) * traction;
             const dirtStats = brakeF === 1 ? stats : { ...stats, brake: stats.brake * brakeF, handbrake: stats.handbrake * brakeF };
             speed = stepLongitudinalSpeed(dirtStats, {
                 speed,
@@ -337,6 +339,7 @@ const DrivableVehicleEntity = memo(function DrivableVehicleEntity({ vehicleId, s
                     if (vDotN < 0) {
                         const impactStrength = Math.min(1, -vDotN / 22);
                         if (impactStrength > 0.18 && crashCooldownRef.current <= 0) {
+                            services.recordImpact(spec.id, impactStrength);
                             audioEngine.playCrash(impactStrength);
                             crashCooldownRef.current = 0.35;
                             suspVelRef.current += impactStrength * 1.4;

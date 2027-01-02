@@ -1,3 +1,4 @@
+import {upholsteryPbr} from './pbrSurfaces';
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import { RoundedBox } from '@react-three/drei';
@@ -126,16 +127,16 @@ export function Sofa({ w = 2.6, d = 0.95, color = '#4b5563', position = [0, 0, 0
     return (<group position={position} rotation={rotation}>
       <ContactShadow x={0} z={0} w={w} d={d} opacity={0.5}/>
       <RoundedBox args={[w, 0.34, d]} radius={0.06} smoothness={4} position={[0, 0.25, 0]} castShadow receiveShadow>
-        <meshStandardMaterial color={color} roughness={0.85}/>
+        <meshStandardMaterial color={color} roughness={0.85} {...upholsteryPbr()}/>
       </RoundedBox>
       <RoundedBox args={[w, 0.5, 0.24]} radius={0.08} smoothness={4} position={[0, 0.6, -d / 2 + 0.12]} castShadow>
-        <meshStandardMaterial color={color} roughness={0.85}/>
+        <meshStandardMaterial color={color} roughness={0.85} {...upholsteryPbr()}/>
       </RoundedBox>
       {[-1, 1].map((s) => (<RoundedBox key={s} args={[0.24, 0.42, d]} radius={0.07} smoothness={4} position={[s * (w / 2 - 0.12), 0.46, 0]} castShadow>
-          <meshStandardMaterial color={color} roughness={0.85}/>
+          <meshStandardMaterial color={color} roughness={0.85} {...upholsteryPbr()}/>
         </RoundedBox>))}
       {[-1, 0, 1].map((i) => (<RoundedBox key={i} args={[seatW * 0.96, 0.14, d - 0.3]} radius={0.06} smoothness={4} position={[(i * (w - 0.5)) / 2.6, 0.45, 0.1]} castShadow>
-          <meshStandardMaterial color={color} roughness={0.9}/>
+          <meshStandardMaterial color={color} roughness={0.9} {...upholsteryPbr()}/>
         </RoundedBox>))}
       {[-1, 1].map((s) => (<mesh key={`leg${s}`} position={[s * (w / 2 - 0.2), 0.04, d / 2 - 0.15]}>
           <cylinderGeometry args={[0.03, 0.02, 0.08, 8]}/>
@@ -776,3 +777,4 @@ export function FireSafetyStation({ position = [0, 0, 0], rotation = [0, 0, 0], 
       </mesh>
     </group>);
 }
+

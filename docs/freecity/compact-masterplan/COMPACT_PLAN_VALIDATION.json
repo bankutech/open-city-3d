@@ -1,0 +1,23 @@
+{
+  "namedDestinations": 650,
+  "uniqueIds": 650,
+  "counts": {
+    "freecity": 300,
+    "harbor": 200,
+    "hillcrest": 150
+  },
+  "unplaced": 0,
+  "overlaps": 0,
+  "roadSegments": 348,
+  "contextualRoofs": 1400,
+  "metroStations": 8,
+  "intercityStations": 3,
+  "metroTermini": [
+    "metro-fac-meridian-rail-junction",
+    "metro-harbor-civic-regional-railway-station"
+  ],
+  "intercityTermini": [
+    "fac-meridian-rail-junction",
+    "harbor-civic-regional-railway-station"
+  ]
+}

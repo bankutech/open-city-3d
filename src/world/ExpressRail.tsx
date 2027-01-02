@@ -1,15 +1,16 @@
-import { useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { buildExpressFromCore, frameAt, trainStateAt, arcPositionOf } from '../freecity/expressService';
+import { buildExpressFromCore, frameAt, arcPositionOf } from '../freecity/expressService';
 import { platformPlacements, PLATFORM_LENGTH_M, PLATFORM_WIDTH_M } from '../freecity/expressGeometry';
+import { ExpressCoach } from './ExpressCoach';
+import { expressStateAt } from '../freecity/expressRuntime';
 import type { Pt } from '../freecity/geom';
 
 const TRACK_Y = 0.6;
 const CAR_LENGTH = 22;
 const CAR_COUNT = 4;
 const CAR_HEIGHT = 3.4;
-const CAR_WIDTH = 3;
 const SLEEPER_SPACING = 2.2;
 const RAIL_GAUGE = 1.435;
 
@@ -23,8 +24,8 @@ function yawFor(hx: number, hz: number) {
 }
 
 export function ExpressRail() {
+  const sleeperMesh = useRef<THREE.InstancedMesh>(null);
   const carRefs = useRef<(THREE.Group | null)[]>([]);
-  const doorRefs = useRef<(THREE.MeshStandardMaterial | null)[]>([]);
 
   const sleepers = useMemo(() => {
     const items: { x: number; z: number; yaw: number }[] = [];
@@ -36,14 +37,16 @@ export function ExpressRail() {
     return items;
   }, []);
 
+  useLayoutEffect(() => { const mesh=sleeperMesh.current; if(!mesh)return; const m=new THREE.Object3D(); sleepers.forEach((sl,i)=>{m.position.set(sl.x,TRACK_Y+.02,sl.z);m.rotation.set(0,sl.yaw,0);m.updateMatrix();mesh.setMatrixAt(i,m.matrix);});mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere(); },[sleepers]);
   const railGeometries = useMemo(() => [-RAIL_GAUGE / 2, RAIL_GAUGE / 2].map((off) => {
-    const curve = new THREE.CatmullRomCurve3(track.pts.map(([x, z]) => new THREE.Vector3(x, TRACK_Y + 0.08, z + off)));
+    const pointList = track.pts.map(([x,z], i) => { const a=track.pts[Math.max(0,i-1)], b=track.pts[Math.min(track.pts.length-1,i+1)], dx=b[0]-a[0], dz=b[1]-a[1], len=Math.hypot(dx,dz)||1; return new THREE.Vector3(x-dz/len*off,TRACK_Y+.08,z+dx/len*off); });
+    const curve = new THREE.CatmullRomCurve3(pointList, false, 'centripetal');
     return new THREE.TubeGeometry(curve, 400, 0.07, 6, false);
   }), []);
 
 
   useFrame((state) => {
-    const st = trainStateAt(schedule, state.clock.elapsedTime);
+    const st = expressStateAt(state.clock.elapsedTime);
     for (let c = 0; c < CAR_COUNT; c++) {
       const g = carRefs.current[c];
       if (!g) continue;
@@ -52,8 +55,6 @@ export function ExpressRail() {
       g.position.set(f.x, TRACK_Y + CAR_HEIGHT / 2 + 0.25, f.z);
       g.rotation.set(0, yawFor(f.headingX, f.headingZ), 0);
     }
-    const mat = doorRefs.current[0];
-    if (mat) mat.emissiveIntensity = st.doorsOpen ? 1.4 : 0.05;
   });
 
   return (
@@ -63,12 +64,7 @@ export function ExpressRail() {
           <meshStandardMaterial color="#cbd5e1" metalness={0.8} roughness={0.3} />
         </mesh>
       ))}
-      {sleepers.map((sl, i) => (
-        <mesh key={`sleeper-${i}`} position={[sl.x, TRACK_Y + 0.02, sl.z]} rotation={[0, sl.yaw, 0]}>
-          <boxGeometry args={[2.6, 0.14, 0.3]} />
-          <meshStandardMaterial color="#6b5a45" roughness={0.9} />
-        </mesh>
-      ))}
+      <instancedMesh ref={sleeperMesh} args={[undefined,undefined,sleepers.length]}><boxGeometry args={[.3,.14,2.6]}/><meshStandardMaterial color="#6b5a45" roughness={.9}/></instancedMesh>
       {platforms.map((p) => (
         <group key={`platform-${p.stationIndex}-${p.side}`} position={[p.cx, 0, p.cz]} rotation={[0, -p.rot, 0]}>
           <mesh position={[0, 0.55, 0]}>
@@ -83,18 +79,7 @@ export function ExpressRail() {
       ))}
       {Array.from({ length: CAR_COUNT }).map((_, c) => (
         <group key={`car-${c}`} ref={(el) => { carRefs.current[c] = el; }}>
-          <mesh>
-            <boxGeometry args={[CAR_LENGTH, CAR_HEIGHT, CAR_WIDTH]} />
-            <meshStandardMaterial color="#e2e8f0" metalness={0.3} roughness={0.5} />
-          </mesh>
-          <mesh position={[0, 0, CAR_WIDTH / 2 + 0.01]}>
-            <boxGeometry args={[CAR_LENGTH - 2, 0.5, 0.05]} />
-            <meshStandardMaterial color="#e76f51" />
-          </mesh>
-          <mesh position={[CAR_LENGTH / 2 - 1.5, 0.2, CAR_WIDTH / 2 + 0.03]}>
-            <boxGeometry args={[1.2, 0.8, 0.05]} />
-            <meshStandardMaterial ref={(m) => { if (c === 0) doorRefs.current[0] = m; }} color="#38bdf8" emissive="#38bdf8" emissiveIntensity={0.05} />
-          </mesh>
+          <ExpressCoach cabin={c===0} />
         </group>
       ))}
     </group>

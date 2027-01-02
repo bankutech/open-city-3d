@@ -55,13 +55,13 @@ export function MissionTracker() {
                         const started = startContract();
                         setRewardToast(`CONTRACT STARTED · ${started.title.toUpperCase()}`);
                     }}
-                    className="hud-arch flex items-center gap-2 border border-[#ffc23a]/55 bg-[#0b1018]/90 px-3 py-2 text-left text-xs font-bold tracking-wider text-white uppercase hover:border-[#ffc23a] hover:bg-[#ffc23a]/15"
+                    className="hud-arch flex items-center gap-2 border border-[#e1c391]/55 bg-[#0b1018]/90 px-3 py-2 text-left text-xs font-bold tracking-wider text-white uppercase hover:border-[#e1c391] hover:bg-[#e1c391]/15"
                 >
-                    <Play className="h-3.5 w-3.5 text-[#ffc23a]" aria-hidden="true" />
+                    <Play className="h-3.5 w-3.5 text-[#e1c391]" aria-hidden="true" />
                     <span>Start Contract</span>
                 </button>
                 <div className="font-mono-hud flex items-center gap-1.5 rounded-[2px] border border-white/10 bg-[#0b1018]/80 px-2 py-0.5 text-[10px] text-slate-300 tabular-nums">
-                    <Trophy className="h-3 w-3 text-[#ffc23a]" aria-hidden="true" />
+                    <Trophy className="h-3 w-3 text-[#e1c391]" aria-hidden="true" />
                     <span>LVL {rank.level} {rank.title}</span>
                     {completedCount > 0 && <span className="text-emerald-300">· {completedCount} DONE</span>}
                 </div>
@@ -76,11 +76,11 @@ export function MissionTracker() {
         <div
             role="status"
             aria-label="Active contract objective"
-            className="pointer-events-auto hud-arch fixed top-16 right-3 z-20 w-60 border border-[#ffc23a]/60 bg-[#0b1018]/92 px-3 py-2.5 text-white sm:right-4"
+            className="pointer-events-auto hud-arch fixed top-16 right-3 z-20 w-60 border border-[#e1c391]/60 bg-[#0b1018]/92 px-3 py-2.5 text-white sm:right-4"
         >
             <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                    <div className="font-mono-hud flex items-center gap-1 text-[10px] font-bold tracking-[0.14em] text-[#ffc23a] uppercase">
+                    <div className="font-mono-hud flex items-center gap-1 text-[10px] font-bold tracking-[0.14em] text-[#e1c391] uppercase">
                         <Flag className="h-3 w-3 shrink-0" aria-hidden="true" />
                         <span className="truncate">{activeContract.title}</span>
                     </div>
@@ -105,7 +105,7 @@ export function MissionTracker() {
                 <span className="text-cyan-300">
                     CP {checkpointIndex + 1}/{activeContract.checkpoints.length} · {distMeters}m
                 </span>
-                <span className={urgent ? 'font-bold text-rose-400' : 'font-bold text-[#ffc23a]'}>
+                <span className={urgent ? 'font-bold text-rose-400' : 'font-bold text-[#e1c391]'}>
                     {formatTimer(remainingSec)}
                 </span>
             </div>

@@ -1,5 +1,5 @@
 import { CATEGORY_MAP, SUBTYPE_META, worldToGeo, type FacilityArchKind, type GeoCoord, type PlaceCategoryId, type PlaceSubType, } from './cityCatalog';
-import { getDistrictAt, getStreetLabelAt } from './cityLayout';
+import { DISTRICT_INFO, getDistrictAt, getStreetLabelAt } from './cityLayout';
 import { CIVIC_KIND_INFO, CIVIC_LOTS, civicLotDoorPoint, type CivicKind } from './civicLots';
 import { CITY_FACILITIES, type CityFacilitySpec } from './cityPlacesData';
 import { BUILDING_DESTINATIONS, type BuildingDestination, type DistrictId } from './destinations';
@@ -232,22 +232,17 @@ export function getCityPlaceById(id: string | null | undefined): CityPlace | und
     return PLACE_BY_ID.get(id);
 }
 export function filterCityPlaces(query: string, categoryFilter: PlaceCategoryId | 'all' | 'landmarks' = 'all'): CityPlace[] {
-    const q = query.trim().toLowerCase();
+    const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
     return ALL_CITY_PLACES.filter((p) => {
         if (categoryFilter === 'landmarks' && p.source !== 'landmark')
             return false;
         if (categoryFilter !== 'all' && categoryFilter !== 'landmarks' && p.category !== categoryFilter) {
             return false;
         }
-        if (!q)
-            return true;
-        return (p.name.toLowerCase().includes(q) ||
-            p.categoryLabel.toLowerCase().includes(q) ||
-            p.category.toLowerCase().includes(q) ||
-            p.subTypeLabel.toLowerCase().includes(q) ||
-            p.subType.toLowerCase().includes(q) ||
-            p.district.toLowerCase().includes(q) ||
-            p.street.toLowerCase().includes(q));
+        if (!words.length) return true;
+        const address = [p.name, p.categoryLabel, p.category, p.subTypeLabel, p.subType,
+            p.district, DISTRICT_INFO[p.district].name, p.street].join(' ').toLowerCase();
+        return words.every(word => address.includes(word));
     });
 }
 export function placeToRouteTarget(place: CityPlace): {

@@ -1,0 +1,43 @@
+import {spawn} from 'node:child_process';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {setTimeout as delay} from 'node:timers/promises';
+const out=join(process.cwd(),'docs/freecity/train-journey-qa');mkdirSync(out,{recursive:true});
+const port=9251,proc=spawn('C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',['--headless=new','--no-first-run','--disable-sync','--ignore-gpu-blocklist','--window-size=1366,768','--remote-debugging-port='+port,'--user-data-dir='+join(process.env.TEMP,'fc-train-journey-qa'),'about:blank'],{stdio:'ignore'});
+let ws;
+try {
+  let target;for(let i=0;i<60;i++){try{target=(await(await fetch('http://127.0.0.1:'+port+'/json/list')).json()).find(x=>x.type==='page');if(target)break;}catch{}await delay(400);}
+  if(!target)throw Error('Browser not ready');
+  ws=new WebSocket(target.webSocketDebuggerUrl);await new Promise((res,rej)=>{ws.addEventListener('open',res,{once:true});ws.addEventListener('error',rej,{once:true});});
+  let id=0;const pending=new Map(),errors=[],failed=[];
+  ws.addEventListener('message',e=>{const m=JSON.parse(String(e.data));if(m.id&&pending.has(m.id)){const [res,rej]=pending.get(m.id);pending.delete(m.id);m.error?rej(Error(m.error.message)):res(m.result);}else if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.exception?.description??m.params.exceptionDetails.text);else if(m.method==='Network.responseReceived'&&m.params.response.status>=400)failed.push({url:m.params.response.url,status:m.params.response.status});});
+  const send=(method,params={})=>new Promise((res,rej)=>{const n=++id;pending.set(n,[res,rej]);ws.send(JSON.stringify({id:n,method,params}));});
+  const ev=async expression=>{const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description??'Eval error');return r.result.value;};
+  const wait=async(p,label,n=40)=>{for(let i=0;i<n;i++){if(await ev(p))return;await delay(650);}throw Error(label);};
+  const shot=async n=>writeFileSync(join(out,n+'.png'),Buffer.from((await send('Page.captureScreenshot',{format:'png'})).data,'base64'));
+  const key=async code=>{await send('Input.dispatchKeyEvent',{type:'keyDown',code,key:code==='KeyE'?'e':'v'});await delay(160);await send('Input.dispatchKeyEvent',{type:'keyUp',code,key:code==='KeyE'?'e':'v'});};
+  await send('Runtime.enable');await send('Network.enable');await send('Page.enable');await send('Page.navigate',{url:'http://127.0.0.1:3018/?autostart=1'});
+  await wait('Boolean(window.__FC_RENDER_INFO__ && window.__freecityStore && window.__trainQaClock)','Game not ready',110);
+  await ev("document.querySelector('canvas')?.focus(); [...document.querySelectorAll('button')].find(x=>/got it/i.test(x.textContent||''))?.click(); true");
+  const start=await ev(`(async()=>{const m=await import('/src/freecity/expressRuntime.ts');const sch=m.EXPRESS.schedule;const p=sch.phases.find(p=>p.kind==='dwell'&&p.stationIndex!==null);const i=sch.phases.indexOf(p),moving=sch.phases[i+1],next=sch.phases.slice(i+1).find(p=>p.kind==='dwell'&&p.stationIndex!==null);const platform=m.EXPRESS_PLATFORMS.find(q=>q.stationIndex===p.stationIndex&&q.side==='right');window.__trainPhases={p,moving,next,platform};window.__expressWarp=p.t0+2-window.__trainQaClock;window.__freecityStore.setState({teleportTarget:{pos:[platform.cx,m.PLATFORM_TOP_Y,platform.cz],playerYaw:0,cameraYaw:0}});return {station:platform.name,platform,moving,next};})()`);
+  await wait("window.__freecityStore.getState().activePrompt?.actionType==='board-express'",'No board prompt',35);
+  await shot('01-platform');
+  await key('KeyE');
+  await wait("Boolean(document.querySelector('[aria-label=\"Train passenger journey\"]'))",'Not boarded',25);
+  await shot('02-seated-departure');
+  await ev("window.__expressWarp=window.__trainPhases.moving.t0+window.__trainPhases.moving.ta+1-window.__trainQaClock;true");
+  await delay(1300);const before=await ev('window.__FC_RENDER_INFO__.playerPos');
+  await delay(2200);const after=await ev('window.__FC_RENDER_INFO__.playerPos');
+  await shot('03-cinematic-travel');
+  const moved=Math.hypot(after[0]-before[0],after[2]-before[2]);
+  await ev("Array.from(document.querySelectorAll('button')).find(b=>b.textContent==='Window seat')?.click();true");
+  await delay(1000);await shot('04-window-travel');
+  await ev("window.__expressWarp=window.__trainPhases.next.t0+2-window.__trainQaClock;true");
+  await wait("document.querySelector('[aria-label=\"Train passenger journey\"]')?.textContent.includes('You have arrived')",'Destination arrival missing',25);
+  await shot('05-destination-arrival');
+  await ev("document.querySelector('[aria-label=\"Exit train at current station\"]')?.click();true");
+  await wait("!document.querySelector('[aria-label=\"Train passenger journey\"]')",'Did not exit',20);
+  await shot('06-platform-exit');
+  const result={start,movedMeters:moved,exited:true,errors,failed,pass:moved>2&&!errors.length&&!failed.length};
+  writeFileSync(join(out,'qa.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result,null,2));if(!result.pass)process.exitCode=1;
+} catch(e){console.error(e);process.exitCode=1;} finally{ws?.close();proc.kill();}

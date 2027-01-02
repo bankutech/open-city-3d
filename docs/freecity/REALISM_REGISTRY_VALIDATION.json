@@ -1,0 +1,70 @@
+{
+  "date": "2026-12-30T09:23:24.700Z",
+  "locations": 300,
+  "unique": 300,
+  "validHeaders": 300,
+  "verified": [
+    {
+      "id": "ai-research-center",
+      "bytes": 6511880,
+      "modelReport": true,
+      "gameProof": true
+    },
+    {
+      "id": "gaming-center",
+      "bytes": 5217732,
+      "modelReport": true,
+      "gameProof": true
+    },
+    {
+      "id": "grand-cinema",
+      "bytes": 5264928,
+      "modelReport": true,
+      "gameProof": true
+    },
+    {
+      "id": "harbor-commerce",
+      "bytes": 6326828,
+      "modelReport": true,
+      "gameProof": true
+    },
+    {
+      "id": "open-university",
+      "bytes": 7729088,
+      "modelReport": true,
+      "gameProof": true
+    },
+    {
+      "id": "project-lab",
+      "bytes": 4616616,
+      "modelReport": true,
+      "gameProof": true
+    },
+    {
+      "id": "social-hub",
+      "bytes": 6472616,
+      "modelReport": true,
+      "gameProof": true
+    },
+    {
+      "id": "soundstage",
+      "bytes": 6451428,
+      "modelReport": true,
+      "gameProof": true
+    },
+    {
+      "id": "tech-campus",
+      "bytes": 9016920,
+      "modelReport": true,
+      "gameProof": true
+    },
+    {
+      "id": "youtube-studio",
+      "bytes": 3894956,
+      "modelReport": true,
+      "gameProof": true
+    }
+  ],
+  "errors": [],
+  "scope": "Registry headers, dimensions, IDs and candidate game-proof presence only; not full-city visual or runtime certification."
+}

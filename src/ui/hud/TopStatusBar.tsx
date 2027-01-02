@@ -153,7 +153,7 @@ export function TopStatusBar({
     return (
         <div className="flex max-w-full flex-col-reverse items-stretch justify-between gap-1.5 lg:flex-row lg:items-start lg:gap-3">
             <div className="flex min-w-0 max-w-full flex-col items-start gap-1.5 lg:flex-1">
-                <div className="hud-arch pointer-events-auto relative max-w-full border-l-2 border-l-[#ffc23a] px-3 py-2 sm:px-3.5">
+                <div className="hud-arch pointer-events-auto relative max-w-full border-l-2 border-l-[#e1c391] px-3 py-2 sm:px-3.5">
                     <div className="flex items-center justify-between gap-3">
                         <div className="font-display truncate text-xs font-bold tracking-[0.06em] text-white uppercase sm:text-base sm:tracking-[0.12em]">
                             {activeInteriorId && activeDest ? (
@@ -184,7 +184,7 @@ export function TopStatusBar({
                     </div>
 
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs text-slate-300">
-                        <span className="truncate font-medium text-[#ffc23a]">{subStatusText}</span>
+                        <span className="truncate font-medium text-[#e1c391]">{subStatusText}</span>
                         {seatedLabel && <span className="text-cyan-300">Seated · {seatedLabel}</span>}
                         {!seatedLabel && isCrouching && <span className="text-cyan-300">Crouching</span>}
                     </div>
@@ -196,7 +196,7 @@ export function TopStatusBar({
                     >
                         {!activeInteriorId && <WeatherBadge weather={weather} />}
                         <span className="inline-flex items-center gap-1 text-cyan-200">
-                            <Sparkles className="h-3.5 w-3.5 text-[#ffc23a]" aria-hidden="true" />
+                            <Sparkles className="h-3.5 w-3.5 text-[#e1c391]" aria-hidden="true" />
                             <span>
                                 {visitedLandmarks.length}/{BUILDING_DESTINATIONS.length} Landmarks · {collectedTokens.length}/8 Tokens
                             </span>
@@ -251,13 +251,13 @@ export function TopStatusBar({
                     }}
                     aria-expanded={clockOpen}
                     aria-label="Open 24-Hour Sky and Clock Controls"
-                    className={`hud-arch font-mono-hud pointer-events-auto inline-flex min-h-[44px] items-center gap-1.5 px-3 text-xs font-semibold text-white transition hover:border-[#ffc23a] sm:hidden ${
-                        clockOpen ? 'border-[#ffc23a]' : ''
+                    className={`hud-arch font-mono-hud pointer-events-auto inline-flex min-h-[44px] items-center gap-1.5 px-3 text-xs font-semibold text-white transition hover:border-[#e1c391] sm:hidden ${
+                        clockOpen ? 'border-[#e1c391]' : ''
                     }`}
                 >
-                    <Sun className="h-3.5 w-3.5 text-[#ffc23a]" aria-hidden="true" />
+                    <Sun className="h-3.5 w-3.5 text-[#e1c391]" aria-hidden="true" />
                     <span className="tabular-nums">{clockWithSec.slice(0, 5)}</span>
-                    <span className="text-[#ffc23a]">{timeLabel}</span>
+                    <span className="text-[#e1c391]">{timeLabel}</span>
                 </button>
 
                 <InteriorMobileDrawer
@@ -277,12 +277,12 @@ export function TopStatusBar({
                     }}
                     aria-expanded={clockOpen}
                     title="Open 24-Hour Time & Sunrise/Sunset Controls (or press T)"
-                    className={`hud-arch font-mono-hud hidden min-h-10 flex-col justify-center px-3 py-1.5 text-right transition hover:border-[#ffc23a] sm:flex ${
-                        clockOpen ? 'border-[#ffc23a]' : ''
+                    className={`hud-arch font-mono-hud hidden min-h-10 flex-col justify-center px-3 py-1.5 text-right transition hover:border-[#e1c391] sm:flex ${
+                        clockOpen ? 'border-[#e1c391]' : ''
                     }`}
                 >
                     <div className="tabular-nums text-xs font-semibold text-white">
-                        {clockWithSec} <span className="text-[#ffc23a]">{timeLabel}</span>
+                        {clockWithSec} <span className="text-[#e1c391]">{timeLabel}</span>
                     </div>
                     <div className="tabular-nums text-[10px] tracking-[0.08em] text-slate-300">
                         24H {syncRealTime ? 'LIVE CLOCK' : autoTimeCycle ? 'AUTO CYCLE' : 'MANUAL'}
@@ -322,7 +322,7 @@ export function TopStatusBar({
                 >
                     <Radio
                         className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5"
-                        style={{ color: musicActive ? (isOstActive ? '#ffc23a' : stationMeta.accent) : '#94a3b8' }}
+                        style={{ color: musicActive ? (isOstActive ? '#e1c391' : stationMeta.accent) : '#94a3b8' }}
                         aria-hidden="true"
                     />
                     <span className="hidden lg:inline">
@@ -349,7 +349,7 @@ export function TopStatusBar({
                             aria-label={`Switch camera view (current: ${cameraPerspective.replace('-', ' ')})`}
                             className="font-mono-hud game-btn hidden !px-2.5 text-xs font-medium uppercase sm:inline-flex sm:!px-3"
                         >
-                            <Eye className="h-3.5 w-3.5 text-[#ffc23a]" aria-hidden="true" />
+                            <Eye className="h-3.5 w-3.5 text-[#e1c391]" aria-hidden="true" />
                             <span className="hidden md:inline">{cameraPerspective.replace('-', ' ')}</span>
                         </button>
                         <button
@@ -359,7 +359,7 @@ export function TopStatusBar({
                             title="FreeCity Map (M)"
                             className="font-mono-hud game-btn !px-2.5 text-xs font-medium uppercase sm:!px-3"
                         >
-                            <MapIcon className="h-4 w-4 text-[#ffc23a] sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                            <MapIcon className="h-4 w-4 text-[#e1c391] sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                             <span className="hidden sm:inline">Map</span>
                         </button>
                     </>
@@ -382,7 +382,7 @@ export function TopStatusBar({
                     aria-label="Open portfolio and resume"
                     className="font-mono-hud game-btn !px-2.5 text-xs font-medium uppercase sm:!px-3"
                 >
-                    <Briefcase className="h-4 w-4 text-[#ffc23a] sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                    <Briefcase className="h-4 w-4 text-[#e1c391] sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                     <span className="hidden sm:inline">Portfolio</span>
                 </button>
 
@@ -448,7 +448,7 @@ export function TopStatusBar({
                     aria-label="Open settings and world menu"
                     className="font-mono-hud game-btn !px-2.5 text-xs font-medium uppercase sm:!px-3"
                 >
-                    <SlidersHorizontal className="h-4 w-4 text-[#ffc23a] sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+                    <SlidersHorizontal className="h-4 w-4 text-[#e1c391] sm:h-3.5 sm:w-3.5" aria-hidden="true" />
                     <span className="hidden sm:inline">Menu</span>
                 </button>
             </div>

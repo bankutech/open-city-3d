@@ -1,0 +1,27 @@
+import fs from 'node:fs';
+import path from 'node:path';
+const [id, width, height, depth, factorRaw='1']=process.argv.slice(2);
+if(!id||!/^[-a-z0-9]+$/.test(id))throw Error('Provide registered place ID and oriented local width height depth; optional horizontal scale factor');
+const dims=[width,height,depth].map(Number),factor=Number(factorRaw);
+if(dims.some(n=>!Number.isFinite(n)||n<=0)||!Number.isFinite(factor)||factor<=0||factor>1)throw Error('Invalid lot dimensions or fit factor');
+const p='public/models/blender/manifest.json',f='src/world/blenderFitOverrides.json';
+const previous=fs.readFileSync(p,'utf8'),previousFit=fs.readFileSync(f,'utf8');
+const m=JSON.parse(previous),o=JSON.parse(previousFit);
+const baseline=m.entries.find(e=>e.id===id&&e.kind==='location');
+if(!baseline||baseline.url!=='/models/blender/locations/'+id+'.glb')throw Error('No untouched baseline for ID '+id);
+const out=path.join('blender-assets','realism-v2',id);
+for(const n of ['report.json','street_entrance.png','tower_overview.png'])if(!fs.existsSync(path.join(out,n)))throw Error('Missing candidate review artifact '+n);
+const r=JSON.parse(fs.readFileSync(path.join(out,'report.json'),'utf8'));
+if(r.id!==id||r.meshObjects<1||r.triangles<1)throw Error('Invalid report');
+const glb='public/models/blender/locations/'+id+'-realism-v2.glb';
+const b=fs.readFileSync(glb);
+if(b.toString('ascii',0,4)!=='glTF'||b.readUInt32LE(4)!==2||b.readUInt32LE(8)!==b.length)throw Error('Invalid GLB');
+const d=r.runtimeDims.map(x=>Number(x.toFixed(3)));
+if(d.length!==3||d.some(x=>!Number.isFinite(x)||x<=0))throw Error('Invalid model dimensions');
+const fit=dims.map((x,i)=>Number((x*(i===1?1:factor)/d[i]).toFixed(4)));
+if(fit.some(x=>x<.8||x>1.3))throw Error('Unexpected size ratio: review actual candidate and canonical lot, '+fit);
+Object.assign(baseline,{file:id+'-realism-v2.glb',meshes:r.meshObjects,sizeKB:Number((b.length/1024).toFixed(1)),dims:d,minY:0,url:'/models/blender/locations/'+id+'-realism-v2.glb'});
+m.totalSizeMB=Number((m.entries.reduce((sum,e)=>sum+(e.sizeKB??0),0)/1024).toFixed(1));
+o[id]={...(o[id]??{}),sx:fit[0],sy:fit[1],sz:fit[2],rotOffset:0,highRatio:false};
+try{fs.writeFileSync(p,JSON.stringify(m,null,2)+'\n');fs.writeFileSync(f,JSON.stringify(o,null,2)+'\n');}catch(err){fs.writeFileSync(p,previous);fs.writeFileSync(f,previousFit);throw err;}
+console.log(JSON.stringify({entry:baseline,fit:o[id],triangles:r.triangles,bytes:b.length,status:'integrated candidate; runtime check required'}));

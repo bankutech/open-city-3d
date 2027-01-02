@@ -110,7 +110,7 @@ export function getAtmospherePalette(hour: number, weather: WeatherType): TimePa
     const nightFactor = k0.nightFactor + (k1.nightFactor - k0.nightFactor) * t;
     const warmthFactor = k0.warmthFactor + (k1.warmthFactor - k0.warmthFactor) * t;
     if (weather === 'cloudy' || weather === 'rain' || weather === 'heavy-rain' || weather === 'storm' || weather === 'fog') {
-        const overcastColor = nightFactor > 0.5 ? new THREE.Color('#141a24') : new THREE.Color('#63707f');
+        const overcastColor = new THREE.Color('#63707f').lerp(new THREE.Color('#141a24'), nightFactor);
         const strength = weather === 'storm'
             ? 0.78
             : weather === 'heavy-rain'
@@ -126,13 +126,11 @@ export function getAtmospherePalette(hour: number, weather: WeatherType): TimePa
         sunIntensity *= weather === 'storm' ? 0.32 : weather === 'cloudy' ? 0.58 : 0.42;
     }
     const fog = horizon.clone().lerp(midSky, 0.16);
-    const hemiSky = horizon.clone().lerp(new THREE.Color('#b8d4f4'), nightFactor > 0.5 ? 0.22 : 0.42);
-    const hemiGround = nightFactor > 0.5
-        ? new THREE.Color('#232e44')
-        : warmthFactor > 0.4
-            ? new THREE.Color('#66564b')
-            : new THREE.Color('#565e5a');
-    const hemiIntensity = nightFactor > 0.5 ? 0.52 : warmthFactor > 0.4 ? 0.82 : 0.88;
+    const hemiSky = horizon.clone().lerp(new THREE.Color('#b8d4f4'), 0.42 - 0.20 * nightFactor);
+    const hemiGround = new THREE.Color('#565e5a')
+        .lerp(new THREE.Color('#66564b'), warmthFactor)
+        .lerp(new THREE.Color('#232e44'), nightFactor);
+    const hemiIntensity = THREE.MathUtils.lerp(0.88 - 0.06 * warmthFactor, 0.52, nightFactor);
     return {
         zenith,
         midSky,
@@ -426,11 +424,7 @@ export function AtmosphereSystem() {
         }
         const targetExposure = weather === 'storm' || weather === 'heavy-rain'
             ? 1.08
-            : p.nightFactor > 0.6
-                ? 1.24
-                : p.warmthFactor > 0.45
-                    ? 1.15
-                    : 1.04;
+            : THREE.MathUtils.lerp(1.04 + 0.11 * p.warmthFactor, 1.24, p.nightFactor);
         gl.toneMappingExposure += (targetExposure - gl.toneMappingExposure) * Math.min(1, dt * 1.8);
         if (skyMatRef.current) {
             skyMatRef.current.uniforms.uZenith.value.copy(p.zenith);
@@ -440,8 +434,9 @@ export function AtmosphereSystem() {
             skyMatRef.current.uniforms.uSunColor.value.copy(p.sunColor);
             skyMatRef.current.uniforms.uNight.value = p.nightFactor;
             skyMatRef.current.uniforms.uWarmth.value = p.warmthFactor;
-            skyMatRef.current.uniforms.uCloudCover.value =
-                weather === 'clear' ? 0.30 : weather === 'cloudy' ? 0.68 : 0.92;
+            const cover = skyMatRef.current.uniforms.uCloudCover;
+            const skyTarget = weather === 'clear' ? 0.30 : weather === 'cloudy' ? 0.68 : 0.92;
+            cover.value = THREE.MathUtils.damp(cover.value, skyTarget, 1.2, dt);
             skyMatRef.current.uniforms.uCloudSteps.value = getCloudRaymarchSteps(quality);
             skyMatRef.current.uniforms.uTime.value = state.clock.elapsedTime;
         }
@@ -454,7 +449,7 @@ export function AtmosphereSystem() {
         scene.background = backgroundColor.current.copy(fogColor);
         if (scene.fog instanceof THREE.FogExp2) {
             scene.fog.color.copy(fogColor);
-            scene.fog.density = fogDensityBase * distFactor;
+            scene.fog.density = THREE.MathUtils.damp(scene.fog.density, fogDensityBase * distFactor, 1.6, dt);
         }
         void setTimeOfDay;
     });

@@ -1,3 +1,6 @@
+import { PlazaArcade } from './PlazaArcade';
+import { WindowRelief } from './WindowRelief';
+import { updateExterior, shadowRange, lookAhead } from '../rendering/exterior';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -322,10 +325,17 @@ export function BlenderCityReplacement() {
         if (placedLocations.length === 0) return;
         let cancelled = false;
 
+        let previous: [number, number, number] | undefined;
         const tick = () => {
             if (cancelled) return;
             const state = useGameStore.getState();
             const [px, , pz] = state.playerPos;
+            const now = performance.now();
+            const [dx, dz] = previous
+                ? lookAhead(px - previous[0], pz - previous[1], (now - previous[2]) / 1000)
+                : [0, 0];
+            previous = [px, pz, now];
+            const shadows = shadowRange(state.quality, state.shadowsEnabled);
             const loadRadius = RADIUS_BY_QUALITY[state.quality] ?? 200;
             const unloadRadius = loadRadius + 80;
 
@@ -336,6 +346,9 @@ export function BlenderCityReplacement() {
                 const dist = Math.hypot(loc.place.position[0] - px, loc.place.position[2] - pz);
                 const id = loc.entry.id;
                 const current = mountedRef.current.get(id);
+                if (current) updateExterior(current.group, dist < shadows, state.timeOfDay, state.wetness);
+                const ahead = Math.hypot(loc.position[0] - px - dx, loc.position[2] - pz - dz);
+                const priority = Math.min(dist, ahead + 12);
 
                 if (current && dist > unloadRadius) {
                     mountedRef.current.delete(id);
@@ -345,9 +358,9 @@ export function BlenderCityReplacement() {
                     continue;
                 }
 
-                if (!current && !pendingIdsRef.current.has(id) && dist <= loadRadius) {
+                if (!current && !pendingIdsRef.current.has(id) && priority <= loadRadius) {
                     if (templateCache.canAttempt(loc.entry.url) || templateCache.has(loc.entry.url)) {
-                        toLoad.push({ loc, dist });
+                        toLoad.push({ loc, dist: priority });
                     }
                 }
             }
@@ -356,7 +369,10 @@ export function BlenderCityReplacement() {
                 setMounted(new Map(mountedRef.current));
             }
 
-            toLoad.sort((a, b) => a.dist - b.dist);
+            // Prioritise the landmark the player is approaching over nearby background lots.
+            const loadPriority = ({ loc, dist }: { loc: PlacedLocation; dist: number }) =>
+                loc.place.source === 'landmark' && dist < 80 ? dist - 100 : dist;
+            toLoad.sort((a, b) => loadPriority(a) - loadPriority(b));
             const slots = Math.max(0, MAX_CONCURRENT_LOADS - templateCache.getInflightCount());
             for (const { loc } of toLoad.slice(0, slots)) {
                 const id = loc.entry.id;
@@ -385,6 +401,7 @@ export function BlenderCityReplacement() {
 
                     // Each location ID owns a unique URL; reuse cached template group directly
                     // to eliminate redundant Object3D clone allocations across stream-out/return loops.
+                    updateExterior(tpl, distNow < shadowRange(latest.quality, latest.shadowsEnabled), latest.timeOfDay, latest.wetness);
                     mountedRef.current.set(id, { url, group: tpl });
                     setBlenderLocationActive(id, true);
                     setMounted(new Map(mountedRef.current));
@@ -393,7 +410,7 @@ export function BlenderCityReplacement() {
         };
 
         tick();
-        const timer = window.setInterval(tick, 650);
+        const timer = window.setInterval(tick, 320);
         return () => {
             cancelled = true;
             window.clearInterval(timer);
@@ -404,6 +421,7 @@ export function BlenderCityReplacement() {
 
     return (
         <group name="freecity.blender-city-replacement">
+            <PlazaArcade />
             {[...mounted.entries()].map(([id, entry]) => {
                 const loc = byIdMap.get(id);
                 if (!loc) return null;
@@ -414,6 +432,7 @@ export function BlenderCityReplacement() {
                         position={loc.position}
                         rotation={[0, loc.yaw, 0]}
                     >
+                        <WindowRelief group={entry.group} id={id} position={loc.position} scale={loc.scale} yOffset={loc.yOffset} />
                         <primitive
                             object={entry.group}
                             scale={loc.scale}

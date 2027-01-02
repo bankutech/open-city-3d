@@ -1,0 +1,200 @@
+[
+  {
+    "id": "plaza-0",
+    "minX": -4.6,
+    "maxX": -3.5999999999999996,
+    "minZ": 30.0,
+    "maxZ": 32.0,
+    "maxY": 7,
+    "blocksCamera": true
+  },
+  {
+    "id": "plaza-1",
+    "minX": -9.6,
+    "maxX": -8.6,
+    "minZ": 30.0,
+    "maxZ": 32.0,
+    "maxY": 7,
+    "blocksCamera": true
+  },
+  {
+    "id": "plaza-2",
+    "minX": -14.6,
+    "maxX": -13.6,
+    "minZ": 30.0,
+    "maxZ": 32.0,
+    "maxY": 7,
+    "blocksCamera": true
+  },
+  {
+    "id": "plaza-3",
+    "minX": -19.6,
+    "maxX": -18.6,
+    "minZ": 30.0,
+    "maxZ": 32.0,
+    "maxY": 7,
+    "blocksCamera": true
+  },
+  {
+    "id": "plaza-4",
+    "minX": -24.6,
+    "maxX": -23.6,
+    "minZ": 30.0,
+    "maxZ": 32.0,
+    "maxY": 7,
+    "blocksCamera": true
+  },
+  {
+    "id": "plaza-5",
+    "minX": -29.6,
+    "maxX": -28.6,
+    "minZ": 30.0,
+    "maxZ": 32.0,
+    "maxY": 7,
+    "blocksCamera": true
+  },
+  {
+    "id": "plaza-6",
+    "minX": -12.0,
+    "maxX": -8.0,
+    "minZ": 35.6,
+    "maxZ": 37.800000000000004,
+    "maxY": 1,
+    "blocksCamera": false
+  },
+  {
+    "id": "plaza-7",
+    "minX": -12.0,
+    "maxX": -8.0,
+    "minZ": 37.800000000000004,
+    "maxZ": 38.300000000000004,
+    "maxY": 0.78,
+    "blocksCamera": false
+  },
+  {
+    "id": "plaza-8",
+    "minX": -26.0,
+    "maxX": -22.0,
+    "minZ": 35.6,
+    "maxZ": 37.800000000000004,
+    "maxY": 1,
+    "blocksCamera": false
+  },
+  {
+    "id": "plaza-9",
+    "minX": -26.0,
+    "maxX": -22.0,
+    "minZ": 37.800000000000004,
+    "maxZ": 38.300000000000004,
+    "maxY": 0.78,
+    "blocksCamera": false
+  },
+  {
+    "id": "plaza-10",
+    "minX": 3.5999999999999996,
+    "maxX": 4.6,
+    "minZ": 30.0,
+    "maxZ": 32.0,
+    "maxY": 7,
+    "blocksCamera": true
+  },
+  {
+    "id": "plaza-11",
+    "minX": 8.6,
+    "maxX": 9.6,
+    "minZ": 30.0,
+    "maxZ": 32.0,
+    "maxY": 7,
+    "blocksCamera": true
+  },
+  {
+    "id": "plaza-12",
+    "minX": 13.6,
+    "maxX": 14.6,
+    "minZ": 30.0,
+    "maxZ": 32.0,
+    "maxY": 7,
+    "blocksCamera": true
+  },
+  {
+    "id": "plaza-13",
+    "minX": 18.6,
+    "maxX": 19.6,
+    "minZ": 30.0,
+    "maxZ": 32.0,
+    "maxY": 7,
+    "blocksCamera": true
+  },
+  {
+    "id": "plaza-14",
+    "minX": 23.6,
+    "maxX": 24.6,
+    "minZ": 30.0,
+    "maxZ": 32.0,
+    "maxY": 7,
+    "blocksCamera": true
+  },
+  {
+    "id": "plaza-15",
+    "minX": 28.6,
+    "maxX": 29.6,
+    "minZ": 30.0,
+    "maxZ": 32.0,
+    "maxY": 7,
+    "blocksCamera": true
+  },
+  {
+    "id": "plaza-16",
+    "minX": 8.0,
+    "maxX": 12.0,
+    "minZ": 35.6,
+    "maxZ": 37.800000000000004,
+    "maxY": 1,
+    "blocksCamera": false
+  },
+  {
+    "id": "plaza-17",
+    "minX": 8.0,
+    "maxX": 12.0,
+    "minZ": 37.800000000000004,
+    "maxZ": 38.300000000000004,
+    "maxY": 0.78,
+    "blocksCamera": false
+  },
+  {
+    "id": "plaza-18",
+    "minX": 22.0,
+    "maxX": 26.0,
+    "minZ": 35.6,
+    "maxZ": 37.800000000000004,
+    "maxY": 1,
+    "blocksCamera": false
+  },
+  {
+    "id": "plaza-19",
+    "minX": 22.0,
+    "maxX": 26.0,
+    "minZ": 37.800000000000004,
+    "maxZ": 38.300000000000004,
+    "maxY": 0.78,
+    "blocksCamera": false
+  },
+  {
+    "id": "plaza-20",
+    "minX": -4.96,
+    "maxX": -4.64,
+    "minZ": 35.64,
+    "maxZ": 35.959999999999994,
+    "maxY": 4.42,
+    "blocksCamera": true
+  },
+  {
+    "id": "plaza-21",
+    "minX": 4.64,
+    "maxX": 4.96,
+    "minZ": 35.64,
+    "maxZ": 35.959999999999994,
+    "maxY": 4.42,
+    "blocksCamera": true
+  }
+]

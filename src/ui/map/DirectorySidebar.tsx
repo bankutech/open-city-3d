@@ -41,8 +41,8 @@ export function DirectorySidebar({
     return (
         <>
             <div className="border-b border-white/10 p-4 pt-3">
-                <div className="font-mono-hud flex items-center justify-between rounded-[2px] border border-[#ffc23a]/30 bg-[#ffc23a]/10 px-3 py-2 text-xs font-bold uppercase">
-                    <span className="text-[#ffc23a]">PASSPORT: {visitedLandmarks.length}/11 LANDMARKS</span>
+                <div className="font-mono-hud flex items-center justify-between rounded-[2px] border border-[#e1c391]/30 bg-[#e1c391]/10 px-3 py-2 text-xs font-bold uppercase">
+                    <span className="text-[#e1c391]">PASSPORT: {visitedLandmarks.length}/11 LANDMARKS</span>
                     <span className="text-cyan-300">{collectedTokens.length}/8 TOKENS</span>
                 </div>
 
@@ -89,7 +89,7 @@ export function DirectorySidebar({
                                 audioEngine.playUiConfirm();
                                 onSpawnVehicle(vClass);
                             }}
-                            className="font-mono-hud min-h-[34px] rounded-[2px] border border-[#ffc23a]/35 bg-[#ffc23a]/10 px-2.5 py-1 text-[11px] font-bold text-[#ffc23a] uppercase hover:bg-[#ffc23a]/20"
+                            className="font-mono-hud min-h-[34px] rounded-[2px] border border-[#e1c391]/35 bg-[#e1c391]/10 px-2.5 py-1 text-[11px] font-bold text-[#e1c391] uppercase hover:bg-[#e1c391]/20"
                         >
                             + {label}
                         </button>
@@ -107,7 +107,7 @@ export function DirectorySidebar({
                     if (items.length === 0) return null;
                     return (
                         <div key={section} className="space-y-1.5">
-                            <div className="font-mono-hud flex items-center justify-between px-1 pt-1 text-[11px] font-bold tracking-widest text-[#ffc23a] uppercase">
+                            <div className="font-mono-hud flex items-center justify-between px-1 pt-1 text-[11px] font-bold tracking-widest text-[#e1c391] uppercase">
                                 <span>{section}</span>
                                 <span className="text-slate-400">{items.length}</span>
                             </div>
@@ -122,7 +122,7 @@ export function DirectorySidebar({
                                         onClick={() => onSelectPlace(d.id)}
                                         className={`flex min-h-[46px] w-full items-center justify-between gap-2 rounded-[2px] border px-3 py-2 text-left transition ${
                                             d.id === selectedPlace.id
-                                                ? 'border-[#ffc23a] bg-[#ffc23a]/15 text-white'
+                                                ? 'border-[#e1c391] bg-[#e1c391]/15 text-white'
                                                 : 'border-white/10 bg-white/5 text-slate-300 hover:border-white/25'
                                         }`}
                                     >
@@ -174,7 +174,7 @@ export function DirectorySidebar({
                                     onClick={() => onSelectPlace(p.id)}
                                     className={`flex min-h-[46px] w-full items-center justify-between gap-2 rounded-[2px] border px-3 py-2 text-left transition ${
                                         p.id === selectedPlace.id
-                                            ? 'border-[#ffc23a] bg-[#ffc23a]/15 text-white'
+                                            ? 'border-[#e1c391] bg-[#e1c391]/15 text-white'
                                             : 'border-white/10 bg-white/5 text-slate-300 hover:border-white/25'
                                     }`}
                                 >
@@ -188,7 +188,7 @@ export function DirectorySidebar({
                                         <div className="min-w-0">
                                             <div className="truncate text-xs font-bold">{p.name}</div>
                                             <div className="truncate text-[11px] text-slate-400">
-                                                {p.subTypeLabel} · {DISTRICT_INFO[p.district].name}
+                                                {p.street} · {DISTRICT_INFO[p.district].name}
                                             </div>
                                         </div>
                                     </div>

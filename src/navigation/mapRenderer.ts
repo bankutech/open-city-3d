@@ -1,6 +1,10 @@
-import { BAYVIEW_ISLAND_CENTER, BAYVIEW_ISLAND_RADIUS, BEACH_START_Z, BLOCK_COORDS, HIGHWAY_Z, OFFSHORE_ISLETS, ROAD_COORDS, ROAD_WIDTH, SIDEWALK_OUTER, WATER_START_Z, sampleSmoothCoastline, getRacewayLoopPoints, RACEWAY_PENINSULA_BOUNDS, WEST_AIRPORT_BOUNDS, WEST_AIRPORT_BRIDGES, } from '../config/cityLayout';
+import {getNeighborhoodAlleys} from '../world/neighborhoodAlleys';
+import {streetWidth} from '../world/streetHierarchy';
+import {parkOutline,parkPaths} from '../world/parkPlan';
+import { drawActualRoof } from './roofMap';
+import { BAYVIEW_ISLAND_CENTER, BAYVIEW_ISLAND_RADIUS, BEACH_START_Z, BLOCK_COORDS, HIGHWAY_Z, OFFSHORE_ISLETS, ROAD_COORDS, SIDEWALK_OUTER, WATER_START_Z, sampleSmoothCoastline, getRacewayLoopPoints, RACEWAY_PENINSULA_BOUNDS, WEST_AIRPORT_BOUNDS, WEST_AIRPORT_BRIDGES, } from '../config/cityLayout';
 import { BUILDING_DESTINATIONS } from '../config/destinations';
-import { CATEGORY_MAP, SUBTYPE_META } from '../config/cityCatalog';
+
 import { CIVIC_LOTS } from '../config/civicLots';
 import { CITY_FACILITIES } from '../config/cityPlacesData';
 import { getCityBlueprint } from '../world/cityData';
@@ -330,7 +334,7 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
     ctx.stroke();
     const [cityX0, cityY0] = worldToMapPx(-548, -548);
     const [cityX1, cityY1] = worldToMapPx(548, 434);
-    ctx.fillStyle = '#26303d';
+    ctx.fillStyle = '#515850';
     ctx.beginPath();
     ctx.roundRect(cityX0, cityY0, cityX1 - cityX0, cityY1 - cityY0, 12);
     ctx.fill();
@@ -434,29 +438,32 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
     for (const bx of BLOCK_COORDS) {
         for (const bz of BLOCK_COORDS) {
             const [x0, y0] = worldToMapPx(bx - SIDEWALK_OUTER, bz - SIDEWALK_OUTER);
-            ctx.fillStyle = '#333e4c';
+            ctx.fillStyle = '#4b5554';
             ctx.fillRect(x0, y0, SIDEWALK_OUTER * 2 * scale, SIDEWALK_OUTER * 2 * scale);
         }
     }
     for (const p of blueprint.parkBlocks) {
-        const [x0, y0] = worldToMapPx(p.x - 43, p.z - 43);
-        ctx.fillStyle = '#366b43';
-        ctx.fillRect(x0, y0, 86 * scale, 86 * scale);
+        ctx.beginPath();
+        parkOutline(p.x,p.z).forEach(([x,z],i)=>{const [mx,my]=worldToMapPx(p.x+x,p.z+z);i===0?ctx.moveTo(mx,my):ctx.lineTo(mx,my);});
+        ctx.closePath();ctx.fillStyle='#4d704c';ctx.fill();
+        ctx.save();ctx.strokeStyle='#b6ad96';ctx.lineWidth=3.1*scale;ctx.lineJoin='round';ctx.lineCap='round';
+        for(const route of parkPaths(p.x,p.z)){ctx.beginPath();route.forEach(([x,z],i)=>{const [mx,my]=worldToMapPx(p.x+x,p.z+z);i===0?ctx.moveTo(mx,my):ctx.lineTo(mx,my);});ctx.stroke();}
+        ctx.restore();
     }
-    ctx.fillStyle = '#161c25';
+    ctx.fillStyle = '#696e67';
     for (const rx of ROAD_COORDS) {
-        const [x0, y0] = worldToMapPx(rx - ROAD_WIDTH / 2, -560);
+        const [x0, y0] = worldToMapPx(rx - streetWidth('north-south',rx) / 2, -560);
         const [, y1] = worldToMapPx(rx, 440);
-        ctx.fillRect(x0, y0, ROAD_WIDTH * scale, y1 - y0);
+        ctx.fillRect(x0, y0, streetWidth('north-south',rx) * scale, y1 - y0);
     }
     for (const rz of ROAD_COORDS) {
         if (rz > 440)
             continue;
-        const [x0, y0] = worldToMapPx(-560, rz - ROAD_WIDTH / 2);
+        const [x0, y0] = worldToMapPx(-560, rz - streetWidth('east-west',rz) / 2);
         const [x1] = worldToMapPx(560, rz);
-        ctx.fillRect(x0, y0, x1 - x0, ROAD_WIDTH * scale);
+        ctx.fillRect(x0, y0, x1 - x0, streetWidth('east-west',rz) * scale);
     }
-    ctx.strokeStyle = 'rgba(229, 184, 66, 0.4)';
+    ctx.strokeStyle = 'rgba(232, 226, 205, 0.35)';
     ctx.lineWidth = 1.2;
     ctx.setLineDash([6, 6]);
     for (const rx of ROAD_COORDS) {
@@ -478,12 +485,15 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
         ctx.stroke();
     }
     ctx.setLineDash([]);
+    ctx.save();ctx.lineWidth=2.7*scale;ctx.lineJoin='round';ctx.lineCap='round';ctx.strokeStyle='#a59c88';
+    for(const alley of getNeighborhoodAlleys()){ctx.beginPath();alley.points.forEach(([x,z],i)=>{const [px,py]=worldToMapPx(x,z);i===0?ctx.moveTo(px,py):ctx.lineTo(px,py);});ctx.stroke();}
+    ctx.restore();
     const [rotX, rotY] = worldToMapPx(0, HIGHWAY_Z);
     ctx.fillStyle = '#404855';
     ctx.beginPath();
     ctx.arc(rotX, rotY, 44 * scale, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#366b43';
+    ctx.fillStyle = '#4d704c';
     ctx.beginPath();
     ctx.arc(rotX, rotY, 27 * scale, 0, Math.PI * 2);
     ctx.fill();
@@ -527,7 +537,7 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
     ctx.beginPath();
     ctx.roundRect(rwX0 - 4, rwY0 - 4, rwX1 - rwX0 + 8, rwY1 - rwY0 + 8, 12);
     ctx.fill();
-    ctx.fillStyle = '#366b43';
+    ctx.fillStyle = '#4d704c';
     ctx.beginPath();
     ctx.roundRect(rwX0, rwY0, rwX1 - rwX0, rwY1 - rwY0, 10);
     ctx.fill();
@@ -643,16 +653,17 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
         }
     }
     for (const b of blueprint.buildings) {
+        if (drawActualRoof(ctx,b.id,worldToMapPx,scale)) continue;
         const [bx, by] = worldToMapPx(b.x, b.z);
         const bw = b.w * scale;
         const bd = b.d * scale;
         const shadowOff = Math.min(18, b.h * 0.09);
         ctx.fillStyle = 'rgba(0, 0, 0, 0.44)';
         ctx.fillRect(bx - bw / 2 + shadowOff, by - bd / 2 + shadowOff * 0.85, bw, bd);
-        ctx.fillStyle = b.baseColor;
+        ctx.fillStyle = b.h >= TALL_BUILDING_M ? '#657b91' : '#43576b';
         ctx.fillRect(bx - bw / 2, by - bd / 2, bw, bd);
         if (b.hasSetback) {
-            ctx.fillStyle = b.trimColor;
+            ctx.fillStyle = '#75899a';
             ctx.fillRect(bx - bw * 0.34, by - bd * 0.34, bw * 0.68, bd * 0.68);
         }
         else if (b.hasRooftopUnit) {
@@ -670,12 +681,13 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
         }
     }
     for (const lot of CIVIC_LOTS) {
+        if (lot.kind !== 'park' && drawActualRoof(ctx,lot.id,worldToMapPx,scale)) continue;
         const [lx, ly] = worldToMapPx(lot.blockX, lot.blockZ);
         const lw = lot.width * scale;
         const ld = lot.depth * scale;
         ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
         ctx.fillRect(lx - lw / 2 + 2, ly - ld / 2 + 2, lw, ld);
-        ctx.fillStyle = lot.kind === 'park' ? '#366b43' : '#8b99ab';
+        ctx.fillStyle = lot.kind === 'park' ? '#366b43' : '#576d80';
         ctx.fillRect(lx - lw / 2, ly - ld / 2, lw, ld);
     }
     for (const fac of CITY_FACILITIES) {
@@ -684,8 +696,7 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
         const [fx, fy] = worldToMapPx(fac.x, fac.z);
         const fw = fac.w * scale;
         const fd = fac.d * scale;
-        const subMeta = SUBTYPE_META[fac.subType];
-        const catMeta = CATEGORY_MAP[subMeta.category];
+
         if (fac.subType === 'park' ||
             fac.subType === 'garden' ||
             fac.subType === 'playground' ||
@@ -729,15 +740,17 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
             ctx.setLineDash([]);
             continue;
         }
+        if(drawActualRoof(ctx,fac.id,worldToMapPx,scale)) continue;
         ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
         ctx.fillRect(fx - fw / 2 + 2, fy - fd / 2 + 2, fw, fd);
-        ctx.fillStyle = fac.color ?? '#94a3b8';
+        ctx.fillStyle = '#4e6375';
         ctx.fillRect(fx - fw / 2, fy - fd / 2, fw, fd);
-        ctx.strokeStyle = catMeta.color;
+        ctx.strokeStyle = '#607887';
         ctx.lineWidth = 1;
         ctx.strokeRect(fx - fw / 2, fy - fd / 2, fw, fd);
     }
     for (const lm of BUILDING_DESTINATIONS) {
+        if (drawActualRoof(ctx,lm.id,worldToMapPx,scale)) continue;
         const [lx, ly] = worldToMapPx(lm.position[0], lm.position[2]);
         const lw = lm.size[0] * scale;
         const ld = lm.size[2] * scale;
@@ -746,7 +759,7 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
         ctx.fillRect(lx - lw / 2 + sh, ly - ld / 2 + sh * 0.85, lw, ld);
         ctx.fillStyle = '#3b4e66';
         ctx.fillRect(lx - lw / 2, ly - ld / 2, lw, ld);
-        ctx.strokeStyle = lm.accentColor;
+        ctx.strokeStyle = '#89a5b8';
         ctx.lineWidth = 2;
         ctx.strokeRect(lx - lw / 2, ly - ld / 2, lw, ld);
         if (lm.id === 'personal-hq') {
@@ -800,9 +813,9 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
     for (const prop of blueprint.props) {
         const [px, py] = worldToMapPx(prop.x, prop.z);
         if (prop.kind === 'palm' || prop.kind === 'oak') {
-            ctx.fillStyle = prop.kind === 'palm' ? 'rgba(68, 146, 76, 0.9)' : 'rgba(52, 114, 62, 0.92)';
+            ctx.fillStyle = prop.kind === 'palm' ? 'rgba(61, 137, 102, 0.68)' : 'rgba(49, 113, 82, 0.72)';
             ctx.beginPath();
-            ctx.arc(px, py, prop.kind === 'palm' ? 4.4 : 5.4, 0, Math.PI * 2);
+            ctx.arc(px, py, prop.kind === 'palm' ? 2.6 : 3.2, 0, Math.PI * 2);
             ctx.fill();
         }
         else if (prop.kind === 'container') {
@@ -819,3 +832,7 @@ export function getSatelliteCityMap(): HTMLCanvasElement {
     cachedMapCanvas = canvas;
     return canvas;
 }
+
+
+
+

@@ -1,3 +1,4 @@
+import { minimapZoom, tripSummary } from '../../navigation/tripDisplay';
 import { useEffect, useRef } from 'react';
 import { Compass } from 'lucide-react';
 import { audioEngine } from '../../audio/AudioEngine';
@@ -8,7 +9,7 @@ import { RESIDENT_INDEX } from '../../social/persona';
 import { useGameStore } from '../../store/useGameStore';
 import { livePedestrians } from '../../vehicles/liveMotion';
 
-export function MiniMap() {
+export function MiniMap({ street = false }: { street?: boolean }) {
     const introPlaying = useGameStore((s) => s.introPlaying);
     const activeInteriorId = useGameStore((s) => s.activeInteriorId);
     const gpsDestinationId = useGameStore((s) => s.gpsDestinationId);
@@ -24,6 +25,7 @@ export function MiniMap() {
         const mapCanvas = getSatelliteCityMap();
         let raf = 0;
         let lastDrawMs = 0;
+        let zoom = minimapZoom(0);
         const renderMinimap = (now = 0) => {
             if (now - lastDrawMs < 65) {
                 raf = requestAnimationFrame(renderMinimap);
@@ -38,13 +40,15 @@ export function MiniMap() {
                     const W = canvas.width;
                     const H = canvas.height;
                     const [px, , pz] = s.playerPos;
-                    const zoom = 0.42;
+                    const target = minimapZoom(s.activeVehicleId ? s.vehicleSpeedKmh : 0);
+                    zoom += (target - zoom) * 0.12;
                     const mapPxPerMeter = mapCanvas.width / MAP_WORLD_SPAN;
                     const [pMapX, pMapY] = worldToMapPx(px, pz);
                     ctx.clearRect(0, 0, W, H);
                     ctx.fillStyle = '#071422';
                     ctx.fillRect(0, 0, W, H);
                     const halfViewMapPx = (W / 2 / zoom) * mapPxPerMeter;
+                    if (street) ctx.filter = 'grayscale(1) brightness(.82) contrast(1.1)';
                     ctx.drawImage(
                         mapCanvas,
                         pMapX - halfViewMapPx,
@@ -56,12 +60,13 @@ export function MiniMap() {
                         W,
                         H,
                     );
+                    ctx.filter = 'none';
                     ctx.save();
                     ctx.translate(W / 2, H / 2);
                     const toMapX = (wx: number) => (wx - px) * zoom;
                     const toMapY = (wz: number) => (wz - pz) * zoom;
                     if (s.gpsRoutePoints.length > 1) {
-                        ctx.strokeStyle = '#ffc23a';
+                        ctx.strokeStyle = '#e1c391';
                         ctx.lineWidth = 3;
                         ctx.beginPath();
                         s.gpsRoutePoints.forEach(([rx, rz], idx) => {
@@ -138,7 +143,7 @@ export function MiniMap() {
         };
         raf = requestAnimationFrame(renderMinimap);
         return () => cancelAnimationFrame(raf);
-    }, [introPlaying, activeInteriorId]);
+    }, [introPlaying, activeInteriorId, street]);
 
     const gpsPlace = getCityPlaceById(gpsDestinationId);
     const gpsDestLabel = gpsPlace?.landmarkDest?.signText ?? gpsPlace?.name;
@@ -148,25 +153,26 @@ export function MiniMap() {
             type="button"
             onClick={() => setMapOpen(true)}
             aria-label="Open full screen city map"
-            className="hud-arch hud-landscape-hide pointer-events-auto fixed top-[66px] right-3 z-20 p-1 text-left transition hover:border-[#ffc23a] md:static md:p-1.5"
+            className={street ? "street-radar hud-landscape-hide pointer-events-auto fixed bottom-32 left-3 z-20 md:static" : "hud-arch hud-landscape-hide pointer-events-auto fixed bottom-32 left-3 z-20 p-1 text-left transition hover:border-[#e1c391] md:static md:p-1.5"}
         >
-            <div className="relative h-[74px] w-[74px] overflow-hidden rounded-[2px] border border-white/10 sm:h-24 sm:w-24 md:h-36 md:w-36">
+            <div className={street ? "street-radar-map relative overflow-hidden" : "relative h-[74px] w-[74px] overflow-hidden rounded-[2px] border border-white/10 sm:h-24 sm:w-24 md:h-36 md:w-36"}>
                 <canvas ref={minimapRef} width={160} height={160} className="h-full w-full" />
-                <div className="font-mono-hud pointer-events-none absolute top-1 left-1 bg-black/75 px-1 py-0.5 text-[10px] font-bold tracking-widest text-[#ffc23a]">
+                <div className="font-mono-hud pointer-events-none absolute top-1 left-1 bg-black/75 px-1 py-0.5 text-[10px] font-bold tracking-widest text-[#e1c391]">
                     N
                 </div>
                 <div className="font-mono-hud pointer-events-none absolute top-1 right-1 bg-black/75 px-1 py-0.5 text-[10px] font-bold text-slate-200">
                     M
                 </div>
             </div>
+            {street && <span className="street-radar-label">M <span>·</span> CITY MAP</span>}
             {gpsPlace && gpsDestLabel && (
                 <div className="font-mono-hud mt-1.5 hidden items-center justify-between gap-2 border-t border-white/10 px-1 pt-1 text-xs md:flex">
-                    <span className="flex items-center gap-1 truncate font-semibold text-[#ffc23a]">
+                    <span className="flex items-center gap-1 truncate font-semibold text-[#e1c391]">
                         <Compass className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         <span className="max-w-[84px] truncate">{gpsDestLabel}</span>
                     </span>
                     <span className="tabular-nums text-slate-300">
-                        {Math.max(0, Math.round(gpsDistanceMeters))}m · {Math.max(0, Math.round(gpsEtaSeconds))}s
+                        {tripSummary(gpsDistanceMeters, gpsEtaSeconds)}
                     </span>
                     <span
                         role="button"

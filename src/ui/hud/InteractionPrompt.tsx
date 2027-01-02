@@ -13,7 +13,7 @@ function accentForAction(actionType: ActivePrompt['actionType']) {
     if (actionType === 'enter-building' || actionType === 'climb-tower' || actionType === 'ride-attraction') {
         return '#22d3ee';
     }
-    return '#ffc23a';
+    return '#e1c391';
 }
 
 export function InteractionPrompt({

@@ -1,0 +1,30 @@
+[
+  {
+    "id": "airport-causeway-1",
+    "airportAccess": [
+      -1281.5858875237923,
+      504.6007426147497
+    ],
+    "existingRoadPoint": [
+      -1234.4931236449959,
+      493.27999964438
+    ],
+    "roadId": "N-2-8",
+    "width": 11,
+    "stage": "physically shown by approved map Blender renderer; player access/collision not yet verified"
+  },
+  {
+    "id": "airport-causeway-2",
+    "airportAccess": [
+      -1235.038198433078,
+      248.80138248983818
+    ],
+    "existingRoadPoint": [
+      -1207.4823336184484,
+      362.5660892119922
+    ],
+    "roadId": "E-2-8",
+    "width": 11,
+    "stage": "physically shown by approved map Blender renderer; player access/collision not yet verified"
+  }
+]

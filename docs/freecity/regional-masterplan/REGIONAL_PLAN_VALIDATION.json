@@ -1,0 +1,50 @@
+{
+  "counts": {
+    "freecity": 300,
+    "harbor": 200,
+    "hillcrest": 150,
+    "total": 650
+  },
+  "uniqueIds": 650,
+  "contextCount": 2210,
+  "namedOverlaps": 0,
+  "unplaced": [],
+  "roadComponents": {
+    "freecity": [
+      153
+    ],
+    "harbor": [
+      116
+    ],
+    "hillcrest": [
+      109
+    ]
+  },
+  "railStationAlignment": [
+    {
+      "station": "FreeCity Meridian",
+      "distanceM": 0
+    },
+    {
+      "station": "FreeCity Union",
+      "distanceM": 0
+    },
+    {
+      "station": "FreeCity Airport",
+      "distanceM": 0
+    },
+    {
+      "station": "Harbor Regional",
+      "distanceM": 0
+    },
+    {
+      "station": "Hillcrest Regional",
+      "distanceM": 0
+    }
+  ],
+  "railConnected": true,
+  "harborTransferM": 49.97620011292405,
+  "hillcrestTransferM": 50.908426886298834,
+  "metroLines": 6,
+  "scope": "Geometric proposal only. Actual station access bridges, tunnel clearance, grade separation, game movement and streaming require implementation and QA."
+}

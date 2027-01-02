@@ -2,7 +2,7 @@ import type { Pt } from './geom';
 import type { CoreStation } from './coreNetwork';
 import { frameAt } from './expressService';
 
-export const PLATFORM_OFFSET_M = 9;
+export const PLATFORM_OFFSET_M = 4.7;
 export const PLATFORM_LENGTH_M = 120;
 export const PLATFORM_WIDTH_M = 6;
 
@@ -27,3 +27,4 @@ export function platformPlacements(track: readonly Pt[], stations: readonly Core
   });
   return out;
 }
+

@@ -1,3 +1,4 @@
+import {pointToParkPath} from './parkPlan';
 import { BUILDING_DESTINATIONS, type DistrictId } from '../config/destinations';
 import { CIVIC_LOTS } from '../config/civicLots';
 import { CITY_FACILITIES, type CityFacilitySpec } from '../config/cityPlacesData';
@@ -312,11 +313,20 @@ export function getCityBlueprint(): CityWorldBlueprint {
                         : t % 2 === 0
                             ? 17 + rnd() * 9
                             : 32 + rnd() * 9;
+                    // Small deterministic adjustment keeps tree trunks out of the new pedestrian path.
+                    let treeAngle=ang,treeRadius=rad;
+                    for(const offset of [0,.12,-.12,.24,-.24,.36,-.36,.48,-.48]){
+                        const a=ang+offset;
+                        if(pointToParkPath(bx,bz,bx+Math.cos(a)*rad,bz+Math.sin(a)*rad)>2.3){treeAngle=a;break;}
+                    }
+                    if(pointToParkPath(bx,bz,bx+Math.cos(treeAngle)*treeRadius,bz+Math.sin(treeAngle)*treeRadius)<2.3){
+                        treeRadius=isPondPark?Math.min(treeRadius,27):Math.min(treeRadius,25);
+                    }
                     props.push({
                         id: `park-tree-${bx}-${bz}-${t}`,
                         kind: bz > 100 ? 'palm' : 'oak',
-                        x: bx + Math.cos(ang) * rad,
-                        z: bz + Math.sin(ang) * rad,
+                        x: bx + Math.cos(treeAngle) * treeRadius,
+                        z: bz + Math.sin(treeAngle) * treeRadius,
                         rotY: rnd() * Math.PI * 2,
                         scale: 0.9 + rnd() * 0.5,
                     });
@@ -718,3 +728,4 @@ export function getAllLandmarkColliders() {
         maxY: d.size[1],
     }));
 }
+

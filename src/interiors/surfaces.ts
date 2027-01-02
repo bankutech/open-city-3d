@@ -12,7 +12,8 @@ function canvasTexture(key: string, size: number, paint: Painter, repeat: [
     number,
     number
 ] = [1, 1]) {
-    const hit = cache.get(key);
+    const cacheKey = key + ':' + repeat.join(',');
+    const hit = cache.get(cacheKey);
     if (hit)
         return hit;
     const c = document.createElement('canvas');
@@ -25,7 +26,7 @@ function canvasTexture(key: string, size: number, paint: Painter, repeat: [
     t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(repeat[0], repeat[1]);
     t.anisotropy = 8;
-    cache.set(key, t);
+    cache.set(cacheKey, t);
     return t;
 }
 function grain(ctx: CanvasRenderingContext2D, size: number, amount: number, seed: number) {
@@ -315,6 +316,7 @@ export function cinemaAcousticWallTexture(base = '#17101b', rib = '#271729', see
 }
 export function cinemaPosterTexture(title: string, subtitle: string, accent: string, bgTop: string, bgBottom: string, seed = 71) {
     const key = `poster-${title}-${accent}-${seed}`;
+    
     const hit = cache.get(key);
     if (hit)
         return hit;
@@ -387,3 +389,5 @@ export function cinemaPosterTexture(title: string, subtitle: string, accent: str
     cache.set(key, tex);
     return tex;
 }
+
+

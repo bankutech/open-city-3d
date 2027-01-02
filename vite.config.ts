@@ -8,6 +8,8 @@ function freeCityDevApi(): Plugin {
     name: 'freecity-dev-api',
     apply: 'serve',
     async configureServer(server) {
+      // Unit tests must not open the player's database or create a session secret.
+      if (process.env.VITEST) return;
       const [{ createOpenCityApp }, { OpenCityDatabase }, { loadOrCreateSessionSecret, resolveRuntimeDataDir }] =
         await Promise.all([
           import('./server/app.ts'),
@@ -40,7 +42,7 @@ function freeCityDevApi(): Plugin {
 function injectBuildCsp(): Plugin {
   const csp = [
     "default-src 'self'",
-    "script-src 'self'",
+    "script-src 'self' 'wasm-unsafe-eval'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data: https:",
@@ -95,3 +97,4 @@ export default defineConfig({
     },
   },
 });
+

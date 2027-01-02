@@ -1,5 +1,6 @@
+import {streetWidth} from './streetHierarchy';
 import type { BuildingAsset } from '../config/assetRegistry';
-import { ROAD_COORDS, ROAD_WIDTH } from '../config/cityLayout';
+import { ROAD_COORDS } from '../config/cityLayout';
 
 /**
  * Geometry of an authored entrance forecourt.
@@ -14,9 +15,9 @@ const PYLON_HALF = 0.72;
 
 /** True when a world point sits on a carriageway (roads are sunk below the kerb). */
 export function onCarriageway(x: number, z: number, pad = 0): boolean {
-    if (z >= -548 && z <= 428 && ROAD_COORDS.some((rx) => Math.abs(x - rx) <= ROAD_WIDTH / 2 + pad))
+    if (z >= -548 && z <= 428 && ROAD_COORDS.some((rx) => Math.abs(x - rx) <= streetWidth('north-south',rx) / 2 + pad))
         return true;
-    if (x >= -548 && x <= 548 && z <= 428 && ROAD_COORDS.some((rz) => Math.abs(z - rz) <= ROAD_WIDTH / 2 + pad))
+    if (x >= -548 && x <= 548 && z <= 428 && ROAD_COORDS.some((rz) => Math.abs(z - rz) <= streetWidth('east-west',rz) / 2 + pad))
         return true;
     return false;
 }
@@ -142,3 +143,4 @@ export function forecourtFootprints(plan: ForecourtPlan): ForecourtFootprint[] {
         footprints.push({ kind: 'pylon', corners: rect(plan.pylonAt[0], plan.pylonAt[1], PYLON_HALF, PYLON_HALF) });
     return footprints;
 }
+

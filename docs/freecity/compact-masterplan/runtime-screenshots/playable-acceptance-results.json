@@ -1,0 +1,102 @@
+{
+  "timestamp": "2026-12-30T12:44:28.142Z",
+  "gates": {
+    "compactInit": true,
+    "t1BoardedToNeonArts": true,
+    "inTransitTeleportResult": false,
+    "teleportWasBlocked": true,
+    "t1ArrivedNeonArts": true,
+    "t1DisembarkedAtNeonArts": true,
+    "t1RampExitToStreet": true,
+    "liftProximityGuardBlocked": true,
+    "shortcutExplicitlyLabeled": true,
+    "liftBBlockedWhileMoving": true,
+    "shortcutBlockedInLift": true,
+    "liftALockedWhileMoving": true,
+    "liftAFloor5WalkNoFall": true,
+    "liftBIndependentArrival": true,
+    "liftAReturnedToGround": true,
+    "classicRouteReady": true,
+    "zeroRuntimeErrors": true
+  },
+  "screenshots": {
+    "t1Arrival": "C:\\Development\\Projects\\open-city-3d-main\\docs\\freecity\\compact-masterplan\\runtime-screenshots\\accept-t1-neon-arts-arrival.png",
+    "liftsFloor5": "C:\\Development\\Projects\\open-city-3d-main\\docs\\freecity\\compact-masterplan\\runtime-screenshots\\accept-lifts-floor5.png",
+    "classic": "C:\\Development\\Projects\\open-city-3d-main\\docs\\freecity\\compact-masterplan\\runtime-screenshots\\accept-classic.png"
+  },
+  "t1Midride": {
+    "serviceId": "T1",
+    "arc": 18.180483077165754,
+    "x": -1108.4541237976466,
+    "y": -12.5,
+    "z": -113.62467628220311,
+    "headingX": 0.5637896272612818,
+    "headingZ": 0.8259184319244757,
+    "yaw": -0.9718292945075933,
+    "direction": 1,
+    "station": null,
+    "stationName": null,
+    "next": 1,
+    "nextName": "Neon Arts Station",
+    "terminusName": "Harbor Central Interchange",
+    "speedMs": 7.19954543817407,
+    "speedKmh": 26,
+    "doorsOpen": false,
+    "stopped": false,
+    "dwellRemainingS": 0,
+    "progressPct": 0,
+    "remainingM": 884,
+    "arrived": false,
+    "inTunnel": true
+  },
+  "t1NeonArtsArrival": {
+    "serviceId": "T1",
+    "arc": 902.613169577842,
+    "x": -537.1391006188704,
+    "y": -12.5,
+    "z": 558.4354003570825,
+    "headingX": 0.7214365860277467,
+    "headingZ": 0.6924805068307912,
+    "yaw": -0.7649216925549293,
+    "direction": 1,
+    "station": 1,
+    "stationName": "Neon Arts Station",
+    "next": 2,
+    "nextName": "Open University Station",
+    "terminusName": "Harbor Central Interchange",
+    "speedMs": 0,
+    "speedKmh": 0,
+    "doorsOpen": true,
+    "stopped": true,
+    "dwellRemainingS": 8,
+    "progressPct": 20,
+    "remainingM": 0,
+    "arrived": true,
+    "inTunnel": true
+  },
+  "afterNeonArtsDisembark": {
+    "level": "T1",
+    "stop": 1,
+    "pos": [
+      -540.4837814668632,
+      -11.4,
+      561.9199390675965
+    ]
+  },
+  "floor5WalkCheck": {
+    "beforeWalk5": [
+      -571.7953833173076,
+      17.3693727701916,
+      154.231344953416
+    ],
+    "afterWalk5": {
+      "pos": [
+        -572.3301214842561,
+        17.3693727701916,
+        153.49335549326054
+      ],
+      "floor": 5
+    }
+  },
+  "errors": []
+}

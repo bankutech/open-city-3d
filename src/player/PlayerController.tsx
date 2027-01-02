@@ -1,5 +1,7 @@
 import type { ActivePrompt } from '../store/useGameStore';
-import { EXPRESS_PLATFORMS, expressStateAt, carCentreAt, PLATFORM_TOP_Y } from '../freecity/expressRuntime';
+import { EXPRESS, EXPRESS_PLATFORMS, expressStateAt, carCentreAt, PLATFORM_TOP_Y } from '../freecity/expressRuntime';
+import { frameAt } from '../freecity/expressService';
+import { journeyCamera, journeyStatus, nextStation, useTrainJourney } from '../freecity/trainJourney';
 import { boardingOpportunity, exitPointOn } from '../freecity/expressBoarding';
 import type { PlatformPlacement } from '../freecity/expressGeometry';
 import { ladderPhase, nearestRungIndex, stepTowerClimb, towerClimbPose } from '../vehicles/towerClimb';
@@ -145,6 +147,8 @@ export function PlayerController() {
     const expressRideRef = useRef<{ platform: PlatformPlacement } | null>(null);
     const expressPromptActiveRef = useRef(false);
     const expressClockRef = useRef(0);
+    const expressUiTick = useRef(0);
+    const expressLastView = useRef('');
     const boardExpress = (targetId: string) => {
         const [, idxText, side] = targetId.split('-');
         const platform = EXPRESS_PLATFORMS.find((p) => p.stationIndex === Number(idxText) && p.side === side);
@@ -154,6 +158,10 @@ export function PlayerController() {
         if (!boardingOpportunity(EXPRESS_PLATFORMS, st, posRef.current.x, posRef.current.z))
             return;
         expressRideRef.current = { platform };
+        useTrainJourney.getState().board(platform.stationIndex, nextStation(EXPRESS.schedule, expressClockRef.current, platform.stationIndex), platform.side);
+        expressLastView.current = '';
+        setSeatedPose({ seated: true, seatHeight: 0.48 });
+        useGameStore.getState().setSeatedLabel('Express window seat');
         expressPromptActiveRef.current = false;
         useGameStore.getState().setActivePrompt(null);
         audioEngine.playDoorTransition();
@@ -170,6 +178,9 @@ export function PlayerController() {
             return;
         const exit = exitPointOn(platform);
         expressRideRef.current = null;
+        useTrainJourney.getState().leave();
+        setSeatedPose({ seated: false, seatHeight: 0.5 });
+        useGameStore.getState().setSeatedLabel(null);
         posRef.current.set(exit.x, PLATFORM_TOP_Y, exit.z);
         velRef.current.set(0, 0, 0);
         speedRef.current = 0;
@@ -375,6 +386,11 @@ export function PlayerController() {
             const code = e.code;
             keysRef.current.add(code);
             audioEngine.resume();
+            if (code === 'KeyV' && expressRideRef.current) {
+                const j = useTrainJourney.getState();
+                j.setView(j.view === 'cinematic' ? 'window' : 'cinematic');
+                return;
+            }
             if (code === 'KeyV') {
                 const next = store.cameraPerspective === 'first-person' ? 'third-person' : 'first-person';
                 store.setCameraPerspective(next);
@@ -1210,7 +1226,10 @@ export function PlayerController() {
                 if (expressRideRef.current) {
                     const rideState = expressStateAt(state.clock.elapsedTime);
                     const car = carCentreAt(rideState.s);
-                    posRef.current.set(car.x, car.y, car.z);
+                    const side = useTrainJourney.getState().seat === 'right' ? 1 : -1;
+                    posRef.current.set(car.x - car.headingX * 3.7 - car.headingZ * side * .68, car.y, car.z - car.headingZ * 3.7 + car.headingX * side * .68);
+                    livePlayer.position.copy(posRef.current);
+                    livePlayer.velocity.set(0,0,0);
                     velRef.current.set(0, 0, 0);
                     speedRef.current = 0;
                     groundedRef.current = true;
@@ -1368,7 +1387,19 @@ export function PlayerController() {
                         audioEngine.playFootstep(sprinting, false);
                     }
                 }
-                if (store.cameraPerspective === 'first-person') {
+                if (expressRideRef.current) {
+                    const j = useTrainJourney.getState();
+                    const st = expressStateAt(state.clock.elapsedTime);
+                    const f = frameAt(EXPRESS.track.pts, st.s);
+                    const shot = journeyCamera(f, state.clock.elapsedTime, st.stopped, j.view, j.seat, window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+                    const mode = j.view + j.seat;
+                    const snap = expressLastView.current !== mode || j.view === 'window';
+                    expressLastView.current = mode;
+                    tmpVec.set(...shot.position); tmpLook.set(...shot.look);
+                    if (snap) { camSmoothPos.current.copy(tmpVec); camLookSmooth.current.copy(tmpLook); }
+                    else { const alpha = 1 - Math.exp(-6 * dt); camSmoothPos.current.lerp(tmpVec, alpha); camLookSmooth.current.lerp(tmpLook, alpha); }
+                    camera.position.copy(camSmoothPos.current); camera.lookAt(camLookSmooth.current);
+                } else if (store.cameraPerspective === 'first-person') {
                     const eyeOffset = seatedSeatRef.current ? 1.28 : store.isCrouching ? 1.22 : 1.66;
                     camera.position.set(posRef.current.x, posRef.current.y + eyeOffset, posRef.current.z);
                     const lookDist = 10;
@@ -1749,14 +1780,17 @@ export function PlayerController() {
             }
         }
         expressClockRef.current = state.clock.elapsedTime;
+        if (import.meta.env.DEV) (window as unknown as { __trainQaClock?: number }).__trainQaClock = state.clock.elapsedTime;
         {
             const trainNow = expressStateAt(state.clock.elapsedTime);
             let expressPrompt: ActivePrompt | null = null;
             if (expressRideRef.current) {
                 const ride = expressRideRef.current;
+                expressUiTick.current += dt;
+                if (expressUiTick.current > .2) { expressUiTick.current = 0; const j = useTrainJourney.getState(); j.update(journeyStatus(EXPRESS.schedule, trainNow, state.clock.elapsedTime, j.destination)); }
                 if (trainNow.doorsOpen && trainNow.atStation !== null) {
                     const stop = EXPRESS_PLATFORMS.find((p) => p.stationIndex === trainNow.atStation && p.side === ride.platform.side);
-                    expressPrompt = { key: 'E', label: 'Exit Train', sublabel: `Express · ${stop?.name ?? ''}`, actionType: 'exit-express', targetId: `express-${trainNow.atStation}-${ride.platform.side}` };
+                    expressPrompt = { key: 'E', label: 'Exit Train', sublabel: `Express · ${stop?.name ?? ''} · V camera`, actionType: 'exit-express', targetId: `express-${trainNow.atStation}-${ride.platform.side}` };
                 }
             }
             else if (!store.activeInteriorId && !store.activeVehicleId && !seatedSeatRef.current) {
@@ -1810,3 +1844,4 @@ export function PlayerController() {
         cameraPerspective !== 'first-person';
     return (<PlayerAvatar visible={showAvatar} speedRef={speedRef} groundedRef={groundedRef} yawRef={yawRef} posRef={posRef} crouching={isCrouching} seated={seatedPose.seated} seatHeight={seatedPose.seatHeight}/>);
 }
+

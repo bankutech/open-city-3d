@@ -1,0 +1,50 @@
+[
+  {
+    "file": "italian-cypress-mature-lod1.glb",
+    "source": "https://tevy.dev/models/italian-cypress-mature/lod1.glb",
+    "bytes": 1240640,
+    "triangles": 14388,
+    "license": "CC0 1.0, https://tevy.dev",
+    "sha256": "2f784cfa42261e1326d979fa3d351056040995c12abd76b8a62c32ea3b21e27c"
+  },
+  {
+    "file": "italian-cypress-mature-lod2.glb",
+    "source": "https://tevy.dev/models/italian-cypress-mature/lod2.glb",
+    "bytes": 431832,
+    "triangles": 4262,
+    "license": "CC0 1.0, https://tevy.dev",
+    "sha256": "23f498b200a12160e947dc43df0e3143f376d31fe7376ebb1481b67c9bfb8e71"
+  },
+  {
+    "file": "plane-tree-lod1.glb",
+    "source": "https://tevy.dev/models/plane-tree/lod1.glb",
+    "bytes": 1646584,
+    "triangles": 20272,
+    "license": "CC0 1.0, https://tevy.dev",
+    "sha256": "b2d491951d710e77216bb014b904eee10da1618fba65ef8efd1e5abab1bdd24a"
+  },
+  {
+    "file": "plane-tree-lod2.glb",
+    "source": "https://tevy.dev/models/plane-tree/lod2.glb",
+    "bytes": 563224,
+    "triangles": 4736,
+    "license": "CC0 1.0, https://tevy.dev",
+    "sha256": "76001c5667fb27e2e3da3d9b512ab33a2108dd67bb98231ec69f55f069158da2"
+  },
+  {
+    "file": "scots-pine-lod1.glb",
+    "source": "https://tevy.dev/models/scots-pine/lod1.glb",
+    "bytes": 1901988,
+    "triangles": 11450,
+    "license": "CC0 1.0, https://tevy.dev",
+    "sha256": "9b6b04bd8c42f94abb5f6553106642eec808439ae2309846583b915c9b1c8d90"
+  },
+  {
+    "file": "scots-pine-lod2.glb",
+    "source": "https://tevy.dev/models/scots-pine/lod2.glb",
+    "bytes": 317720,
+    "triangles": 1942,
+    "license": "CC0 1.0, https://tevy.dev",
+    "sha256": "56a64a57948d13d22ed859bcee0ce5e284159a069942d2ea0e3f0d2169a41a8b"
+  }
+]

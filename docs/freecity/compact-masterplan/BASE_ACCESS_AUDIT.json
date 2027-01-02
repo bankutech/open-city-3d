@@ -1,0 +1,12 @@
+{
+  "count": 650,
+  "directClear": 649,
+  "flagged": [
+    {
+      "id": "fac-freecity-intl-airport",
+      "distance": 108.67263287033326,
+      "obstructions": []
+    }
+  ],
+  "notes": "Straight candidate entry-to-nearest-road tests against named plot OBBs only. Does not certify doors, terrain, stairs, props, actual player navigation, or real-world geometry."
+}

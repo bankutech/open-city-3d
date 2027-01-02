@@ -1,10 +1,11 @@
+import { centerOn, nearestPin, streetNames, zoomAt, type MapPin } from '../navigation/streetMap';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Image as ImageIcon, Layers, RotateCcw, Search, Star, Clock, X } from 'lucide-react';
 import { CATEGORY_MAP, PLACE_CATEGORIES, type PlaceCategoryId } from '../config/cityCatalog';
 import { ALL_CITY_PLACES, filterCityPlaces, getCityPlaceById, placeToRouteTarget, type CityPlace, } from '../config/cityPlaces';
 import { BUILDING_DESTINATIONS, isPersonalDestination } from '../config/destinations';
 import { LANDMARK_LAYOUT } from '../config/landmarkLayout';
-import { BUILDING_HEIGHT_MAX_M, BUILDING_HEIGHT_MIN_M, clampPanToMap, getSatelliteCityMap, MAP_CANVAS_SIZE, MAP_WORLD_SPAN, mapPxToWorld, pickScaleBar, worldToMapPx, } from '../navigation/mapRenderer';
+import { BUILDING_HEIGHT_MAX_M, BUILDING_HEIGHT_MIN_M, clampPanToMap, getSatelliteCityMap, MAP_CANVAS_SIZE, MAP_WORLD_SPAN, pickScaleBar, worldToMapPx, } from '../navigation/mapRenderer';
 import { computeCityRoute } from '../navigation/pathfinder';
 import { useGameStore } from '../store/useGameStore';
 import { audioEngine } from '../audio/AudioEngine';
@@ -48,17 +49,13 @@ function drawHighwayShield(ctx: CanvasRenderingContext2D, text: string, wx: numb
 function drawDistrictBadge(ctx: CanvasRenderingContext2D, text: string, wx: number, wz: number) {
     const [x, y] = worldToMapPx(wx, wz);
     ctx.font = '800 17px "Oswald", system-ui, sans-serif';
-    const tw = ctx.measureText(text).width + 18;
-    ctx.fillStyle = 'rgba(7, 13, 22, 0.82)';
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.roundRect(x - tw / 2, y - 13, tw, 26, 3);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = '#f0e9d5';
+    ctx.strokeStyle = 'rgba(22, 31, 35, 0.94)';
+    ctx.lineWidth = 5;
+    ctx.lineJoin = 'round';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    ctx.strokeText(text, x, y);
     ctx.fillText(text, x, y);
 }
 export function FullMapModal() {
@@ -93,6 +90,18 @@ export function FullMapModal() {
         height: number;
     }>({ width: 600, height: 600 });
     const [visitCounts, setVisitCounts] = useState<Record<string, number>>({});
+    const pins = useRef<MapPin[]>([]);
+    const fingers = useRef(new Map<number, [number, number]>());
+    const pinch = useRef<{ span: number; zoom: number; x: number; y: number } | null>(null);
+    function fingerPair() {
+        const [first, second] = fingers.current.values();
+        const rect = canvasRef.current!.getBoundingClientRect();
+        return {
+            x: (first[0] + second[0] - rect.width) / 2 - rect.left,
+            y: (first[1] + second[1] - rect.height) / 2 - rect.top,
+            span: Math.max(1, Math.hypot(first[0] - second[0], first[1] - second[1])),
+        };
+    }
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const stageRef = useRef<HTMLDivElement>(null);
     const draggingRef = useRef<{
@@ -133,10 +142,19 @@ export function FullMapModal() {
             setViewSize((prev) => prev.width === r.width && prev.height === r.height ? prev : { width: r.width, height: r.height });
         };
         update();
+        if (viewMode === 'tactical') {
+            const r = el.getBoundingClientRect();
+            const state = useGameStore.getState();
+            const destination = getCityPlaceById(state.selectedPlaceId ?? state.gpsDestinationId ?? '');
+            const [x, , z] = destination?.position ?? state.playerPos;
+            const level = destination ? 4.5 : 1.65;
+            setZoom(level);
+            setPan(destination ? centerOn(x, z, Math.min(r.width, r.height) * level) : [0, 0]);
+        }
         const ro = new ResizeObserver(update);
         ro.observe(el);
         return () => ro.disconnect();
-    }, [isMapOpen, viewMode]);
+    }, [isMapOpen]);
     useEffect(() => {
         if (!isMapOpen)
             return;
@@ -165,10 +183,27 @@ export function FullMapModal() {
         }
         return filterCityPlaces(query, categoryFilter);
     }, [query, categoryFilter, favorites, recentPlaces]);
-    const selectedPlace = useMemo<CityPlace>(() => getCityPlaceById(selectedId) ?? filteredPlaces[0] ?? ALL_CITY_PLACES[0], [selectedId, filteredPlaces]);
+    const selectedPlace = useMemo<CityPlace>(() => filteredPlaces.find(p => p.id === selectedId) ?? filteredPlaces[0] ?? getCityPlaceById(selectedId) ?? ALL_CITY_PLACES[0], [selectedId, filteredPlaces]);
     const routePreview = useMemo(() => computeCityRoute(playerPos[0], playerPos[2], placeToRouteTarget(selectedPlace), Boolean(activeVehicleId)), [playerPos, selectedPlace, activeVehicleId]);
     const mapSideCss = Math.min(viewSize.width, viewSize.height) * zoom;
     const effectivePan = clampPanToMap(pan, viewSize, mapSideCss);
+    const fit = Math.min(viewSize.width, viewSize.height);
+    function focusPoint(x: number, z: number, level: number) {
+        setViewMode('tactical');
+        setZoom(level);
+        setPan(centerOn(x, z, fit * level));
+    }
+    function selectPlace(id: string) {
+        setSelectedId(id);
+        const place = getCityPlaceById(id);
+        if (place) focusPoint(place.position[0], place.position[2], Math.max(zoom, 7));
+    }
+    function changeZoom(factor: number, x = 0, y = 0) {
+        const next = Math.max(0.85, Math.min(viewMode === 'tactical' ? 16 : 3.5, zoom * factor));
+        const ratio = next / zoom;
+        setPan([zoomAt(effectivePan[0], x, ratio), zoomAt(effectivePan[1], y, ratio)]);
+        setZoom(next);
+    }
     const cssPxPerMeter = mapSideCss / MAP_WORLD_SPAN;
     const scaleBar = pickScaleBar(cssPxPerMeter);
     useEffect(() => {
@@ -183,8 +218,8 @@ export function FullMapModal() {
         const baseMap = getSatelliteCityMap();
         const rect = canvas.getBoundingClientRect();
         const dpr = Math.min(2, window.devicePixelRatio || 1);
-        const W = Math.max(300, Math.round(rect.width * dpr));
-        const H = Math.max(300, Math.round(rect.height * dpr));
+        const W = Math.max(1, Math.round(rect.width * dpr));
+        const H = Math.max(1, Math.round(rect.height * dpr));
         if (canvas.width !== W || canvas.height !== H) {
             canvas.width = W;
             canvas.height = H;
@@ -199,6 +234,7 @@ export function FullMapModal() {
         ctx.scale(scale, scale);
         ctx.translate(-MAP_CANVAS_SIZE / 2, -MAP_CANVAS_SIZE / 2);
         ctx.drawImage(baseMap, 0, 0);
+        if (zoom < 4) {
         const [ocX, ocY] = worldToMapPx(-560, 795);
         ctx.fillStyle = 'rgba(186, 230, 253, 0.45)';
         ctx.font = 'italic 600 26px Georgia, serif';
@@ -220,103 +256,100 @@ export function FullMapModal() {
         }
         drawHighwayShield(ctx, 'HWY 1 · COAST LINE', -370, -180);
         drawHighwayShield(ctx, 'CAUSEWAY', -170, 795);
-        if (routePreview.points.length > 1) {
-            ctx.strokeStyle = '#ffc23a';
-            ctx.lineWidth = 5 / Math.sqrt(zoom);
-            ctx.setLineDash([12, 8]);
+        }
+        ctx.restore();
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        const project = (x: number, z: number): [number, number] => {
+            const [u, v] = worldToMapPx(x, z);
+            return [rect.width / 2 + effectivePan[0] + (u - MAP_CANVAS_SIZE / 2) * scale / dpr,
+                rect.height / 2 + effectivePan[1] + (v - MAP_CANVAS_SIZE / 2) * scale / dpr];
+        };
+        if (zoom >= 4) streetNames(ctx, project, rect.width, rect.height);
+        const matches = filteredPlaces.some(p => p.id === selectedPlace.id);
+        if (matches && routePreview.points.length > 1) {
+            ctx.lineJoin = ctx.lineCap = 'round';
             ctx.beginPath();
-            routePreview.points.forEach(([wx, wz], idx) => {
-                const [mx, my] = worldToMapPx(wx, wz);
-                if (idx === 0)
-                    ctx.moveTo(mx, my);
-                else
-                    ctx.lineTo(mx, my);
+            routePreview.points.forEach(([x, z], i) => {
+                const point = project(x, z);
+                if (i) ctx.lineTo(...point);
+                else ctx.moveTo(...point);
             });
+            ctx.strokeStyle = '#082943';
+            ctx.lineWidth = 7;
             ctx.stroke();
-            ctx.setLineDash([]);
+            ctx.strokeStyle = '#72d8ff';
+            ctx.lineWidth = 4;
+            ctx.stroke();
         }
-        for (const v of Object.values(vehicles)) {
-            const [vx, vy] = worldToMapPx(v.position[0], v.position[2]);
+        if (zoom >= 6) for (const v of Object.values(vehicles)) {
+            const [x, y] = project(v.position[0], v.position[2]);
             ctx.fillStyle = v.occupied ? '#22d3ee' : '#cbd5e1';
-            ctx.fillRect(vx - 4, vy - 4, 8, 8);
+            ctx.fillRect(x - 2, y - 2, 4, 4);
         }
-        for (const p of filteredPlaces) {
-            if (p.source === 'landmark')
-                continue;
-            const [mx, my] = worldToMapPx(p.position[0], p.position[2]);
-            const isSelected = p.id === selectedPlace.id;
-            const catMeta = CATEGORY_MAP[p.category];
-            const radius = isSelected ? 12 : categoryFilter !== 'all' || query.trim() ? 8.5 : 6.5;
-            if (isSelected) {
-                ctx.fillStyle = `${catMeta.color}44`;
-                ctx.beginPath();
-                ctx.arc(mx, my, 21, 0, Math.PI * 2);
-                ctx.fill();
-            }
-            ctx.fillStyle = isSelected ? '#ffc23a' : catMeta.color;
+        const [px, py] = project(playerPos[0], playerPos[2]);
+        ctx.beginPath();
+        ctx.arc(px, py, 21, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(48,164,255,0.32)';
+        ctx.fill();
+        const visible: MapPin[] = [];
+        const labels: number[][] = [[px - 18, py - 11, 36], [8, 20, 242], [10, rect.height - 42, 240]];
+        const searching = categoryFilter !== 'all' || Boolean(query.trim());
+        const priority = (p: CityPlace) => p.id === selectedPlace.id ? 2 : p.source === 'landmark' ? 1 : 0;
+        const sorted = [...filteredPlaces].sort((a, b) => priority(b) - priority(a));
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        for (const place of sorted) {
+            const [x, y] = project(place.position[0], place.position[2]);
+            if (x < -12 || x > rect.width + 12 || y < -12 || y > rect.height + 12) continue;
+            const selected = selectedPlace.id === place.id;
+            const number = landmarkNumberMap.get(place.id);
+            if (!selected && !number && !searching && zoom < 4) continue;
+            if (!selected && labels.some(([l,t,w]) => x > l-6 && x < l+w+6 && Math.abs(y-t-11) < 16)) continue;
+            if (!selected && visible.some(p => Math.hypot(p.x - x, p.y - y) < 23)) continue;
+            visible.push({ id: place.id, x, y });
+            const color = selected ? '#ffe1a6' : CATEGORY_MAP[place.category].color;
+            const radius = selected ? 11 : number ? 9 : zoom >= 5 || searching ? 6 : 3.5;
+            ctx.fillStyle = color;
+            ctx.strokeStyle = '#09131f';
+            ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.arc(mx, my, radius, 0, Math.PI * 2);
+            ctx.arc(x, y, radius, 0, Math.PI * 2);
             ctx.fill();
-            ctx.strokeStyle = '#070a10';
-            ctx.lineWidth = 1.6;
             ctx.stroke();
-            if (isSelected || radius >= 8) {
-                ctx.fillStyle = '#070a10';
-                ctx.font = '800 9px "JetBrains Mono", monospace';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText(catMeta.badgeCode, mx, my + 0.5);
+            if (number || selected) {
+                ctx.font = '700 11px system-ui';
+                ctx.fillStyle = '#071521';
+                ctx.fillText(number ? String(number) : '●', x, y);
             }
-            if (isSelected || (zoom >= 1.9 && (categoryFilter !== 'all' || query.trim()))) {
-                ctx.font = '700 11px "JetBrains Mono", monospace';
-                const tw = ctx.measureText(p.name).width + 12;
-                ctx.fillStyle = 'rgba(7, 11, 18, 0.9)';
-                ctx.fillRect(mx - tw / 2, my - 30, tw, 18);
-                ctx.fillStyle = isSelected ? '#ffc23a' : '#f8fafc';
-                ctx.fillText(p.name, mx, my - 21);
-            }
-        }
-        for (const p of filteredPlaces) {
-            if (p.source !== 'landmark' || !p.landmarkDest)
-                continue;
-            const d = p.landmarkDest;
-            const [mx, my] = worldToMapPx(d.position[0], d.position[2]);
-            const isSelected = d.id === selectedPlace.id;
-            const num = landmarkNumberMap.get(d.id) ?? 0;
-            if (isSelected) {
-                ctx.fillStyle = `${d.accentColor}44`;
+            if (!selected && !searching && zoom < (number ? 4 : 8)) continue;
+            ctx.font = selected ? '700 13px system-ui' : '600 11px system-ui';
+            const width = Math.min(188, ctx.measureText(place.name).width + 16);
+            const left = Math.max(2, Math.min(rect.width - width - 2, x - width / 2));
+            const top = y < 50 ? y + 14 : y - 38;
+            if (!selected && (top < 8 || top > rect.height - 36)) continue;
+            if (!selected && visible.some(p => p.x > left-6 && p.x < left+width+6 && Math.abs(p.y-top-11) < 16)) continue;
+            if (!selected && labels.some(([l,t,w]) => left < l+w+14 && left+width+14 > l && Math.abs(top-t) < 37)) continue;
+            labels.push([left, top, width]);
+            if (selected) {
+                ctx.fillStyle = '#ffe1a6';
                 ctx.beginPath();
-                ctx.arc(mx, my, 25, 0, Math.PI * 2);
+                ctx.roundRect(left, top, width, 22, 5);
                 ctx.fill();
+            } else {
+                ctx.lineWidth = 3.5;
+                ctx.strokeStyle = '#102130';
+                ctx.strokeText(place.name, left + width / 2, top + 11, width - 12);
             }
-            ctx.fillStyle = isSelected ? '#ffc23a' : d.accentColor;
-            ctx.beginPath();
-            ctx.arc(mx, my, isSelected ? 14 : 11.5, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = '#070a10';
-            ctx.lineWidth = 2.2;
-            ctx.stroke();
-            ctx.fillStyle = '#070a10';
-            ctx.font = '800 12px "JetBrains Mono", monospace';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(String(num), mx, my + 0.5);
-            if (isSelected || zoom >= 1.45) {
-                ctx.font = '700 13px "JetBrains Mono", monospace';
-                const label = `${num}. ${d.signText}`;
-                const tw = ctx.measureText(label).width + 14;
-                ctx.fillStyle = 'rgba(7, 11, 18, 0.9)';
-                ctx.fillRect(mx - tw / 2, my - 35, tw, 20);
-                ctx.fillStyle = isSelected ? '#ffc23a' : '#f8fafc';
-                ctx.fillText(label, mx, my - 25);
-            }
+            ctx.fillStyle = selected ? '#0b1621' : '#f2f6fa';
+            ctx.fillText(place.name, left + width / 2, top + 11, width - 12);
         }
-        const [px, py] = worldToMapPx(playerPos[0], playerPos[2]);
+        pins.current = visible;
         ctx.save();
         ctx.translate(px, py);
         ctx.rotate(-playerYaw + Math.PI);
         ctx.fillStyle = '#ffffff';
-        ctx.strokeStyle = '#0b1018';
+        ctx.strokeStyle = '#136ea0';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
         ctx.moveTo(0, -15);
@@ -367,28 +400,10 @@ export function FullMapModal() {
         if (!canvas)
             return;
         const rect = canvas.getBoundingClientRect();
-        const dpr = Math.min(2, window.devicePixelRatio || 1);
-        const W = canvas.width;
-        const H = canvas.height;
-        const baseFit = Math.min(W, H) / MAP_CANVAS_SIZE;
-        const scale = baseFit * zoom;
-        const sx = (clientX - rect.left) * dpr;
-        const sy = (clientY - rect.top) * dpr;
-        const mapX = (sx - W / 2 - effectivePan[0] * dpr) / scale + MAP_CANVAS_SIZE / 2;
-        const mapY = (sy - H / 2 - effectivePan[1] * dpr) / scale + MAP_CANVAS_SIZE / 2;
-        const [wx, wz] = mapPxToWorld(mapX, mapY);
-        let closest: CityPlace | null = null;
-        let bestD = Math.max(24, 52 / Math.sqrt(zoom));
-        for (const p of filteredPlaces) {
-            const dist = Math.hypot(wx - p.position[0], wz - p.position[2]);
-            if (dist < bestD) {
-                bestD = dist;
-                closest = p;
-            }
-        }
-        if (closest) {
+        const id = nearestPin(pins.current, clientX - rect.left, clientY - rect.top);
+        if (id) {
             audioEngine.playUiConfirm();
-            setSelectedId(closest.id);
+            setSelectedId(id);
         }
     };
     const resetFilters = () => {
@@ -405,65 +420,72 @@ export function FullMapModal() {
       <div className="hud-arch flex h-[92vh] w-full flex-col overflow-hidden border border-white/15 max-sm:h-full">
         <div className="flex flex-col gap-2 border-b border-white/10 bg-black/55 px-4 py-3 sm:px-6">
           <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0 border-l-2 border-[#ffc23a] pl-3">
-              <div className="font-mono-hud flex flex-wrap items-center gap-x-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#ffc23a]">
-                <span>MAP OF THE LIVING COASTAL METROPOLIS</span>
+            <div className="min-w-0 border-l-2 border-[#e1c391] pl-3">
+              <div className="font-mono-hud flex flex-wrap items-center gap-x-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#e1c391]">
+                <span>CITY DIRECTORY</span>
                 <span className="hidden text-slate-400 sm:inline">
                   · SECTOR 01 · {blueprint.buildings.length} TOWERS · {ALL_CITY_PLACES.length} PLACES · {PLACE_CATEGORIES.length} CATEGORIES · {BUILDING_DESTINATIONS.length} LANDMARKS
                 </span>
               </div>
               <h2 className="font-display text-base font-bold tracking-wider text-white uppercase sm:text-xl">
-                FREE<span className="text-[#ffc23a]">CITY</span>{' '}
+                FREE<span className="text-[#e1c391]">CITY</span>{' '}
                 <span className="text-xs font-semibold text-slate-300 sm:text-base">
-                  · City Districts, Establishments &amp; Landmarks
+                  · City Districts &amp; Routes
                 </span>
               </h2>
             </div>
-            <button type="button" onClick={() => setMapOpen(false)} aria-label="Close city map" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] border border-white/15 bg-white/5 text-white hover:border-[#ffc23a]">
+            <button type="button" onClick={() => setMapOpen(false)} aria-label="Close city map" className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-white hover:border-[#e1c391]">
               <X className="h-4 w-4"/>
             </button>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex rounded-[2px] border border-white/15 bg-black/50 p-0.5">
+            <div className="inline-flex rounded-lg border border-white/15 bg-black/50 p-0.5">
               <button type="button" aria-pressed={viewMode === 'atlas'} onClick={() => {
             setViewMode('atlas');
             setZoom(1);
             setPan([0, 0]);
-        }} className={`font-mono-hud inline-flex min-h-[38px] items-center gap-1.5 rounded-[2px] px-2.5 py-1 text-xs font-bold uppercase transition ${viewMode === 'atlas' ? 'bg-[#ffc23a] text-[#070a10]' : 'text-slate-300 hover:text-white'}`}>
+        }} className={`font-mono-hud inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold uppercase transition ${viewMode === 'atlas' ? 'bg-[#e1c391] text-[#070a10]' : 'text-slate-300 hover:text-white'}`}>
                 <ImageIcon className="h-3.5 w-3.5"/>
                 Illustrated Map
               </button>
               <button type="button" aria-pressed={viewMode === 'tactical'} onClick={() => {
             setViewMode('tactical');
-            setZoom(1.08);
+            setZoom(1.65);
             setPan([0, 0]);
-        }} className={`font-mono-hud inline-flex min-h-[38px] items-center gap-1.5 rounded-[2px] px-2.5 py-1 text-xs font-bold uppercase transition ${viewMode === 'tactical' ? 'bg-[#ffc23a] text-[#070a10]' : 'text-slate-300 hover:text-white'}`}>
+        }} className={`font-mono-hud inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold uppercase transition ${viewMode === 'tactical' ? 'bg-[#e1c391] text-[#070a10]' : 'text-slate-300 hover:text-white'}`}>
                 <Layers className="h-3.5 w-3.5"/>
-                Tactical GPS Radar
+                City map
               </button>
             </div>
 
             <div className="flex flex-1 items-center gap-1.5 sm:flex-initial">
               <div className="relative flex-1 sm:flex-initial">
                 <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400"/>
-                <input value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => {
+                <input value={query} onChange={(e) => {
+                const term = e.target.value;
+                setQuery(term);
+                if (term.trim().length >= 3 && categoryFilter !== 'favorites' && categoryFilter !== 'recent') {
+                    const results = filterCityPlaces(term, categoryFilter);
+                    if (results.length === 1) selectPlace(results[0].id);
+                }
+            }} onKeyDown={(e) => {
             if (e.key !== 'Enter' || filteredPlaces.length === 0)
                 return;
             e.preventDefault();
             handleSetRoute(filteredPlaces[0]);
-        }} placeholder="Search city places or categories · Enter to route" aria-label="Search city places or categories, press Enter to set a GPS route to the top match" className="font-mono-hud min-h-[38px] w-full rounded-[2px] border border-white/15 bg-black/55 py-1.5 pr-3 pl-8 text-xs text-white outline-none focus:border-[#ffc23a] sm:w-64"/>
+        }} placeholder="Place, street or district" aria-label="Search city places or categories, press Enter to set a GPS route to the top match" className="font-mono-hud min-h-[38px] w-full rounded-lg border border-white/15 bg-black/55 py-1.5 pr-3 pl-8 text-xs text-white outline-none focus:border-[#e1c391] sm:w-64"/>
               </div>
-              <button type="button" aria-label="Zoom out map" onClick={() => setZoom((z) => Math.max(0.85, z - 0.3))} className="min-h-[38px] min-w-[38px] rounded-[2px] border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-white hover:border-[#ffc23a]">
+              <button type="button" aria-label="Zoom out map" onClick={() => changeZoom(1 / 1.4)} className="min-h-[38px] min-w-[38px] rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-white hover:border-[#e1c391]">
                 -
               </button>
-              <button type="button" aria-label="Zoom in map" onClick={() => setZoom((z) => Math.min(3.5, z + 0.3))} className="min-h-[38px] min-w-[38px] rounded-[2px] border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-white hover:border-[#ffc23a]">
+              <button type="button" aria-label="Zoom in map" onClick={() => changeZoom(1.4)} className="min-h-[38px] min-w-[38px] rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-bold text-white hover:border-[#e1c391]">
                 +
               </button>
               <button type="button" onClick={() => {
             setZoom(viewMode === 'atlas' ? 1 : 1.08);
             setPan([0, 0]);
-        }} className="font-mono-hud hidden min-h-[38px] rounded-[2px] border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-slate-300 uppercase hover:border-[#ffc23a] sm:inline-flex sm:items-center">
+        }} className="font-mono-hud hidden min-h-[38px] rounded-lg border border-white/15 bg-white/5 px-2.5 py-1.5 text-xs font-semibold text-slate-300 uppercase hover:border-[#e1c391] sm:inline-flex sm:items-center">
                 Reset
               </button>
             </div>
@@ -471,23 +493,23 @@ export function FullMapModal() {
 
           
           <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-            <button type="button" aria-pressed={categoryFilter === 'all'} onClick={() => setCategoryFilter('all')} className={`font-mono-hud min-h-[34px] shrink-0 rounded-[2px] border px-2.5 py-1 text-[11px] font-bold uppercase transition ${categoryFilter === 'all'
-            ? 'border-[#ffc23a] bg-[#ffc23a] text-[#070a10] shadow-sm'
+            <button type="button" aria-pressed={categoryFilter === 'all'} onClick={() => setCategoryFilter('all')} className={`font-mono-hud min-h-[34px] shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-bold uppercase transition ${categoryFilter === 'all'
+            ? 'border-[#e1c391] bg-[#e1c391] text-[#070a10] shadow-sm'
             : 'border-white/15 bg-white/5 text-slate-300 hover:border-white/30'}`}>
               All ({ALL_CITY_PLACES.length})
             </button>
-            <button type="button" aria-pressed={categoryFilter === 'landmarks'} onClick={() => setCategoryFilter('landmarks')} className={`font-mono-hud min-h-[34px] shrink-0 rounded-[2px] border px-2.5 py-1 text-[11px] font-bold uppercase transition ${categoryFilter === 'landmarks'
-            ? 'border-[#ffc23a] bg-[#ffc23a] text-[#070a10] shadow-sm'
+            <button type="button" aria-pressed={categoryFilter === 'landmarks'} onClick={() => setCategoryFilter('landmarks')} className={`font-mono-hud min-h-[34px] shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-bold uppercase transition ${categoryFilter === 'landmarks'
+            ? 'border-[#e1c391] bg-[#e1c391] text-[#070a10] shadow-sm'
             : 'border-white/15 bg-white/5 text-slate-300 hover:border-white/30'}`}>
               Landmarks ({BUILDING_DESTINATIONS.length})
             </button>
-            <button type="button" aria-pressed={categoryFilter === 'favorites'} onClick={() => setCategoryFilter('favorites')} className={`font-mono-hud inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-[2px] border px-2.5 py-1 text-[11px] font-bold uppercase transition ${categoryFilter === 'favorites'
-            ? 'border-[#ffc23a] bg-[#ffc23a] text-[#070a10]'
+            <button type="button" aria-pressed={categoryFilter === 'favorites'} onClick={() => setCategoryFilter('favorites')} className={`font-mono-hud inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold uppercase transition ${categoryFilter === 'favorites'
+            ? 'border-[#e1c391] bg-[#e1c391] text-[#070a10]'
             : 'border-white/15 bg-white/5 text-amber-200 hover:border-amber-400/60'}`}>
               <Star className="h-3 w-3" aria-hidden="true"/>
               Saved ({favorites.length})
             </button>
-            <button type="button" aria-pressed={categoryFilter === 'recent'} onClick={() => setCategoryFilter('recent')} className={`font-mono-hud inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-[2px] border px-2.5 py-1 text-[11px] font-bold uppercase transition ${categoryFilter === 'recent'
+            <button type="button" aria-pressed={categoryFilter === 'recent'} onClick={() => setCategoryFilter('recent')} className={`font-mono-hud inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold uppercase transition ${categoryFilter === 'recent'
             ? 'border-[#22d3ee] bg-[#22d3ee] text-[#070a10]'
             : 'border-white/15 bg-white/5 text-cyan-200 hover:border-cyan-400/60'}`}>
               <Clock className="h-3 w-3" aria-hidden="true"/>
@@ -496,23 +518,23 @@ export function FullMapModal() {
             <button type="button" onClick={() => {
             audioEngine.playUiConfirm();
             fastTravelToCoords([-51, 0.35, 529], 0);
-        }} className="font-mono-hud min-h-[34px] shrink-0 rounded-[2px] border border-cyan-400/50 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-bold text-cyan-200 uppercase transition hover:bg-cyan-500/30">
+        }} className="font-mono-hud min-h-[34px] shrink-0 rounded-lg border border-cyan-400/50 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-bold text-cyan-200 uppercase transition hover:bg-cyan-500/30">
               Beach Slides & Sea
             </button>
             <button type="button" onClick={() => {
             audioEngine.playUiConfirm();
             fastTravelToCoords([-120, 0.25, -580], Math.PI / 2);
-        }} className="font-mono-hud min-h-[34px] shrink-0 rounded-[2px] border border-emerald-400/50 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200 uppercase transition hover:bg-emerald-500/30">
+        }} className="font-mono-hud min-h-[34px] shrink-0 rounded-lg border border-emerald-400/50 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-200 uppercase transition hover:bg-emerald-500/30">
               Meridian High Street
             </button>
             {(query.trim() || categoryFilter !== 'all') && (
-              <button type="button" onClick={resetFilters} className="font-mono-hud inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-[2px] border border-rose-400/40 bg-rose-500/10 px-2.5 py-1 text-[11px] font-bold text-rose-200 uppercase hover:bg-rose-500/20">
+              <button type="button" onClick={resetFilters} className="font-mono-hud inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg border border-rose-400/40 bg-rose-500/10 px-2.5 py-1 text-[11px] font-bold text-rose-200 uppercase hover:bg-rose-500/20">
                 <RotateCcw className="h-3 w-3" aria-hidden="true"/>
                 Reset
               </button>
             )}
-            {PLACE_CATEGORIES.map((cat) => (<button key={cat.id} type="button" aria-pressed={categoryFilter === cat.id} onClick={() => setCategoryFilter(cat.id)} className={`font-mono-hud inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-[2px] border px-2.5 py-1 text-[11px] font-bold uppercase transition ${categoryFilter === cat.id
-                ? 'border-[#ffc23a] bg-[#ffc23a]/25 text-white ring-1 ring-[#ffc23a]/60'
+            {PLACE_CATEGORIES.map((cat) => (<button key={cat.id} type="button" aria-pressed={categoryFilter === cat.id} onClick={() => setCategoryFilter(cat.id)} className={`font-mono-hud inline-flex min-h-[34px] shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-bold uppercase transition ${categoryFilter === cat.id
+                ? 'border-[#e1c391] bg-[#e1c391]/25 text-white ring-1 ring-[#e1c391]/60'
                 : 'border-white/10 bg-white/5 text-slate-300 hover:border-white/30'}`}>
                 <span className="inline-block h-2 w-2 rounded-full" style={{ backgroundColor: cat.color }}/>
                 <span>{cat.shortLabel}</span>
@@ -523,11 +545,33 @@ export function FullMapModal() {
 
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden lg:grid lg:grid-cols-[1fr_360px]">
           <div ref={stageRef} className="relative h-[42vh] min-h-[240px] shrink-0 overflow-hidden bg-[#051f33] lg:h-full">
+            <div className="absolute left-3 top-3 z-10 flex gap-1 rounded-lg border border-white/15 bg-[#08131f]/95 p-1 text-xs font-semibold text-slate-100">
+              <button type="button" className="rounded px-3 py-2 hover:bg-white/15" onClick={() => focusPoint(playerPos[0], playerPos[2], 8)}>Locate me</button>
+              <button type="button" className="rounded px-3 py-2 hover:bg-white/15" onClick={() => focusPoint(0, 0, 2.7)}>City</button>
+              <button type="button" className="rounded px-3 py-2 hover:bg-white/15" onClick={() => focusPoint(selectedPlace.position[0], selectedPlace.position[2], 10)}>Destination</button>
+            </div>
             {viewMode === 'tactical' ? (<canvas ref={canvasRef} onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                fingers.current.set(e.pointerId, [e.clientX, e.clientY]);
+                if (fingers.current.size > 1) {
+                    const pair = fingerPair();
+                    pinch.current = { span: pair.span, zoom, x: pair.x - effectivePan[0], y: pair.y - effectivePan[1] };
+                    draggingRef.current = null;
+                    return;
+                }
                 draggingRef.current = { x: e.clientX, y: e.clientY, moved: false };
             }} onPointerMove={(e) => {
-                if (!draggingRef.current)
+                if (!fingers.current.has(e.pointerId)) return;
+                fingers.current.set(e.pointerId, [e.clientX, e.clientY]);
+                if (pinch.current && fingers.current.size === 2) {
+                    const pair = fingerPair();
+                    const start = pinch.current;
+                    const next = Math.max(0.85, Math.min(16, start.zoom * pair.span / start.span));
+                    setZoom(next);
+                    setPan([pair.x - start.x * next / start.zoom, pair.y - start.y * next / start.zoom]);
                     return;
+                }
+                if (!draggingRef.current) return;
                 const dx = e.clientX - draggingRef.current.x;
                 const dy = e.clientY - draggingRef.current.y;
                 if (Math.abs(dx) > 3 || Math.abs(dy) > 3)
@@ -536,13 +580,16 @@ export function FullMapModal() {
                 draggingRef.current.y = e.clientY;
                 setPan(([px, py]) => clampPanToMap([px + dx, py + dy], viewSize, mapSideCss));
             }} onPointerUp={(e) => {
+                fingers.current.delete(e.pointerId);
+                pinch.current = null;
                 if (draggingRef.current && !draggingRef.current.moved) {
                     handleCanvasClick(e.clientX, e.clientY);
                 }
                 draggingRef.current = null;
-            }} onWheel={(e) => {
+            }} onPointerCancel={() => { draggingRef.current = null; fingers.current.clear(); pinch.current = null; }} onWheel={(e) => {
                 e.preventDefault();
-                setZoom((z) => Math.max(0.85, Math.min(3.5, z * (e.deltaY > 0 ? 0.9 : 1.1))));
+                const rect = e.currentTarget.getBoundingClientRect();
+                changeZoom(e.deltaY > 0 ? 1 / 1.2 : 1.2, e.clientX - rect.left - rect.width / 2, e.clientY - rect.top - rect.height / 2);
             }} className="h-full w-full cursor-grab active:cursor-grabbing"/>) : (<div onPointerDown={(e) => {
                 draggingRef.current = { x: e.clientX, y: e.clientY, moved: false };
             }} onPointerMove={(e) => {
@@ -564,10 +611,10 @@ export function FullMapModal() {
                 <div style={{
                 transform: `translate(${effectivePan[0]}px, ${effectivePan[1]}px) scale(${zoom})`,
             }} className="relative aspect-square h-full max-h-full max-w-full select-none transition-transform duration-75">
-                  <img src="/open-city-atlas.jpg" alt="FreeCity Illustrated Coastal Metropolis Map" draggable={false} className="h-full w-full rounded-[2px] object-contain shadow-2xl"/>
+                  <img src="/open-city-atlas.jpg" alt="FreeCity Illustrated Coastal Metropolis Map" draggable={false} className="h-full w-full rounded-lg object-contain shadow-2xl"/>
 
                   <svg viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full">
-                    <line x1={playerAtlasX} y1={playerAtlasY} x2={selectedAtlasCoord[0]} y2={selectedAtlasCoord[1]} stroke="#ffc23a" strokeWidth="0.45" strokeDasharray="1.3 0.9" strokeOpacity="0.85"/>
+                    <line x1={playerAtlasX} y1={playerAtlasY} x2={selectedAtlasCoord[0]} y2={selectedAtlasCoord[1]} stroke="#e1c391" strokeWidth="0.45" strokeDasharray="1.3 0.9" strokeOpacity="0.85"/>
                   </svg>
 
                   
@@ -582,9 +629,9 @@ export function FullMapModal() {
                     }} title={`${p.name} · ${p.subTypeLabel}`} style={{
                         left: `${lx}%`,
                         top: `${ly}%`,
-                        backgroundColor: isSelected ? '#ffc23a' : catColor,
+                        backgroundColor: isSelected ? '#e1c391' : catColor,
                     }} className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#070a10] shadow transition hover:scale-150 ${isSelected
-                        ? 'z-25 h-4 w-4 ring-4 ring-[#ffc23a]/50'
+                        ? 'z-25 h-4 w-4 ring-4 ring-[#e1c391]/50'
                         : categoryFilter !== 'all' || query.trim()
                             ? 'z-15 h-3 w-3 opacity-95'
                             : 'z-5 h-2 w-2 opacity-80'}`}/>);
@@ -605,9 +652,9 @@ export function FullMapModal() {
                     }} title={`#${num} ${d.name}`} style={{
                         left: `${lx}%`,
                         top: `${ly}%`,
-                        backgroundColor: isSelected ? '#ffc23a' : d.accentColor,
+                        backgroundColor: isSelected ? '#e1c391' : d.accentColor,
                     }} className={`font-mono-hud absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#070a10] font-extrabold text-[#070a10] shadow-lg transition hover:scale-125 ${isSelected
-                        ? 'z-20 h-8 w-8 text-[11px] ring-4 ring-[#ffc23a]/45'
+                        ? 'z-20 h-8 w-8 text-[11px] ring-4 ring-[#e1c391]/45'
                         : 'z-10 h-7 w-7 text-[10px]'}`}>
                           {num}
                         </button>);
@@ -621,12 +668,12 @@ export function FullMapModal() {
               </div>)}
 
             {viewMode === 'tactical' && (<>
-                <div className="font-mono-hud pointer-events-none absolute top-3 right-3 flex flex-col items-center rounded-[2px] border border-white/15 bg-black/75 px-2 py-1 text-[10px] font-bold text-white">
-                  <span className="text-[#ffc23a]">▲</span>
+                <div className="font-mono-hud pointer-events-none absolute top-3 right-3 flex flex-col items-center rounded-lg border border-white/15 bg-black/75 px-2 py-1 text-[10px] font-bold text-white">
+                  <span className="text-[#e1c391]">▲</span>
                   <span>N</span>
                 </div>
-                <div className="font-mono-hud pointer-events-none absolute right-3 bottom-3 hidden rounded-[2px] border border-white/15 bg-black/80 px-3 py-2 text-[10px] text-slate-200 md:block">
-                  <div className="mb-1.5 font-bold tracking-[0.14em] text-[#ffc23a] uppercase">Legend</div>
+                <details className="absolute right-3 bottom-3 rounded-lg border border-white/15 bg-[#08131f]/95 px-3 py-2 text-xs text-slate-200">
+                  <summary className="cursor-pointer font-semibold text-[#e1c391]">Legend</summary>
                   <div className="grid grid-cols-2 gap-x-3 gap-y-1">
                     <span className="flex items-center gap-1.5"><span className="h-2 w-3 bg-[#161c25] ring-1 ring-white/25"/> Asphalt Road</span>
                     <span className="flex items-center gap-1.5"><span className="h-2 w-3 bg-[#366b43]"/> Park</span>
@@ -634,25 +681,25 @@ export function FullMapModal() {
                     <span className="flex items-center gap-1.5"><span className="h-2 w-3 bg-[#17879b]"/> Ocean</span>
                   </div>
                   <div className="mt-2 border-t border-white/10 pt-2">
-                    <div className="mb-1 font-bold tracking-[0.14em] text-[#ffc23a] uppercase">Building Height</div>
+                    <div className="mb-1 font-bold tracking-[0.14em] text-[#e1c391] uppercase">Building Height</div>
                     <div className="h-1.5 w-full rounded-[1px]" style={{ background: 'linear-gradient(to right, #334155, #94a3b8, #f1f5f9)' }}/>
                     <div className="mt-0.5 flex justify-between text-[9px] text-slate-400">
                       <span>{BUILDING_HEIGHT_MIN_M} m</span>
                       <span>{BUILDING_HEIGHT_MAX_M} m</span>
                     </div>
                   </div>
-                </div>
+                </details>
               </>)}
 
             <div className="pointer-events-none absolute bottom-3 left-3 flex flex-col gap-1.5">
-              {viewMode === 'tactical' && (<div className="font-mono-hud inline-flex items-center gap-2 rounded-[2px] border border-white/15 bg-black/75 px-2.5 py-1 text-[10px] text-slate-200" aria-label={`Scale bar: ${scaleBar.meters} metres`}>
-                  <span className="h-1.5 border-x border-b border-[#ffc23a] bg-white/10" style={{ width: `${scaleBar.widthPx}px` }}/>
-                  <span className="font-bold text-[#ffc23a]">0 – {scaleBar.meters.toLocaleString()} m</span>
+              {viewMode === 'tactical' && (<div className="font-mono-hud inline-flex items-center gap-2 rounded-lg border border-white/15 bg-black/75 px-2.5 py-1 text-[10px] text-slate-200" aria-label={`Scale bar: ${scaleBar.meters} metres`}>
+                  <span className="h-1.5 border-x border-b border-[#e1c391] bg-white/10" style={{ width: `${scaleBar.widthPx}px` }}/>
+                  <span className="font-bold text-[#e1c391]">0 – {scaleBar.meters.toLocaleString()} m</span>
                 </div>)}
-              <div className="font-mono-hud hidden rounded-[2px] bg-black/80 px-2.5 py-1 text-[10px] text-slate-300 sm:block">
+              <div className="font-mono-hud hidden rounded-lg bg-black/80 px-2.5 py-1 text-[10px] text-slate-300 sm:block">
                 {viewMode === 'tactical'
-            ? 'Drag to pan · Scroll/pinch to zoom · Tap any pin or landmark'
-            : 'Tap pins 1–11 or facility dots · Drag to pan · Pinch to zoom'}
+            ? 'Drag to pan · Scroll or pinch to zoom'
+            : 'Tap a landmark · Drag to pan'}
               </div>
             </div>
           </div>
@@ -677,7 +724,7 @@ export function FullMapModal() {
               visitedLandmarks={visitedLandmarks}
               collectedTokens={collectedTokens}
               landmarkNumberMap={landmarkNumberMap}
-              onSelectPlace={setSelectedId}
+              onSelectPlace={selectPlace}
               onFastTravelCoords={fastTravelToCoords}
               onSpawnVehicle={spawnOrWarpVehicleNearPlayer}
               onResetFilters={resetFilters}
@@ -687,3 +734,5 @@ export function FullMapModal() {
       </div>
     </ModalDialog>);
 }
+
+

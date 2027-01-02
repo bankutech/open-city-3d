@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ROAD_WIDTH, STREET_CORRIDOR_WIDTH } from '../config/cityLayout';
+import { EAST_WEST_NAMES, NORTH_SOUTH_NAMES, ROAD_WIDTH, STREET_CORRIDOR_WIDTH } from '../config/cityLayout';
 import { getCityBlueprint } from '../world/cityData';
 import { roadGrid } from '../world/roadMarkingLayout';
 import {
@@ -88,11 +88,11 @@ describe('traffic controls & road sign placement', () => {
 
         const names = layout.signs.filter((s) => s.kind === 'street');
         expect(names.length).toBe(nsRoads.length * ewRoads.length);
-        for (const n of names) expect(n.text).toMatch(/^AVE \d+$/);
+        for (const n of names) expect(n.text).toBe(EAST_WEST_NAMES.get(Math.round(n.z - SIDEWALK_POLE_OFFSET)));
 
         const boards = layout.signs.filter((s) => s.kind === 'direction');
         expect(boards.length).toBe(nsRoads.length * ewRoads.length);
-        for (const b of boards) expect(b.text).toMatch(/^AVE \d+ \| ST \d+$/);
+        for (const b of boards) expect(b.text).toBe(NORTH_SOUTH_NAMES.get(Math.round(b.x + SIDEWALK_POLE_OFFSET)));
 
         const schools = layout.signs.filter((s) => s.kind === 'school');
         expect(schools.length).toBe(2);

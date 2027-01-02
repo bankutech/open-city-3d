@@ -1,7 +1,7 @@
 import { buildExpressFromCore, arcPositionOf, frameAt, trainStateAt, type TrainState } from './expressService';
 import { platformPlacements, type PlatformPlacement } from './expressGeometry';
 
-export const TRAIN_FLOOR_Y = 0.85;
+export const TRAIN_FLOOR_Y = 1.4;
 export const TRAIN_CAR_LENGTH = 22;
 export const TRAIN_CAR_GAP = 1;
 export const TRAIN_CAR_COUNT = 4;
@@ -28,3 +28,4 @@ export function carCentreAt(s: number) {
   const f = frameAt(EXPRESS.track.pts, s);
   return { x: f.x, y: TRAIN_FLOOR_Y, z: f.z, yaw: Math.atan2(-f.headingZ, f.headingX), headingX: f.headingX, headingZ: f.headingZ };
 }
+

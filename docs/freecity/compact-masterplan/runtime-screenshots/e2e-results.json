@@ -1,0 +1,303 @@
+{
+  "timestamp": "2026-12-30T12:31:24.070Z",
+  "screenshots": {
+    "departure": "C:\\Development\\Projects\\open-city-3d-main\\docs\\freecity\\compact-masterplan\\runtime-screenshots\\t2-departure.png",
+    "midride": "C:\\Development\\Projects\\open-city-3d-main\\docs\\freecity\\compact-masterplan\\runtime-screenshots\\t2-midride.png",
+    "arrival": "C:\\Development\\Projects\\open-city-3d-main\\docs\\freecity\\compact-masterplan\\runtime-screenshots\\t2-arrival-harbor.png",
+    "t1Tunnel": "C:\\Development\\Projects\\open-city-3d-main\\docs\\freecity\\compact-masterplan\\runtime-screenshots\\t1-tunnel.png",
+    "personalHqLifts": "C:\\Development\\Projects\\open-city-3d-main\\docs\\freecity\\compact-masterplan\\runtime-screenshots\\personal-hq-lifts.png",
+    "classic": "C:\\Development\\Projects\\open-city-3d-main\\docs\\freecity\\compact-masterplan\\runtime-screenshots\\classic-route.png"
+  },
+  "approxFrameMsSwiftShader": 963,
+  "coldTransferBytesCompact": 8547890,
+  "minimapPresent": true,
+  "skyToggleClicked": true,
+  "audioToggleClicked": true,
+  "services": {
+    "T1": {
+      "id": "T1",
+      "name": "Local Metro",
+      "length": 4588.694950323285,
+      "stops": [
+        {
+          "id": "metro-fac-meridian-rail-junction",
+          "name": "FreeCity Central Interchange",
+          "s": 0
+        },
+        {
+          "id": "metro-neon-arts",
+          "name": "Neon Arts Station",
+          "s": 902.613169577842
+        },
+        {
+          "id": "metro-university",
+          "name": "Open University Station",
+          "s": 1390.550324338468
+        },
+        {
+          "id": "metro-tech",
+          "name": "Technology Quarter Station",
+          "s": 1631.8807321748004
+        },
+        {
+          "id": "metro-dream-house",
+          "name": "Dream House Plaza Station",
+          "s": 1975.246558411421
+        },
+        {
+          "id": "metro-commerce",
+          "name": "Commerce District Station",
+          "s": 2340.300931662942
+        },
+        {
+          "id": "metro-hillcrest-oldtown-regional-railway-station",
+          "name": "Hillcrest Central Interchange",
+          "s": 3023.2258845864408
+        },
+        {
+          "id": "metro-harbor-civic-regional-railway-station",
+          "name": "Harbor Central Interchange",
+          "s": 4588.694950323285
+        }
+      ]
+    },
+    "T2": {
+      "id": "T2",
+      "name": "Intercity Express",
+      "length": 2971.0685438496575,
+      "stops": [
+        {
+          "id": "fac-meridian-rail-junction",
+          "name": "Meridian Central Railway Junction",
+          "s": 0
+        },
+        {
+          "id": "hillcrest-oldtown-regional-railway-station",
+          "name": "Old Town & Valley Regional railway station",
+          "s": 1325.5755592674304
+        },
+        {
+          "id": "harbor-civic-regional-railway-station",
+          "name": "Civic Centre Regional railway station",
+          "s": 2971.0685438496575
+        }
+      ]
+    }
+  },
+  "initialState": {
+    "playerPos": [
+      -1143.9561537597504,
+      10.6,
+      -131.61110320217216
+    ],
+    "playerYaw": -0.11710874456686539,
+    "playerLevel": "T2",
+    "activeStopIndex": 0,
+    "journey": null,
+    "reducedMotion": false,
+    "lowGraphics": false,
+    "telemetry": {
+      "T1": {
+        "serviceId": "T1",
+        "arc": 0,
+        "x": -1118.704091575152,
+        "y": -12.5,
+        "z": -128.64027235692532,
+        "headingX": 0.5637896272612818,
+        "headingZ": 0.8259184319244757,
+        "yaw": -0.9718292945075933,
+        "direction": 1,
+        "station": 0,
+        "stationName": "FreeCity Central Interchange",
+        "next": 1,
+        "nextName": "Neon Arts Station",
+        "terminusName": "Harbor Central Interchange",
+        "speedMs": 0,
+        "speedKmh": 0,
+        "doorsOpen": true,
+        "stopped": true,
+        "dwellRemainingS": 17,
+        "progressPct": 0,
+        "remainingM": 0,
+        "arrived": false,
+        "inTunnel": true
+      },
+      "T2": {
+        "serviceId": "T2",
+        "arc": 0,
+        "x": -1149.150331420359,
+        "y": 9.5,
+        "z": -132.22218292694964,
+        "headingX": 0.1168412475673983,
+        "headingZ": -0.9931506043228762,
+        "yaw": 1.4536875822280313,
+        "direction": 1,
+        "station": 0,
+        "stationName": "Meridian Central Railway Junction",
+        "next": 1,
+        "nextName": "Old Town & Valley Regional railway station",
+        "terminusName": "Civic Centre Regional railway station",
+        "speedMs": 0,
+        "speedKmh": 0,
+        "doorsOpen": true,
+        "stopped": true,
+        "dwellRemainingS": 17,
+        "progressPct": 0,
+        "remainingM": 0,
+        "arrived": false,
+        "inTunnel": false
+      }
+    },
+    "doorOpenRatio": {
+      "T1": 0.7500000000000284,
+      "T2": 0.7499999999999929
+    },
+    "loadedSiteCount": 2,
+    "loadedSiteBytes": 7002304,
+    "compiledColliderCount": 2,
+    "activeInteriorLights": 0,
+    "navTarget": null,
+    "lifts": {
+      "A": {
+        "floorCount": 13,
+        "floor": 1,
+        "target": 1,
+        "phase": "idle",
+        "elapsed": 0
+      },
+      "B": {
+        "floorCount": 13,
+        "floor": 6,
+        "target": 6,
+        "phase": "idle",
+        "elapsed": 0
+      }
+    },
+    "insideLift": null,
+    "activeBuildingFloor": 1
+  },
+  "t2BoardClicked": true,
+  "t2JourneyStart": {
+    "serviceId": "T2",
+    "origin": 0,
+    "destination": 2,
+    "seat": "right",
+    "view": "window"
+  },
+  "t2MidrideTel": {
+    "serviceId": "T2",
+    "arc": 567.4769181202079,
+    "x": -850.6940504279431,
+    "y": 9.5,
+    "z": -593.047096634282,
+    "headingX": 0.8715755371245493,
+    "headingZ": -0.49026123963255896,
+    "yaw": 0.5123894603107377,
+    "direction": 1,
+    "station": null,
+    "stationName": null,
+    "next": 1,
+    "nextName": "Old Town & Valley Regional railway station",
+    "terminusName": "Civic Centre Regional railway station",
+    "speedMs": 35.18839177161384,
+    "speedKmh": 127,
+    "doorsOpen": false,
+    "stopped": false,
+    "dwellRemainingS": 0,
+    "progressPct": 19,
+    "remainingM": 2404,
+    "arrived": false,
+    "inTunnel": true
+  },
+  "disembarkLockedWhileMoving": true,
+  "teleportBlockedInTransit": false,
+  "t2HarborArrival": {
+    "serviceId": "T2",
+    "arc": 2971.0685438496575,
+    "x": 1149.9999999999998,
+    "y": 9.5,
+    "z": 109.99999999999969,
+    "headingX": -0.5178026794057725,
+    "headingZ": -0.8555000790182328,
+    "yaw": 2.1150768117408765,
+    "direction": -1,
+    "station": 2,
+    "stationName": "Civic Centre Regional railway station",
+    "next": 1,
+    "nextName": "Old Town & Valley Regional railway station",
+    "terminusName": "Meridian Central Railway Junction",
+    "speedMs": 0,
+    "speedKmh": 0,
+    "doorsOpen": true,
+    "stopped": true,
+    "dwellRemainingS": 10,
+    "progressPct": 100,
+    "remainingM": 0,
+    "arrived": true,
+    "inTunnel": false
+  },
+  "arrivedHarbor": true,
+  "t2DisembarkClicked": true,
+  "afterHarborDisembark": {
+    "level": "T2",
+    "stop": 2,
+    "journey": null,
+    "pos": [
+      1145.5257345867344,
+      10.6,
+      112.70810801329189
+    ]
+  },
+  "t1BoardClicked": true,
+  "t1TunnelTel": {
+    "serviceId": "T1",
+    "arc": 321.3494161076649,
+    "x": -932.4286345756427,
+    "y": -12.5,
+    "z": 133.1531915263073,
+    "headingX": 0.6027080720209264,
+    "headingZ": 0.797961765951739,
+    "yaw": -0.9239058134663027,
+    "direction": 1,
+    "station": null,
+    "stationName": null,
+    "next": 1,
+    "nextName": "Neon Arts Station",
+    "terminusName": "Harbor Central Interchange",
+    "speedMs": 22.42438103008512,
+    "speedKmh": 81,
+    "doorsOpen": false,
+    "stopped": false,
+    "dwellRemainingS": 0,
+    "progressPct": 7,
+    "remainingM": 4267,
+    "arrived": false,
+    "inTunnel": true
+  },
+  "liftEntered": true,
+  "liftFloor5Pressed": true,
+  "liftLockedWhileMoving": true,
+  "liftArrivedFloor5": true,
+  "liftExitClicked": true,
+  "afterLiftExit": {
+    "insideLift": null,
+    "floor": 5,
+    "pos": [
+      -571.7953833173076,
+      17.3693727701916,
+      154.231344953416
+    ]
+  },
+  "streamingStats": {
+    "loadedSiteCount": 6,
+    "loadedSiteBytes": 21280068,
+    "compiledColliderCount": 6,
+    "activeInteriorLights": 4,
+    "doorOpenRatio": {
+      "T1": 0,
+      "T2": 0
+    }
+  },
+  "classicRouteReady": true,
+  "errors": []
+}

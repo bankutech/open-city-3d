@@ -1,3 +1,4 @@
+import { updateExterior, shadowRange, lookAhead } from '../rendering/exterior';
 import { useEffect, useState } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -227,10 +228,17 @@ export function BlenderExtendedAssets() {
         const activeIds = new Set<string>();
         const groups = new Map<string, THREE.Group>();
 
+        let previous: [number, number, number] | undefined;
         const tick = () => {
             if (cancelled) return;
             const state = useGameStore.getState();
             const [px, , pz] = state.playerPos;
+            const now = performance.now();
+            const [dx, dz] = previous
+                ? lookAhead(px - previous[0], pz - previous[1], (now - previous[2]) / 1000)
+                : [0, 0];
+            previous = [px, pz, now];
+            const shadows = shadowRange(state.quality, state.shadowsEnabled);
             const r = STREAM_RADIUS[state.quality] ?? 190;
             const unloadR = r + 60;
             let changed = false;
@@ -243,7 +251,10 @@ export function BlenderExtendedAssets() {
                     changed = true;
                     continue;
                 }
-                if (dist <= r && !activeIds.has(spec.id)) {
+                const loaded = groups.get(spec.id);
+                if (loaded) updateExterior(loaded, dist < shadows, state.timeOfDay, state.wetness);
+                const ahead = Math.hypot(spec.position[0] - px - dx, spec.position[2] - pz - dz);
+                if (dist <= unloadR && Math.min(dist, ahead) <= r && !activeIds.has(spec.id)) {
                     activeIds.add(spec.id);
                     void loadAsset(spec.url, gl).then((tpl) => {
                         if (cancelled || !tpl || !activeIds.has(spec.id)) return;
@@ -271,7 +282,7 @@ export function BlenderExtendedAssets() {
         };
 
         tick();
-        const timer = window.setInterval(tick, 900);
+        const timer = window.setInterval(tick, 420);
         return () => {
             cancelled = true;
             window.clearInterval(timer);

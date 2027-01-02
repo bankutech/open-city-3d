@@ -1,0 +1,21 @@
+# Compact-region environment realism sources
+
+Prepared 30 Dec 2026 for the next environment pass after NPC acceptance. No asset here is yet integrated into the live game.
+
+## Foliage: six actual CC0 models, validated
+
+Tevy CC0 model project: https://github.com/iruizsalinas/tevy; direct source asset URLs and verified GLB hashes are in tree-candidate-manifest.json. These are lower-detail variants of the existing local high detail plane tree (`public/models/trees/oak_tree.glb`), Scots pine (`pine_tree.glb`), and Italian cypress (`palm_tree.glb`, not an actual palm). Match the names to real species. Near use original detailed models or LOD1; mid/far use LOD2, not cone trees. Six assets total about 6.1 MB; LOD2 alone about 1.3 MB. Use instancing within bounded chunks, not 220 x high-resolution meshes. Real sidewalks, planted plazas and sloped forest/park groups must avoid road/rail/airfield/water/building lots. Normalize ground origin, height and slope; use existing `src/assets/TreeGltfInstancer.tsx` and `src/rendering/vegetationShader.ts` as tested patterns. Avoid collision additions that create unseen obstacles.
+
+## Existing local CC0 materials and street props
+
+`blender-assets/compact-realism-textures/` already includes clean_asphalt, grass_ground, pavement_03, brushed_concrete, bark, brick/wood/metal and their normal/roughness maps. `sources.json` has every Poly Haven provenance and license (https://polyhaven.com/license). Use shared maps from one local runtime asset directory, repeat via world-scale UVs; color textures sRGB only, normal/roughness linear; no external fetching at runtime. Reuse existing `public/models/props/{street_bench,street_bin,street_bollard,street_lamp_cc0,fire_hydrant,traffic_light,walk_signal,road_barrier}.glb` (CC0 tevy.dev, KTX2/Meshopt). Give sidewalks realistic curbs, crosswalks, lane paint, planted verges and coherent traffic/stop markings without covering entrances/rail. Reuse shared templates and bounded loads.
+
+## Water
+
+Use original GLSL or existing installed MIT Three.js material technique; official reference https://github.com/mrdoob/three.js/blob/dev/examples/jsm/objects/Water.js. Avoid expensive full-scene reflection every frame on Snapdragon. A world-position-based ripple normal + Fresnel reflection tint, roughness, sun highlight, shoreline foam/depth gradient and reduced-motion/low graphics fallback will convey moving coastal water. Distinguish river from ocean: current sea plane is flat and static, river is a separate ribbon. Keep physical world boundary, coastline and approved airport land unchanged. No exaggerated metallic mirror, clipping through harbor/bridges or fake endless city. Make shoreline, hills, roads/rail approach legible from passenger cinematic views.
+
+## Architecture
+
+Pinned MIT GitHub preset file + LICENSE and palette downloaded to architecture-presets/ (https://github.com/wsparcie/procedural_buildings/tree/d3ed8d34c92e1402242055bac6ea366e8b8b382d). Contains Geometry Nodes presets for factory, tenement, flats, skyscrapers; original license permits modification. Treat as a candidate only: inspect Blender with auto-execution disabled, check compatibility with Blender 5.3, do not run unknown code, no automatic installation. Adapt original geometry to canonical sites and preserve existing site-specific appearance GLBs; use facades with recesses/mullions/roof caps/balconies, street-facing physical entrances, distinct variants; use purpose-specific design for stations, airports, civic and specialty sites. Distant massing currently unadorned context boxes; upgrade shared LOD facade shells without loading 650 detailed assets simultaneously. No flat paper facades or placeholder blocks close to player. No map changes, no raw copyrighted photos/textures.
+
+QA: screenshot actual walking street-level, Harbor water and cargo, Hillcrest trees, FreeCity greenery and city skyline (desktop 1366x768 or greater where feasible). Verify no float/trees over roads, no path/rail/airport interference, smooth movement, performance budgets and fallbacks, existing NPC/lathe/trains/lifts, safe resource cleanup, test/typecheck/build/real browser; record actual failures and limitations. Use only licensed files and persist appropriate notices. No paid tools or public deployment.

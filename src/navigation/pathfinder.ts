@@ -73,12 +73,72 @@ export interface CityRoute {
     distanceMeters: number;
     etaSeconds: number;
 }
+type Point = [number, number];
+const CROSS_STREETS = ROAD_COORDS.filter(z => z <= 420);
+
+function closest(value: number, streets: readonly number[]) {
+    return streets.reduce((a, b) => Math.abs(a - value) <= Math.abs(b - value) ? a : b);
+}
+
+function access(x: number, z: number, offset?: readonly [number, number]) {
+    const rx = closest(x, ROAD_COORDS);
+    const rz = closest(z, CROSS_STREETS);
+    let vertical = Math.abs(x - rx) < Math.abs(z - rz);
+    // A doorway facing a side street should be approached from that side.
+    if (offset && Math.abs(offset[0]) !== Math.abs(offset[1])) {
+        const side = Math.abs(offset[0]) > Math.abs(offset[1]);
+        const gap = side ? rx - x : rz - z;
+        if (gap * offset[side ? 0 : 1] >= 0 && Math.abs(gap) <= 60) vertical = side;
+    }
+    return { vertical, x: vertical ? rx : x, z: vertical ? z : rz };
+}
+
+function lengthOf(points: Point[]) {
+    let metres = 0;
+    for (let i = 1; i < points.length; i++) {
+        metres += Math.hypot(points[i][0] - points[i-1][0], points[i][1] - points[i-1][1]);
+    }
+    return metres;
+}
+
+// The central grid is connected at every crossing. Enumerate cross streets
+// between parallel roads so a trip starts mid-block without backtracking.
+function gridRoute(from: Point, to: Point, offset: readonly [number, number]): Point[] {
+    const a = access(...from);
+    const b = access(...to, offset);
+    let turns: Point[] = [];
+    if (a.vertical !== b.vertical) {
+        turns = [a.vertical ? [a.x, b.z] : [b.x, a.z]];
+    } else if (a.vertical ? a.x !== b.x : a.z !== b.z) {
+        let best = Infinity;
+        for (const road of a.vertical ? CROSS_STREETS : ROAD_COORDS) {
+            const candidate: Point[] = a.vertical
+                ? [[a.x, road], [b.x, road]]
+                : [[road, a.z], [road, b.z]];
+            const distance = lengthOf([[a.x, a.z], ...candidate, [b.x, b.z]]);
+            if (distance < best) {
+                best = distance;
+                turns = candidate;
+            }
+        }
+    }
+    const points: Point[] = [from, [a.x, a.z], ...turns, [b.x, b.z], to];
+    return points.filter(([x,z], i) => !i || x !== points[i-1][0] || z !== points[i-1][1]);
+}
+
 export function computeCityRoute(fromX: number, fromZ: number, dest: RouteTarget, isDriving: boolean): CityRoute {
     buildRoadGraph();
     const entranceX = dest.position[0] + dest.entranceOffset[0];
     const entranceZ = dest.position[2] + dest.entranceOffset[1];
     const directDist = Math.hypot(entranceX - fromX, entranceZ - fromZ);
     const avgSpeedMps = isDriving ? 16 : 4.5;
+    const downtown = Math.max(Math.abs(fromX), Math.abs(entranceX)) <= 540 &&
+        Math.min(fromZ, entranceZ) >= -540 && Math.max(fromZ, entranceZ) <= 420;
+    if (downtown && directDist >= 18) {
+        const points = gridRoute([fromX, fromZ], [entranceX, entranceZ], dest.entranceOffset);
+        const total = lengthOf(points);
+        return { points, distanceMeters: Math.round(total), etaSeconds: Math.max(1, Math.round(total / avgSpeedMps)) };
+    }
     if (directDist < 105) {
         return {
             points: [

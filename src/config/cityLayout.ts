@@ -1,11 +1,12 @@
+import {BASE_ROAD_WIDTH,CORE_STREET_CORRIDOR_WIDTH,streetWidth} from '../world/streetHierarchy';
 import { circuitCentreline } from '../freecity/raceCircuit';
 import { hasCivicLotOnBlock } from './civicLots';
 import { BUILDING_DESTINATIONS, type DistrictId } from './destinations';
 export const BLOCK_STEP = 120;
 export const BLOCK_COORDS = [-480, -360, -240, -120, 0, 120, 240, 360, 480] as const;
 export const ROAD_COORDS = [-540, -420, -300, -180, -60, 60, 180, 300, 420, 540] as const;
-export const ROAD_WIDTH = 15;
-export const STREET_CORRIDOR_WIDTH = 22;
+export const ROAD_WIDTH = BASE_ROAD_WIDTH;
+export const STREET_CORRIDOR_WIDTH = CORE_STREET_CORRIDOR_WIDTH;
 export const SIDEWALK_OUTER = 49;
 export const PARCEL_HALF = 44;
 export const SIDEWALK_HEIGHT = 0.2;
@@ -85,7 +86,7 @@ export const DISTRICT_INFO: Record<DistrictId, DistrictMeta> = {
         mapColor: '#3b5741',
     },
 };
-const NORTH_SOUTH_NAMES = new Map<number, string>([
+export const NORTH_SOUTH_NAMES = new Map<number, string>([
     [-540, 'Westside Pkwy'],
     [-420, 'Cypress Ave'],
     [-300, 'Bayview Causeway'],
@@ -97,7 +98,7 @@ const NORTH_SOUTH_NAMES = new Map<number, string>([
     [420, 'Campus Pkwy'],
     [540, 'East Perimeter Rd'],
 ]);
-const EAST_WEST_NAMES = new Map<number, string>([
+export const EAST_WEST_NAMES = new Map<number, string>([
     [-540, 'North Freight Rd'],
     [-420, 'Harbor Line St'],
     [-300, 'Foundry Blvd'],
@@ -243,8 +244,8 @@ export function getSurfaceHeight(x: number, z: number, currentY = 0): number {
         return 0.16 * (1 - beachT) - beachT * 0.4;
     }
     const inGridBounds = x >= -548 && x <= 548 && z >= -548 && z <= 428;
-    const onRoadX = z >= -548 && z <= 428 && ROAD_COORDS.some((rx) => Math.abs(x - rx) <= ROAD_WIDTH / 2);
-    const onRoadZ = x >= -548 && x <= 548 && z <= 428 && ROAD_COORDS.some((rz) => Math.abs(z - rz) <= ROAD_WIDTH / 2);
+    const onRoadX = z >= -548 && z <= 428 && ROAD_COORDS.some((rx) => Math.abs(x - rx) <= streetWidth('north-south',rx) / 2);
+    const onRoadZ = x >= -548 && x <= 548 && z <= 428 && ROAD_COORDS.some((rz) => Math.abs(z - rz) <= streetWidth('east-west',rz) / 2);
     if (onRoadX || onRoadZ) {
         return 0.04;
     }
@@ -547,3 +548,4 @@ export const OFFSHORE_ISLETS: readonly {
     { x: 295, z: 915, r: 34 },
     { x: -10, z: 895, r: 22 },
 ];
+

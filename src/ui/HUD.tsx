@@ -1,5 +1,6 @@
+import { HudWidget, useHudLayout, useNeedsTouchMenu } from './hud/HudLayout';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { Camera, Plane, Sparkles, Volume2 } from 'lucide-react';
+import { Settings, Camera, Plane, Sparkles, Volume2 } from 'lucide-react';
 import { getCityPlaceById } from '../config/cityPlaces';
 import { BUILDING_DESTINATIONS } from '../config/destinations';
 import { subscribeConversations, getConversationHistory } from '../social/conversationDirector';
@@ -16,6 +17,8 @@ import { TopStatusBar } from './hud/TopStatusBar';
 import { TutorialOverlay } from './hud/TutorialOverlay';
 import { VehicleTelemetry } from './hud/VehicleTelemetry';
 import { MissionTracker } from './hud/MissionTracker';
+import { StreetStatusBar } from './hud/StreetStatusBar';
+import { TrainJourneyPanel } from './hud/TrainJourneyPanel';
 
 export { formatClock24h };
 
@@ -59,6 +62,8 @@ export function HUD() {
     const towerAltitude = useGameStore((s) => s.towerAltitude);
     const activeNpcDialogue = useGameStore((s) => s.activeNpcDialogue);
     const activeExhibit = useGameStore((s) => s.activeExhibit);
+    const needsTouchMenu = useNeedsTouchMenu();
+    const streetHud = useHudLayout(s => s.preset === 'Street') && !activeInteriorId;
     const isPaused = useGameStore((s) => s.isPaused);
     const isMapOpen = useGameStore((s) => s.isMapOpen);
     const websiteOverlay = useGameStore((s) => s.websiteOverlay);
@@ -161,10 +166,11 @@ export function HUD() {
 
     return (
         <>
+            {!isPaused && !isMapOpen && !websiteOverlay && <TrainJourneyPanel />}
             {cameraPerspective === 'first-person' && !activeVehicleId && (
-                <div className="pointer-events-none fixed inset-0 z-10 flex items-center justify-center">
+                <HudWidget name="Reticle"><div className="pointer-events-none fixed inset-0 z-10 flex items-center justify-center">
                     <div className="h-1.5 w-1.5 rounded-full bg-white/85 ring-2 ring-black/45" />
-                </div>
+                </div></HudWidget>
             )}
 
             {transitionLabel && (
@@ -180,8 +186,14 @@ export function HUD() {
                 </div>
             )}
 
-            <div className="hud-landscape-compact pointer-events-none fixed inset-0 z-20 flex h-dvh w-screen flex-col justify-between overflow-hidden p-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-5 sm:pb-[max(1rem,env(safe-area-inset-bottom))]">
-                <TopStatusBar
+            <div className={`hud-landscape-compact pointer-events-none fixed inset-0 z-20 flex h-dvh w-screen flex-col justify-between overflow-hidden p-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-5 sm:pb-[max(1rem,env(safe-area-inset-bottom))] ${streetHud ? "street-hud" : ""}`}>
+                {needsTouchMenu && !isPaused && !isMapOpen && !websiteOverlay && (
+                    <button type="button" aria-label="Open settings" onClick={() => useGameStore.getState().setPaused(true)}
+                        className="hud-touch-menu pointer-events-auto fixed right-3 top-3 z-50 rounded-full bg-black/60 p-3 text-white">
+                        <Settings size={20} />
+                    </button>
+                )}
+                <HudWidget name="Status">{streetHud ? <StreetStatusBar clockWithSec={clockWithSec} timeLabel={timeLabel} onToggleComms={handleToggleComms}/> : <TopStatusBar
                     clockWithSec={clockWithSec}
                     timeLabel={timeLabel}
                     clockOpen={clockOpen}
@@ -196,7 +208,7 @@ export function HUD() {
                     onToggleRooms={handleToggleRooms}
                     onCloseRooms={() => setRoomsOpen(false)}
                     onToggleHelp={() => setHelpOpen((v) => !v)}
-                />
+                />}</HudWidget>
 
                 {clockOpen && (
                     <ClockDrawer
@@ -258,20 +270,20 @@ export function HUD() {
                     activePrompt &&
                     !promptHidden &&
                     !activeExhibit && (
-                        <InteractionPrompt
+                        <HudWidget name="Prompts"><InteractionPrompt
                             prompt={activePrompt}
                             activeInteriorId={activeInteriorId}
                             onTriggerAction={triggerAction}
                             onTriggerVehicle={triggerVehicleToggle}
-                        />
+                        /></HudWidget>
                     )
                 )}
 
-                <div className="flex max-w-full items-end justify-between gap-2 overflow-hidden">
+                <div className="flex max-w-full items-end justify-between gap-2">
                     {!activeInteriorId ? (
                         <>
-                            <MiniMap />
-                            <MissionTracker />
+                            <HudWidget name="Map"><MiniMap street={streetHud} /></HudWidget>
+                            <HudWidget name="Mission"><MissionTracker /></HudWidget>
                         </>
                     ) : (
                         <InteriorDesktopStrip
@@ -286,7 +298,7 @@ export function HUD() {
                     )}
 
                     {helicopterActive || towerClimbMode === 'climbing' || activeVehicle ? (
-                        <VehicleTelemetry
+                        <HudWidget name="Instruments"><VehicleTelemetry
                             helicopterActive={helicopterActive}
                             helicopterAltitude={helicopterAltitude}
                             helicopterSpeedKmh={helicopterSpeedKmh}
@@ -297,12 +309,13 @@ export function HUD() {
                             vehicleGear={vehicleGear}
                             headlightsOn={headlightsOn}
                             turnSignal={turnSignal}
-                        />
+                        /></HudWidget>
                     ) : (
-                        <ControlHintsBar />
+                        <HudWidget name="Hints"><ControlHintsBar /></HudWidget>
                     )}
                 </div>
             </div>
         </>
     );
 }
+

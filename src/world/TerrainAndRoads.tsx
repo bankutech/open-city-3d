@@ -1,3 +1,4 @@
+import {streetCrossSection} from './streetHierarchy';
 import { RoadMarkings } from './RoadMarkings';
 import { TrafficControls } from './TrafficControls';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -118,6 +119,7 @@ export function TerrainAndRoads() {
     useEffect(() => {
         return () => {
             roadMaterial.map?.dispose();
+            roadMaterial.aoMap?.dispose();
             roadMaterial.roughnessMap?.dispose();
             roadMaterial.normalMap?.dispose();
             roadMaterial.dispose();
@@ -270,7 +272,7 @@ export function TerrainAndRoads() {
                 const cz = (ewRoadCoords[i] + ewRoadCoords[i + 1]) * 0.5;
                 dummy.position.set(rx, 0.0, cz);
                 dummy.rotation.set(0, 0, 0);
-                dummy.scale.set(1, 1, 1);
+                dummy.scale.set(streetCrossSection('north-south',rx).width/ROAD_WIDTH, 1, 1);
                 dummy.updateMatrix();
                 rNSMats.push(dummy.matrix.clone());
             }
@@ -280,7 +282,7 @@ export function TerrainAndRoads() {
                 const cx = (ROAD_COORDS[i] + ROAD_COORDS[i + 1]) * 0.5;
                 dummy.position.set(cx, 0.0, rz);
                 dummy.rotation.set(0, Math.PI / 2, 0);
-                dummy.scale.set(1, 1, 1);
+                dummy.scale.set(streetCrossSection('east-west',rz).width/ROAD_WIDTH, 1, 1);
                 dummy.updateMatrix();
                 rEWMats.push(dummy.matrix.clone());
             }
@@ -289,27 +291,26 @@ export function TerrainAndRoads() {
             for (const rz of ewRoadCoords) {
                 dummy.position.set(rx, 0.0, rz);
                 dummy.rotation.set(0, 0, 0);
-                dummy.scale.set(1, 1, 1);
+                dummy.scale.set(streetCrossSection('north-south',rx).width/ROAD_WIDTH, 1, streetCrossSection('east-west',rz).width/ROAD_WIDTH);
                 dummy.updateMatrix();
                 rIntMats.push(dummy.matrix.clone());
             }
         }
         const curbWidth = 0.3;
         const curbHeight = SIDEWALK_HEIGHT + 0.04;
-        const stripCenterOffset = halfRoad + walkStripWidth * 0.5;
-        const curbCenterOffset = halfRoad + curbWidth * 0.5;
         const blockSidewalkSpan = SIDEWALK_OUTER * 2;
         for (const rx of ROAD_COORDS) {
             for (const bz of BLOCK_COORDS) {
                 if (bz > 420)
                     continue;
                 for (const side of [-1, 1]) {
-                    dummy.position.set(rx + side * stripCenterOffset, SIDEWALK_HEIGHT * 0.5, bz);
+                    const section = streetCrossSection('north-south',rx);
+                    dummy.position.set(rx + side * section.walkCenter, SIDEWALK_HEIGHT * 0.5, bz);
                     dummy.rotation.set(0, 0, 0);
-                    dummy.scale.set(walkStripWidth, SIDEWALK_HEIGHT, blockSidewalkSpan);
+                    dummy.scale.set(section.sidewalk, SIDEWALK_HEIGHT, blockSidewalkSpan);
                     dummy.updateMatrix();
                     swMats.push(dummy.matrix.clone());
-                    dummy.position.set(rx + side * curbCenterOffset, curbHeight * 0.5, bz);
+                    dummy.position.set(rx + side * section.curbCenter, curbHeight * 0.5, bz);
                     dummy.rotation.set(0, 0, 0);
                     dummy.scale.set(curbWidth, curbHeight, blockSidewalkSpan);
                     dummy.updateMatrix();
@@ -320,12 +321,13 @@ export function TerrainAndRoads() {
         for (const rz of ewRoadCoords) {
             for (const bx of BLOCK_COORDS) {
                 for (const side of [-1, 1]) {
-                    dummy.position.set(bx, SIDEWALK_HEIGHT * 0.5, rz + side * stripCenterOffset);
+                    const section = streetCrossSection('east-west',rz);
+                    dummy.position.set(bx, SIDEWALK_HEIGHT * 0.5, rz + side * section.walkCenter);
                     dummy.rotation.set(0, 0, 0);
-                    dummy.scale.set(blockSidewalkSpan, SIDEWALK_HEIGHT, walkStripWidth);
+                    dummy.scale.set(blockSidewalkSpan, SIDEWALK_HEIGHT, section.sidewalk);
                     dummy.updateMatrix();
                     swMats.push(dummy.matrix.clone());
-                    dummy.position.set(bx, curbHeight * 0.5, rz + side * curbCenterOffset);
+                    dummy.position.set(bx, curbHeight * 0.5, rz + side * section.curbCenter);
                     dummy.rotation.set(0, 0, 0);
                     dummy.scale.set(blockSidewalkSpan, curbHeight, curbWidth);
                     dummy.updateMatrix();
@@ -337,9 +339,10 @@ export function TerrainAndRoads() {
             for (const rz of ewRoadCoords) {
                 for (const sx of [-1, 1]) {
                     for (const sz of [-1, 1]) {
-                        dummy.position.set(rx + sx * stripCenterOffset, SIDEWALK_HEIGHT * 0.5, rz + sz * stripCenterOffset);
+                        const ns=streetCrossSection('north-south',rx),ew=streetCrossSection('east-west',rz);
+                        dummy.position.set(rx + sx * ns.walkCenter, SIDEWALK_HEIGHT * 0.5, rz + sz * ew.walkCenter);
                         dummy.rotation.set(0, 0, 0);
-                        dummy.scale.set(walkStripWidth, SIDEWALK_HEIGHT, walkStripWidth);
+                        dummy.scale.set(ns.sidewalk, SIDEWALK_HEIGHT, ew.sidewalk);
                         dummy.updateMatrix();
                         swMats.push(dummy.matrix.clone());
                     }
@@ -643,7 +646,9 @@ export function TerrainAndRoads() {
             const shade = 1 - wetness * 0.36;
             for (const mat of [roadMaterial, interRoadMaterial]) {
                 mat.roughness = Math.max(0.22, 0.88 - wetness * 0.64);
-                mat.metalness = 0.08 + wetness * 0.38;
+                // Water films change reflections and roughness, not the conductivity of asphalt.
+                mat.metalness = 0;
+                mat.normalScale.setScalar(0.55 - wetness * 0.29);
                 mat.envMapIntensity = 0.85 + wetness * 1.55;
                 mat.color.setRGB(shade, shade, shade);
             }
@@ -785,7 +790,7 @@ export function TerrainAndRoads() {
       <TrafficControls/>
       <instancedMesh ref={puddleRef} args={[undefined, undefined, puddleMatrices.length]} visible={false} frustumCulled={false}>
         <circleGeometry args={[1, 14]}/>
-        <meshStandardMaterial ref={puddleMatRef} color="#1a2433" roughness={0.06} metalness={0.65} envMapIntensity={2.3} transparent opacity={0} depthWrite={false} polygonOffset polygonOffsetFactor={-8} polygonOffsetUnits={-8}/>
+        <meshStandardMaterial ref={puddleMatRef} color="#1a2433" roughness={0.08} metalness={0} envMapIntensity={2.3} transparent opacity={0} depthWrite={false} polygonOffset polygonOffsetFactor={-8} polygonOffsetUnits={-8}/>
       </instancedMesh>
 
       <mesh position={[0, 0.28, 526]} receiveShadow>
@@ -1851,3 +1856,4 @@ function FreeCityMegaAirport() {
       </group>
     </group>);
 }
+

@@ -1,3 +1,4 @@
+import { UrbanParkGeometry, NeighborhoodAlleys } from './UrbanParkGeometry';
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -915,10 +916,8 @@ export function ProceduralCity() {
           <meshStandardMaterial map={textures.grassMap} normalMap={textures.grassNormalMap} normalScale={[0.45, 0.45] as unknown as THREE.Vector2} color="#467343" roughness={0.92}/>
         </mesh>))}
 
-      {blueprint.parkBlocks.map((p) => (<mesh key={`park-${p.x}-${p.z}`} rotation={[-Math.PI / 2, 0, 0]} position={[p.x, SIDEWALK_HEIGHT + 0.05, p.z]} receiveShadow>
-          <planeGeometry args={[86, 86]}/>
-          <meshStandardMaterial map={textures.grassMap} normalMap={textures.grassNormalMap} normalScale={[0.45, 0.45] as unknown as THREE.Vector2} roughness={0.92} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2}/>
-        </mesh>))}
+      <NeighborhoodAlleys/>
+      {blueprint.parkBlocks.map(p => <UrbanParkGeometry key={"park-"+p.x+"-"+p.z} x={p.x} z={p.z} grass={textures.grassMap} normal={textures.grassNormalMap}/>)}
 
       <instancedMesh ref={lampPoleRef} args={[lampPoleGeo, undefined, streetLamps.length]} frustumCulled={false}>
         <meshStandardMaterial vertexColors metalness={0.65} roughness={0.4}/>
@@ -1133,3 +1132,5 @@ export function ProceduralCity() {
             .map((b) => (<FittedBuildingGltfModel key={b.id} modelKey={b.id === 'bayview-lighthouse-villa' ? 'waterfront-observatory' : 'suburban-villa'} targetW={b.w - 0.5} targetH={b.h} targetD={b.d - 0.5} position={[b.x, SIDEWALK_HEIGHT, b.z]} rotationY={0}/>))}
     </group>);
 }
+
+

@@ -1,0 +1,32 @@
+{
+  "timestamp": "2026-12-30T13:09:00.765Z",
+  "countsPlatform": {
+    "rosterTotal": 35,
+    "spawned": 35,
+    "visible": 4,
+    "modelsLoaded": 5,
+    "modelIdsLoaded": [
+      "road_worker",
+      "dog_walker",
+      "arjun_smart",
+      "civilian_a",
+      "priya_casual"
+    ],
+    "rocketboxActive": 13
+  },
+  "cities": [
+    "freecity",
+    "harbor",
+    "hillcrest"
+  ],
+  "modelsLoaded": 5,
+  "rosterTotal": 35,
+  "spawned": 35,
+  "visibleAtPlatform": 4,
+  "greeted": false,
+  "screenshots": {
+    "platformNearShot": "C:\\Development\\Projects\\open-city-3d-main\\docs\\freecity\\compact-masterplan\\runtime-screenshots\\npc-platform-near.png",
+    "dreamhouseShot": "C:\\Development\\Projects\\open-city-3d-main\\docs\\freecity\\compact-masterplan\\runtime-screenshots\\npc-rocketbox-closeup.png"
+  },
+  "errors": []
+}
