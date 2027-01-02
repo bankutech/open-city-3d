@@ -1,5 +1,7 @@
 # FreeCity / Open City 3D
 
+![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=white) ![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white) ![Three.js](https://img.shields.io/badge/Three.js-000000?style=flat-square&logo=threedotjs&logoColor=white)
+
 An interactive 3D coastal-city simulation with explorable urban environments, transport interfaces, React/Three.js scenes and a Node/SQLite backend.
 
 **Hosted website:** [https://open-city-3d.vercel.app](https://open-city-3d.vercel.app)
